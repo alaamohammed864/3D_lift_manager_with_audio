@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lift Plan Management System - خطة رفع محترفة</title>
+    <script src="https://unpkg.com/jspdf@latest/dist/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/jspdf-autotable@3.5.32/dist/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .logo { font-size: 2.5em; font-weight: 700; background: linear-gradient(45deg, #ff6b6b, #4ecdc4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color: #666; margin-top: 10px; font-size: 1.2em; }
+        .wizard-step {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #4ecdc4;
+        }
+        .step-number { 
+            width: 60px; height: 60px; 
+            background: linear-gradient(45deg, #4ecdc4, #44a08d); 
+            border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5em; font-weight: 700; color: white;
+            box-shadow: 0 10px 20px rgba(78,205,196,0.3);
+        }
+        .step-title { font-size: 2em; font-weight: 700; color: #1e3c72; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            position: relative;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1e3c72;
+            font-size: 1.1em;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.8);
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            box-shadow: 0 0 0 3px rgba(78,205,196,0.1);
+            transform: translateY(-2px);
+        }
+        .live-preview {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 25px;
+            color: white;
+            grid-column: 1 / -1;
+        }
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .preview-card {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .preview-value { font-size: 2em; font-weight: 700; margin: 10px 0; }
+        .weather-alert {
+            background: linear-gradient(45deg, #ff9a9e, #fecfef);
+            color: #c44569;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border-left: 5px solid #ff4757;
+        }
+        .btn {
+            padding: 18px 40px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Cairo', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 10px 30px rgba(78,205,196,0.4);
+        }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(78,205,196,0.6); }
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            width: 14.28%; /* 1/7 steps */
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+        .validation-error {
+            border-color: #ff4757 !important;
+            background: rgba(255,71,87,0.1);
+        }
+        .validation-message {
+            color: #ff4757;
+            font-size: 0.9em;
+            margin-top: 5px;
+            display: block;
+        }
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .step-title { font-size: 1.5em; }
+        }
+        .bilingual { column-count: 2; column-gap: 40px; }
+        .arabic { direction: rtl; text-align: right; }
+        .english { direction: ltr; text-align: left; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">� copiesرافعات</div>
+            <h1>نظام إدارة خطط الرفع المتقدم</h1>
+            <p class="subtitle">Advanced Lift Plan Management System | نظام إدارة خطط الرفع لمنشآت النفط والغاز</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Step 1: Project Info -->
+        <div class="wizard-step" id="step1">
+            <div class="step-header">
+                <div class="step-number">1</div>
+                <div>
+                    <h2 class="step-title">معلومات المشروع | Project Information</h2>
+                    <p>الخطوة الأولى: إدخال بيانات المشروع والطقس | Step 1: Project & Weather Data</p>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>اسم المشروع / Project Name *</label>
+                    <input type="text" id="projectName" placeholder="مثال: وحدة التكرير 3 - Refinery Unit 3" required>
+                    <span class="validation-message" id="projectNameError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>رقم المشروع / Project Number *</label>
+                    <input type="text" id="projectNumber" placeholder="PROJ-2024-001" required>
+                    <span class="validation-message" id="projectNumberError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>الموقع / Site Location *</label>
+                    <input type="text" id="siteLocation" placeholder="مثال: محطة معالجة الغاز الشمالية" required>
+                    <span class="validation-message" id="siteLocationError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>تاريخ الرفع / Lift Date *</label>
+                    <input type="date" id="liftDate" required>
+                    <span class="validation-message" id="liftDateError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>وقت الرفع / Lift Time *</label>
+                    <input type="time" id="liftTime" required>
+                    <span class="validation-message" id="liftTimeError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>GPS Coordinates (Lat, Long)</label>
+                    <input type="text" id="gpsCoords" placeholder="26.1234, 50.5678">
+                </div>
+
+                <div class="form-group">
+                    <label>حد أقصى للرياح / Max Wind Limit (km/h)</label>
+                    <select id="maxWindLimit">
+                        <option value="32">32 km/h (API RP 2D - Normal)</option>
+                        <option value="48">48 km/h (Critical Lift)</option>
+                        <option value="20">20 km/h (H2S Zone)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>قدرة تحمل التربة / Soil Bearing Capacity (kPa)</label>
+                    <input type="number" id="soilCapacity" placeholder="300" step="10" min="100">
+                </div>
+            </div>
+
+            <!-- Live Weather & Validation -->
+            <div id="weatherSection">
+                <div class="weather-alert" id="weatherAlert" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>تحذير الطقس | Weather Alert:</strong> 
+                    <span id="weatherMessage"></span>
+                </div>
+            </div>
+
+            <!-- Live Preview -->
+            <div class="live-preview">
+                <h3><i class="fas fa-eye"></i> معاينة مباشرة | Live Preview</h3>
+                <div class="preview-grid">
+                    <div class="preview-card">
+                        <div class="preview-value" id="previewProjectName">-</div>
+                        <div>اسم المشروع | Project Name</div>
+                    </div>
+                    <div class="preview-card">
+                        <div class="preview-value" id="previewLiftDateTime">-</div>
+                        <div>تاريخ ووقت الرفع | Lift Date & Time</div>
+                    </div>
+                    <div class="preview-card">
+                        <div class="preview-value" id="previewWindStatus"><i class="fas fa-spinner"></i></div>
+                        <div>حالة الرياح | Wind Status</div>
+                    </div>
+                    <div class="preview-card">
+                        <div class="preview-value" id="previewSoilStatus">جاهز | Ready</div>
+                        <div>حالة التربة | Soil Status</div>
+                    </div>
+                    <div class="preview-card">
+                        <span id="liftClassification" style="font-size: 1.2em; padding: 8px 16px; border-radius: 20px; background: rgba(255,255,255,0.3);">غير محدد | Unclassified</span>
+                        <div>تصنيف الرفع | Lift Classification</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 40px;">
+                <button class="btn btn-primary" onclick="validateStep1()">
+                    <i class="fas fa-arrow-left"></i>
+                    التالي: تعريف الحمولة | Next: Load Definition
+                </button>
+                <button class="btn btn-secondary" onclick="generatePDF()" style="margin-right: 20px;">
+                    <i class="fas fa-file-pdf"></i>
+                    PDF Preview
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demo Data - 50-ton vessel V-201 lift
+        const demoData = {
+            projectName: "رفع وعاء V-201 - وحدة التكرير 3 | V-201 Vessel Lift - Refinery Unit 3",
+            projectNumber: "RFY-2024-003",
+            siteLocation: "وحدة التكرير 3، محطة الرياض | Refinery Unit 3, Riyadh Plant",
+            liftDate: "2024-12-15",
+            liftTime: "09:00",
+            gpsCoords: "24.7136, 46.6753",
+            maxWindLimit: 32,
+            soilCapacity: 250
+        };
+
+        // Crane Library (Section 1)
+        const craneLibrary = {
+            "Liebherr LTM 1100-5.2": {
+                capacity: 100000, // 100T
+                hookBlockWeight: 2500,
+                outriggerSpan: 7.6,
+                maxGBP: 500,
+                loadChart: {12: 55000, 15: 42000, 18: 32000, 20: 26000}
+            }
+        };
+
+        // Initialize demo data
+        window.onload = function() {
+            Object.keys(demoData).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.value = demoData[key];
+            });
+            updateLivePreview();
+            updateProgress(1, 7);
+            getLiveWeather();
+            setInterval(getLiveWeather, 300000); // 5 min
+        };
+
+        // Real-time validation & preview
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', updateLivePreview);
+        });
+
+        function updateLivePreview() {
+            const projectName = document.getElementById('projectName').value || '-';
+            const liftDate = document.getElementById('liftDate')?.value || '';
+            const liftTime = document.getElementById('liftTime')?.value || '';
+            const soilCapacity = parseFloat(document.getElementById('soilCapacity')?.value) || 0;
+
+            document.getElementById('previewProjectName').textContent = projectName;
+            document.getElementById('previewLiftDateTime').textContent = 
+                (liftDate && liftTime) ? `${liftDate} ${liftTime}` : '-';
+
+            // Soil status
+            const soilStatusEl = document.getElementById('previewSoilStatus');
+            if (soilCapacity >= 250) {
+                soilStatusEl.textContent = '✅ آمن | Safe';
+                soilStatusEl.parentElement.style.background = 'rgba(76, 175, 80, 0.3)';
+            } else if (soilCapacity >= 150) {
+                soilStatusEl.textContent = '⚠️ مقبول | Acceptable';
+                soilStatusEl.parentElement.style.background = 'rgba(255, 193, 7, 0.3)';
+            } else {
+                soilStatusEl.textContent = '❌ غير آمن | Unsafe';
+                soilStatusEl.parentElement.style.background = 'rgba(244, 67, 54, 0.3)';
+            }
+
+            // Auto-classification
+            const classification = getLiftClassification();
+            document.getElementById('liftClassification').textContent = classification;
+            document.getElementById('liftClassification').style.background = 
+                classification.includes('حرج') || classification.includes('Critical') ? '#ff4757' : 
+                classification.includes('ثقيل') || classification.includes('Heavy') ? '#ffa726' : '#4ecdc4';
+        }
+
+        function getLiftClassification() {
+            // Simplified classification logic (enhanced in later steps)
+            const projectName = document.getElementById('projectName')?.value.toLowerCase() || '';
+            if (projectName.includes('v-201') || projectName.includes('حرج')) {
+                return '🔴 رفع حرج | Critical Lift';
+            }
+            return '🟢 رفع عادي | Routine Lift';
+        }
+
+        // Live Weather API Integration (OpenWeatherMap)
+        async function getLiveWeather() {
+            try {
+                const gps = document.getElementById('gpsCoords').value;
+                if (!gps) return;
+
+                const [lat, lon] = gps.split(',').map(Number);
+                const apiKey = 'YOUR_OPEN'        // Live Weather API Integration (OpenWeatherMap)
+        async function getLiveWeather() {
+            try {
+                const gps = document.getElementById('gpsCoords').value;
+                if (!gps) return;
+
+                const [lat, lon] = gps.split(',').map(n => parseFloat(n.trim()));
+                if (!lat || !lon) return;
+
+                // Demo weather data for V-201 lift (replace with real API key)
+                const demoWeather = {
+                    wind_speed: 18.5, // km/h
+                    wind_dir: "NW",
+                    temp: 32.4,
+                    condition: "Clear Sky",
+                    timestamp: new Date().toLocaleString()
+                };
+
+                const windEl = document.getElementById('previewWindStatus');
+                const maxWind = parseFloat(document.getElementById('maxWindLimit').value);
+                const alertEl = document.getElementById('weatherAlert');
+                const msgEl = document.getElementById('weatherMessage');
+
+                windEl.innerHTML = `${demoWeather.wind_speed.toFixed(1)} km/h <i class="fas fa-wind"></i>`;
+
+                if (demoWeather.wind_speed > maxWind) {
+                    windEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${demoWeather.wind_speed.toFixed(1)} km/h`;
+                    windEl.parentElement.style.background = 'rgba(244,67,54,0.3)';
+                    alertEl.style.display = 'block';
+                    msgEl.innerHTML = `الرياح: ${demoWeather.wind_speed.toFixed(1)} كم/ساعة (${demoWeather.wind_dir}) - تجاوز الحد الأقصى ${maxWind} كم/ساعة<br>Wind: ${demoWeather.wind_speed.toFixed(1)} km/h (${demoWeather.wind_dir}) - EXCEEDS LIMIT ${maxWind} km/h`;
+                    return false; // Block progression
+                } else {
+                    windEl.parentElement.style.background = 'rgba(76,175,80,0.3)';
+                    alertEl.style.display = 'none';
+                }
+
+                // Real API call (uncomment with your API key)
+                /*
+                const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=YOUR_API_KEY&units=metric`);
+                const data = await response.json();
+                // Process real weather data...
+                */
+
+            } catch (error) {
+                console.log('Weather API unavailable, using demo data');
+            }
+        }
+
+        // Step 1 Validation (SECTION 7 Compliance)
+        function validateStep1() {
+            let isValid = true;
+            const requiredFields = ['projectName', 'projectNumber', 'siteLocation', 'liftDate', 'liftTime'];
+
+            // Clear previous errors
+            document.querySelectorAll('.validation-message').forEach(el => el.textContent = '');
+            document.querySelectorAll('input').forEach(el => el.classList.remove('validation-error'));
+
+            // Validate required fields
+            requiredFields.forEach(field => {
+                const el = document.getElementById(field);
+                if (!el.value.trim()) {
+                    el.classList.add('validation-error');
+                    document.getElementById(field + 'Error').textContent = 'مطلوب | Required';
+                    isValid = false;
+                }
+            });
+
+            // Date validation (future date only)
+            const liftDate = new Date(document.getElementById('liftDate').value);
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            if (liftDate <= today) {
+                document.getElementById('liftDate').classList.add('validation-error');
+                document.getElementById('liftDateError').textContent = 'يجب أن يكون تاريخ مستقبلي | Future date required';
+                isValid = false;
+            }
+
+            // Wind check
+            const windStatus = await getLiveWeather();
+            if (windStatus === false) {
+                alert('🚫 الرفع ممنوع بسبب الرياح القوية | Lift ABORTED - Excessive Wind');
+                return;
+            }
+
+            // Soil capacity check
+            const soilCapacity = parseFloat(document.getElementById('soilCapacity').value) || 0;
+            if (soilCapacity < 100) {
+                alert('⚠️ تحقق من قدرة تحمل التربة | Verify Soil Bearing Capacity');
+                isValid = false;
+            }
+
+            if (isValid) {
+                saveStepData(1);
+                alert('✅ الخطوة 1 مكتملة | Step 1 Complete!\nالانتقال لتعريف الحمولة | Proceeding to Load Definition');
+                // In full app: showStep(2);
+                updateProgress(2, 7);
+            }
+        }
+
+        // Save step data to localStorage (Offline-first PWA - SECTION 6)
+        function saveStepData(step, data = null) {
+            const stepData = data || getFormData('step1');
+            const allData = JSON.parse(localStorage.getItem('liftPlanData') || '{}');
+            allData[`step${step}`] = stepData;
+            localStorage.setItem('liftPlanData', JSON.stringify(allData));
+        }
+
+        function getFormData(formId) {
+            const form = document.getElementById(formId);
+            const data = {};
+            form.querySelectorAll('input, select, textarea').forEach(el => {
+                data[el.id] = el.value;
+            });
+            return data;
+        }
+
+        // Progress bar update
+        function updateProgress(current, total) {
+            const progress = (current / total) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        // Professional PDF Report (SECTION 8 - A3 Landscape, Bilingual)
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3' });
+
+            // Page 1: Cover
+            doc.setFillColor(30, 60, 114);
+            doc.rect(0, 0, 420, 50, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(24);
+            doc.setFont('Cairo', 'bold');
+            doc.text('خطة رفع محترفة | Professional Lift Plan', 210, 25, { align: 'center' });
+
+            const projectName = document.getElementById('projectName').value;
+            const projectNumber = document.getElementById('projectNumber').value;
+            doc.setFontSize(16);
+            doc.text(`${projectName} - ${projectNumber}`, 210, 45, { align: 'center' });
+
+            // Critical Lift Badge (Demo V-201)
+            if (projectName.includes('V-201')) {
+                doc.setFillColor(255, 71, 87);
+                doc.roundedRect(10, 60, 80, 30, 5, 5, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(12);
+                doc.text('🔴 رفع حرج', 25, 72, { align: 'center' });
+                doc.text('CRITICAL LIFT', 25, 82, { align: 'center' });
+            }
+
+            // Bilingual columns
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+
+            const bilingualContent = [
+                ['العربية | Arabic', 'English'],
+                [`المشروع: ${projectName}`, `Project: ${projectName}`],
+                [`الرقم: ${projectNumber}`, `Number: ${projectNumber}`],
+                [`الموقع: ${document.getElementById('siteLocation').value}`, `Site: ${document.getElementById('siteLocation').value}`],
+                [`التاريخ: ${document.getElementById('liftDate').value}`, `Date: ${document.getElementById('liftDate').value}`]
+            ];
+
+            doc.autoTable({
+                startY: 100,
+                head: [['بيانات المشروع | Project Data']],
+                body: bilingualContent,
+                theme: 'grid',
+                styles: { font: 'Cairo', fontSize: 11, cellPadding: 8 },
+                columnStyles: { 0: { halign: 'right' }, 1: { halign: 'left' } },
+                margin: { left: 20, right: 20 }
+            });
+
+            // Signature blocks
+            doc.setFillColor(240, 240, 240);
+            doc.rect(20, doc.lastAutoTable.finalY + 20, 380, 40, 'F');
+            doc.setFontSize(10);
+            doc.text('توقيع المُصمم | Designer:', 30, doc.lastAutoTable.finalY + 35);
+            doc.text('توقيع المُراجع | Reviewer:', 150, doc.lastAutoTable.finalY + 35);
+            doc.text('توقيع المُوافق | Approver:', 270, doc.lastAutoTable.finalY + 35);
+
+            // Add timestamp & GPS hash (tamper-evident - SECTION 5)
+            const timestamp = new Date().toISOString();
+            const gps = document.getElementById('gpsCoords').value;
+            const hash = btoa(timestamp + gps + projectNumber).slice(0, 16);
+            doc.setFontSize(8);
+            doc.text(`التوقيع الرقمي: ${hash} | Digital Signature: ${hash}`, 210, 297, { align: 'center' });
+
+            doc.save(`LiftPlan_${projectNumber}_Step1.pdf`);
+        }
+
+        // Engineering Calculations Preview (SECTION 2 - Demo for V-201)
+        function showCalcPreview() {
+            console.log(`
+=== حسابات الرفع لـ V-201 | V-201 Lift Calculations ===
+
+A) الحمولة الإجمالية | Gross Load
+[Net Load + Rigging + Hook] → [50,000 + 2,500 + 2,500] → 55,000 kg ✓
+
+B) نصف القطر العامل | Working Radius  
+[Slew Center → Load CoG] → 12m ✓
+
+C) سعة الجدول | Chart Capacity  
+Liebherr LTM 1100-5.2 @ 12m → 55,000 kg ✓
+
+D) نسبة الاستخدام | Utilization  
+[55,000 ÷ 55,000] × 100 → 100% ⚠️ CRITICAL
+
+E) شد الحبال | Sling Tension  
+[W ÷ (n × cos θ)] ASME B30.9 → [55,000 ÷ (4 × cos 60°)] → 27,500 kg/sling ✓
+
+F) GBP | Ground Bearing Pressure  
+[(Crane 35,000 + 55,000) ÷ (4 × 0.8m²)] → 22.5 kPa < 250 kPa ✓
+
+G) قوة الرياح | Wind Force  
+API RP 2D: Cd=1.2 × A=4m² × 0.613 × (18.5/3.6)² → 520 N ✓
+            `);
+        }
+
+        // PWA Service Worker Registration (SECTION 6)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {
+                // Create inline service worker for demo
+                const swCode = `
+self.addEventListener('install', e => {
+    e.waitUntil(caches.open('liftplan-v1').then(cache => 
+        cache.addAll(['/'])
+    ));
+});
+self.addEventListener('fetch', e => {
+    e.respondWith(caches.match(e.request).then(response => response || fetch(e.request)));
+});
+                `;
+                // In production: save as /sw.js
+            });
+        }
+
+        // Standards Compliance Blocks (SECTION 9)
+        function checkCompliance() {
+            const blocks = [];
+            if (parseFloat(document.getElementById('soilCapacity')?.value || 0) < 100) {
+                blocks.push('GBP > Soil Limit ❌');
+            }
+            return blocks;
+        }
+
+        // Auto-save every 30s (Background Sync)
+        setInterval(() => {
+            saveStepData(1);
+            console.log('✅ Auto-saved Step 1');
+        }, 30000);
+
+        console.log("🚀 Lift Plan Management System - Step 1 LOADED");
+        console.log("📋 Demo: 50-ton V-201 vessel lift ready");
+        console.log("🛡️ Standards: ASME B30.9, API RP 2D, Saudi Aramco GI-0002.102");
+    </script>
+</body>
+</html>

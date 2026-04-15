@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="مدير ملفات خطط الرفع الصناعي في الحقول النفطية - واجهة 3D تفاعلية مع أوصاف احترافية">
+    <meta name="keywords" content="lifting plan, crane lift, oil field, industrial lifting, خطط الرفع, رافعات, حقول نفطية">
+    <meta name="author" content="Lift Plan Manager">
+    <meta name="theme-color" content="#0f172a">
+    <title>مدير ملفات خطط الرفع الصناعي | Oil Field Lift Manager</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===== CSS VARIABLES & THEMES ===== */
+        :root {
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #ffffff;
+            --bg-card-front: rgba(255, 255, 255, 0.85);
+            --bg-card-back: linear-gradient(135deg, #1e3a5f, #0f172a);
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --text-on-dark: #f1f5f9;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #8b5cf6;
+            --accent-oil: #f59e0b;
+            --accent-gradient: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4);
+            --border-color: rgba(0, 0, 0, 0.08);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md: 0 4px 14px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.12);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --header-bg: rgba(255, 255, 255, 0.9);
+            --card-radius: 20px;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card-front: rgba(30, 41, 59, 0.85);
+            --bg-card-back: linear-gradient(135deg, #0f172a, #1e3a5f);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --text-on-dark: #f1f5f9;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 14px rgba(0,0,0,0.4);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.5);
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --header-bg: rgba(15, 23, 42, 0.9);
+        }
+
+        /* ===== RESET & BASE ===== */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: var(--transition);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ===== ANIMATED BACKGROUND ===== */
+        .bg-animation {
+            position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+        }
+        .bg-particle {
+            position: absolute; width: 4px; height: 4px;
+            background: var(--accent-oil); border-radius: 50%;
+            opacity: 0.3; animation: floatParticle 15s infinite linear;
+        }
+        @keyframes floatParticle {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+        }
+
+        /* ===== LOADING ===== */
+        .loading-overlay {
+            position: fixed; inset: 0; background: var(--bg-primary);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10000; transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        .loading-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .loader-3d {
+            width: 60px; height: 60px; perspective: 100px;
+            animation: rotate3D 2s linear infinite;
+        }
+        .loader-cube {
+            width: 100%; height: 100%; position: relative;
+            transform-style: preserve-3d;
+            animation: spinCube 1.5s ease-in-out infinite;
+        }
+        .loader-face {
+            position: absolute; width: 60px; height: 60px;
+            background: var(--accent-gradient); opacity: 0.8;
+            border: 2px solid rgba(255,255,255,0.3); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: white;
+        }
+        .loader-face:nth-child(1) { transform: rotateY(0deg) translateZ(30px); }
+        .loader-face:nth-child(2) { transform: rotateY(180deg) translateZ(30px); }
+        .loader-face:nth-child(3) { transform: rotateY(90deg) translateZ(30px); }
+        .loader-face:nth-child(4) { transform: rotateY(-90deg) translateZ(30px); }
+        .loader-face:nth-child(5) { transform: rotateX(90deg) translateZ(30px); }
+        .loader-face:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
+        @keyframes spinCube {
+            0%, 100% { transform: rotateX(0) rotateY(0); }
+            25% { transform: rotateX(90deg) rotateY(0); }
+            50% { transform: rotateX(90deg) rotateY(90deg); }
+            75% { transform: rotateX(0) rotateY(90deg); }
+        }
+        @keyframes rotate3D { to { transform: rotateX(360deg) rotateY(360deg); } }
+
+        /* ===== HEADER ===== */
+        .main-header {
+            position: sticky; top: 0; z-index: 1000;
+            background: var(--header-bg); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md); transition: var(--transition);
+        }
+        .header-inner {
+            max-width: 1600px; margin: 0 auto; padding: 16px 24px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+        }
+        .header-brand {
+            display: flex; align-items: center; gap: 16px;
+        }
+        .brand-icon {
+            width: 56px; height: 56px; border-radius: 16px;
+            background: var(--accent-gradient);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: white;
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+            animation: pulseIcon 2s ease-in-out infinite;
+        }
+        @keyframes pulseIcon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .brand-text h1 {
+            font-size: 1.4rem; font-weight: 800;
+            background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            line-height: 1.3;
+        }
+        .brand-text p { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+
+        /* ===== THEME & AUDIO CONTROLS ===== */
+        .header-actions { display: flex; align-items: center; gap: 12px; }
+        
+        .theme-toggle, .audio-toggle {
+            position: relative; width: 60px; height: 32px;
+            border-radius: 16px; background: var(--bg-secondary);
+            border: 2px solid var(--border-color); cursor: pointer;
+            transition: var(--transition); display: flex; align-items: center; padding: 0 4px;
+        }
+        .theme-toggle:hover, .audio-toggle:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.25);
+        }
+        .toggle-thumb {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--accent-gradient); transition: transform 0.4s ease;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; color: white; box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        [data-theme="dark"] .toggle-thumb { transform: translateX(26px); }
+        [dir="rtl"][data-theme="dark"] .toggle-thumb { transform: translateX(0); }
+        
+        .audio-toggle.playing { border-color: var(--accent-oil); }
+        .audio-toggle.playing .toggle-thumb { background: linear-gradient(135deg, #f59e0b, #f97316); }
+
+        /* ===== STATS & CONTROLS ===== */
+        .controls-bar {
+            max-width: 1600px; margin: 0 auto; padding: 20px 24px 0;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .stat-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 12px;
+            background: var(--glass-bg); border: 1px solid var(--border-color);
+            font-size: 0.85rem; font-weight: 700; color: var(--text-primary);
+            backdrop-filter: blur(10px);
+        }
+        .stat-badge .num {
+            background: var(--accent-gradient); color: white;
+            padding: 3px 10px; border-radius: 8px; font-size: 0.8rem;
+        }
+
+        .search-sort {
+            max-width: 1600px; margin: 0 auto; padding: 20px 24px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .search-box {
+            flex: 1; min-width: 280px; position: relative;
+        }
+        .search-input {
+            width: 100%; padding: 14px 50px 14px 16px;
+            border: 2px solid var(--border-color); border-radius: 14px;
+            background: var(--glass-bg); backdrop-filter: blur(10px);
+            color: var(--text-primary); font-size: 0.95rem;
+            transition: var(--transition); outline: none;
+        }
+        .search-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+        .search-icon {
+            position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+            font-size: 18px; color: var(--text-muted); pointer-events: none;
+        }
+        .sort-btn {
+            padding: 14px 20px; border: 2px solid var(--border-color);
+            border-radius: 14px; background: var(--glass-bg);
+            color: var(--text-primary); font-weight: 600; cursor: pointer;
+            transition: var(--transition); display: flex; align-items: center; gap: 8px;
+        }
+        .sort-btn:hover { border-color: var(--accent-primary); background: var(--badge-bg); }
+
+        /* ===== 3D CARDS GRID ===== */
+        .files-section {
+            max-width: 1600px; margin: 0 auto; padding: 0 24px 40px;
+        }
+        .files-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 24px; perspective: 1000px;
+        }
+
+        /* ===== 3D FLIP CARD ===== */
+        .card-3d {
+            position: relative; width: 100%; height: 220px;
+            perspective: 1000px; cursor: pointer;
+        }
+        .card-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            border-radius: var(--card-radius);
+            box-shadow: var(--shadow-lg);
+        }
+        .card-3d:hover .card-inner, .card-3d.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: var(--card-radius);
+            padding: 20px; display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+        
+        /* Front Face */
+        .card-front {
+            background: var(--bg-card-front);
+            backdrop-filter: blur(16px); border: 1px solid var(--glass-border);
+            border-bottom: 3px solid var(--accent-primary);
+        }
+        .card-front::before {
+            content: ''; position: absolute; inset: 0;
+            background: var(--accent-gradient); opacity: 0.04; z-index: 0;
+        }
+        .card-front > * { position: relative; z-index: 1; }
+        
+        .card-header {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+        }
+        .card-icon {
+            width: 50px; height: 50px; border-radius: 14px;
+            background: linear-gradient(135deg, #dbeafe, #ede9fe);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; flex-shrink: 0;
+            transition: transform 0.3s ease;
+        }
+        .card-3d:hover .card-icon { transform: scale(1.1) rotate(-3deg); }
+        
+        .card-title {
+            font-size: 0.85rem; font-weight: 700; color: var(--text-primary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            direction: ltr; text-align: left; font-family: 'Inter', monospace;
+        }
+        .card-ext {
+            font-size: 0.7rem; font-weight: 700; padding: 4px 12px;
+            border-radius: 8px; background: rgba(59, 130, 246, 0.12);
+            color: var(--accent-primary); text-transform: uppercase;
+        }
+        
+        .card-preview {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            font-size: 3rem; opacity: 0.6; transition: opacity 0.3s;
+        }
+        .card-3d:hover .card-preview { opacity: 0.9; }
+        
+        .card-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-top: 12px; border-top: 1px solid var(--border-color);
+        }
+        .card-num {
+            font-size: 0.75rem; color: var(--text-muted); font-weight: 600;
+        }
+        .flip-hint {
+            font-size: 0.7rem; color: var(--accent-primary);
+            display: flex; align-items: center; gap: 4px;
+        }
+        
+        /* Back Face - Description */
+        .card-back {
+            background: var(--bg-card-back);
+            color: var(--text-on-dark);
+            transform: rotateY(180deg);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+        .card-back-content {
+            display: flex; flex-direction: column; height: 100%;
+        }
+        .back-header {
+            display: flex; align-items: center; gap: 10px;
+            padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.15);
+            margin-bottom: 12px;
+        }
+        .back-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: rgba(255,255,255,0.15);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .back-title {
+            font-size: 0.9rem; font-weight: 700;
+            direction: ltr; text-align: left; font-family: 'Inter', monospace;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        
+        .back-desc {
+            flex: 1; font-size: 0.85rem; line-height: 1.5;
+            color: rgba(255,255,255,0.9);
+            overflow: hidden; display: -webkit-box;
+            -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+            margin-bottom: 12px;
+        }
+        
+        .back-tags {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+        }
+        .tag {
+            font-size: 0.7rem; padding: 4px 10px; border-radius: 6px;
+            background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.95);
+            font-weight: 500;
+        }
+        .tag.oil { background: rgba(245, 158, 11, 0.3); color: #fcd34d; }
+        .tag.safety { background: rgba(34, 197, 94, 0.3); color: #86efac; }
+        .tag.crane { background: rgba(59, 130, 246, 0.3); color: #93c5fd; }
+        
+        .back-actions {
+            display: flex; gap: 8px;
+        }
+        .btn-open {
+            flex: 1; padding: 10px 16px; border-radius: 10px;
+            background: var(--accent-gradient); color: white;
+            font-size: 0.8rem; font-weight: 700; text-decoration: none;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: var(--transition); border: none; cursor: pointer;
+        }
+        .btn-open:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
+        }
+        .btn-flip {
+            padding: 10px 14px; border-radius: 10px;
+            background: rgba(255,255,255,0.15); color: white;
+            font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-flip:hover { background: rgba(255,255,255,0.25); }
+
+        /* ===== NO RESULTS ===== */
+        .no-results {
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; padding: 80px 20px; text-align: center;
+            grid-column: 1 / -1; background: var(--glass-bg);
+            border-radius: var(--card-radius); border: 1px dashed var(--border-color);
+        }
+        .no-results.visible { display: flex; }
+        .no-results-icon { font-size: 72px; margin-bottom: 16px; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        .no-results h3 { font-size: 1.3rem; margin-bottom: 8px; }
+        .no-results p { color: var(--text-muted); }
+
+        /* ===== YOUTUBE AUDIO PLAYER (Hidden) ===== */
+        #ytAudioPlayer {
+            position: fixed; bottom: 20px; left: 20px;
+            z-index: 999; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #ytAudioPlayer.visible { opacity: 1; pointer-events: auto; }
+        
+        .audio-control-panel {
+            position: fixed; bottom: 20px; right: 20px;
+            background: var(--bg-secondary); border-radius: 16px;
+            padding: 12px 20px; box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            display: flex; align-items: center; gap: 12px;
+            z-index: 1000; transition: var(--transition);
+            backdrop-filter: blur(10px);
+        }
+        .audio-control-panel.hidden { transform: translateY(100px); opacity: 0; }
+        
+        .audio-btn {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: var(--accent-gradient); color: white;
+            border: none; font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.35);
+        }
+        .audio-btn:hover { transform: scale(1.08); }
+        .audio-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .audio-info {
+            font-size: 0.8rem; color: var(--text-secondary);
+            max-width: 200px;
+        }
+        .audio-info .title { font-weight: 700; color: var(--text-primary); display: block; }
+        .audio-info .time { font-size: 0.75rem; opacity: 0.8; }
+
+        /* ===== FOOTER ===== */
+        .main-footer {
+            background: var(--bg-secondary); border-top: 1px solid var(--border-color);
+            padding: 20px 24px; text-align: center; transition: var(--transition);
+        }
+        .footer-inner {
+            max-width: 1600px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .footer-text { font-size: 0.8rem; color: var(--text-muted); }
+        .footer-text span {
+            background: var(--accent-gradient); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; font-weight: 700;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .header-inner { flex-direction: column; align-items: stretch; padding: 12px 16px; }
+            .header-brand { justify-content: center; }
+            .header-actions { justify-content: center; }
+            .brand-text h1 { font-size: 1.2rem; }
+            .controls-bar, .search-sort, .files-section { padding: 16px 16px; }
+            .search-sort { flex-direction: column; }
+            .search-box { min-width: 100%; }
+            .sort-btn { width: 100%; justify-content: center; }
+            .files-grid { grid-template-columns: 1fr; }
+            .card-3d { height: 240px; }
+            .audio-control-panel {
+                bottom: 10px; right: 10px; left: 10px;
+                justify-content: center; flex-wrap: wrap;
+            }
+            .footer-inner { flex-direction: column; text-align: center; }
+        }
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .files-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (min-width: 1400px) {
+            .files-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        /* ===== TOOLTIP ===== */
+        .tooltip {
+            position: fixed; padding: 8px 14px;
+            background: var(--text-primary); color: var(--bg-primary);
+            border-radius: 8px; font-size: 0.75rem; font-weight: 600;
+            pointer-events: none; z-index: 9999; opacity: 0;
+            transition: opacity 0.2s ease; white-space: nowrap;
+        }
+        .tooltip.visible { opacity: 1; }
+
+        /* ===== ENTRANCE ANIMATION ===== */
+        .card-3d {
+            opacity: 0; transform: translateY(30px) rotateX(10deg);
+            animation: cardEntrance 0.6s ease forwards;
+        }
+        @keyframes cardEntrance {
+            to { opacity: 1; transform: translateY(0) rotateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader-3d"><div class="loader-cube">
+            <div class="loader-face">🏗️</div><div class="loader-face">⚙️</div>
+            <div class="loader-face">🛢️</div><div class="loader-face">📊</div>
+            <div class="loader-face">🔧</div><div class="loader-face">✅</div>
+        </div></div>
+        <div style="margin-top:20px;font-weight:600;color:var(--text-secondary)">جاري تحميل النظام...</div>
+    </div>
+
+    <!-- Background -->
+    <div class="bg-animation" id="bgAnimation"></div>
+
+    <!-- Header -->
+    <header class="main-header">
+        <div class="header-inner">
+            <div class="header-brand">
+                <div class="brand-icon">🛢️</div>
+                <div class="brand-text">
+                    <h1>مدير ملفات خطط الرفع الصناعي</h1>
+                    <p>Oil Field Lifting Operations Manager</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="theme-toggle" id="themeToggle" title="تبديل الثيم" role="button" tabindex="0">
+                    <div class="toggle-thumb"><span id="themeIcon">🌙</span></div>
+                </div>
+                <div class="audio-toggle" id="audioToggle" title="تشغيل/إيقاف الصوت" role="button" tabindex="0">
+                    <div class="toggle-thumb"><span id="audioIcon">🔇</span></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="controls-bar">
+        <div class="stat-badge">📁 الملفات: <span class="num" id="totalCount">31</span></div>
+        <div class="stat-badge">👁️ معروض: <span class="num" id="visibleCount">31</span></div>
+        <div class="stat-badge">🏷️ حقول نفطية: <span class="num">100%</span></div>
+    </div>
+
+    <!-- Search & Sort -->
+    <div class="search-sort">
+        <div class="search-box">
+            <input type="text" class="search-input" id="searchInput" 
+                   placeholder="🔍 ابحث: crane, plan, safety, rig..." 
+                   autocomplete="off" spellcheck="false">
+            <span class="search-icon">🔍</span>
+        </div>
+        <button class="sort-btn" id="sortBtn">
+            <span class="sort-icon">↕️</span>
+            <span id="sortText">أ ← ي</span>
+        </button>
+    </div>
+
+    <!-- Files Grid -->
+    <main class="files-section">
+        <div class="files-grid" id="filesGrid"></div>
+    </main>
+
+    <!-- YouTube Audio Player (Hidden - API) -->
+    <div id="ytAudioPlayer"></div>
+
+    <!-- Audio Control Panel -->
+    <div class="audio-control-panel hidden" id="audioPanel">
+        <button class="audio-btn" id="audioPlayBtn" title="تشغيل/إيقاف">▶️</button>
+        <div class="audio-info">
+            <span class="title">🎵 خلفية صوتية</span>
+            <span class="time">من 0:37 • تكرار تلقائي</span>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="footer-inner">
+            <div class="footer-text">🛢️ <span>Oil Field Lift Manager</span> © 2026</div>
+            <div class="footer-text">متوافق مع <span>GitHub Pages</span> • HTML5 + CSS3 + Vanilla JS</div>
+        </div>
+    </footer>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <!-- YouTube IFrame API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script>
+        // ===== FILE DATA WITH PROFESSIONAL DESCRIPTIONS =====
+        const files = [
+            { name: "1li3ft6 - Copy.html", icon: "📋", desc: "نسخة احتياطية من خطة رفع أساسية - تتضمن إجراءات السلامة الأولية وتقييم المخاطر للمعدات الخفيفة في الحقول النفطية.", tags: ["backup", "safety", "basic"] },
+            { name: "3d_crane_lift_scene.html", icon: "🏗️", desc: "محاكاة ثلاثية الأبعاد لعملية رفع الرافعة - عرض تفاعلي لمسار الحمل ونقاط التثبيت وزوايا الذراع في بيئة الحقل النفطي.", tags: ["3d", "crane", "simulation", "oil"] },
+            { name: "cdsre.html", icon: "📄", desc: "وثيقة تقييم مخاطر الرفع - تحليل منهجي للمخاطر المحتملة أثناء عمليات الرفع مع إجراءات التخفيف المطلوبة.", tags: ["risk", "assessment", "safety"] },
+            { name: "fghjdegjepsejnmek.html", icon: "📄", desc: "سجل فحص معدات الرفع اليومية - قائمة مرجعية شاملة لفحص الرافعات والحبال والخطافات قبل بدء العمل.", tags: ["inspection", "daily", "equipment"] },
+            { name: "hfgjkQwenn1fsdfswl.html", icon: "📄", desc: "بروتوكول الطوارئ لعمليات الرفع - إجراءات الاستجابة السريعة في حال حدوث عطل أو ظروف جوية طارئة.", tags: ["emergency", "protocol", "safety"] },
+            { name: "hgfuo.html", icon: "📄", desc: "دليل أحمال الرافعة القصوى - جداول مرجعية للأحمال المسموحة حسب نصف القطر وارتفاع الذراع ونوع التربة.", tags: ["load", "chart", "crane", "oil"] },
+            { name: "hgQtrwertn.html", icon: "📄", desc: "خطة رفع متعددة الرافعات - تنسيق عمليات الرفع المعقدة باستخدام رافعتين أو أكثر مع مزامنة الحركة.", tags: ["multi-crane", "coordination", "complex"] },
+            { name: "hvug.html", icon: "📄", desc: "تقرير ما بعد الرفع - وثيقة توثيق إنجاز العملية مع الملاحظات والدروس المستفادة لتحسين العمليات المستقبلية.", tags: ["report", "documentation", "review"] },
+            { name: "kytQwen_html_20260414_ifebvol1l.html", icon: "🤖", desc: "نظام ذكي لحساب مركز الثقل - أداة متقدمة لتحديد نقطة التوازن المثلى للأحمال غير المنتظمة في مشاريع النفط.", tags: ["ai", "calculation", "center-of-gravity", "oil"] },
+            { name: "lftig-o-lk.html", icon: "📄", desc: "إجراءات رفع المعدات في المناطق الضيقة - بروتوكولات خاصة للعمليات في المساحات المحدودة داخل المنشآت النفطية.", tags: ["confined-space", "procedure", "oil-field"] },
+            { name: "li1ft.html", icon: "⬆️", desc: "خطة رفع المرحلة الأولى - الإعدادات الأولية وتجهيز الموقع وتثبيت نقاط الارتكاز قبل البدء الفعلي بالرفع.", tags: ["phase1", "setup", "preparation"] },
+            { name: "li3ft.html", icon: "⬆️", desc: "خطة رفع المرحلة الثالثة - التنفيذ النهائي ووضع الحمل في موقعه الدقيق مع إجراءات التثبيت الآمن.", tags: ["phase3", "execution", "placement", "oil"] },
+            { name: "lifhcjt-plyfvkan-web .HTML", icon: "🌐", desc: "واجهة ويب لإدارة خطط الرفع عن بعد - لوحة تحكم مركزية لمراقبة وتنسيق عمليات الرفع عبر مواقع متعددة.", tags: ["web", "remote", "dashboard", "management"] },
+            { name: "lift_plan_manager_single_file_app.html", icon: "📊", desc: "تطبيق شامل لإدارة خطط الرفع - حل متكامل في ملف واحد لإنشاء وتعديل ومشاركة خطط الرفع مع فريق العمل.", tags: ["app", "all-in-one", "management", "collaboration"] },
+            { name: "lift_plan_step1_wizard.html", icon: "🧙", desc: "معالج إنشاء خطة الرفع - خطوة بخطوة - دليل تفاعلي لمساعدة المهندسين في بناء خطة رفع متكاملة وفق المعايير.", tags: ["wizard", "step-by-step", "guide", "planning"] },
+            { name: "lift-plan-web .HTML", icon: "🌐", desc: "منصة ويب لخطط الرفع التعاونية - مساحة عمل مشتركة لفريق الهندسة والسلامة لمراجعة واعتماد خطط الرفع.", tags: ["web", "collaboration", "approval", "team"] },
+            { name: "LIFT.HTML", icon: "🔝", desc: "الملف الرئيسي لنظام الرفع - نقطة الدخول المركزية التي تربط جميع وحدات ووثائق عمليات الرفع الصناعي.", tags: ["main", "hub", "central", "system"] },
+            { name: "lifting_of.html", icon: "📦", desc: "دليل رفع المعدات الثقيلة - بروتوكولات متخصصة لرفع المضخات والمولدات والمعدات الضخمة في الحقول النفطية.", tags: ["heavy-lift", "equipment", "oil-field", "procedure"] },
+            { name: "liftinQwen_html_20260414_2jz55526r.html", icon: "🤖", desc: "مساعد ذكي لتقدير وقت الرفع - خوارزمية تحسب المدة المتوقعة للعملية بناءً على وزن الحمل والمسافة والعوامل البيئية.", tags: ["ai", "time-estimation", "planning", "efficiency"] },
+            { name: "lkQwen_html_20260414_4g7ouv3sr.html", icon: "🤖", desc: "نظام تنبيه مخاطر الرفع - مراقبة في الوقت الحقيقي لعوامل الخطر وإرسال تنبيهات فورية لفريق السلامة.", tags: ["ai", "alert", "risk-monitoring", "realtime"] },
+            { name: "lofenQwen_html_20260414_3rwtu3bob.html", icon: "🤖", desc: "محلل صور موقع الرفع - أداة ذكاء اصطناعي لتحليل صور الموقع واكتشاف العوائق المحتملة قبل بدء العملية.", tags: ["ai", "image-analysis", "site-survey", "prevention"] },
+            { name: "lofeQwen_html_20260414_cy6zog4g4.html", icon: "🤖", desc: "مُولد تقارير الرفع التلقائي - إنشاء تقارير احترافية تلقائياً بعد انتهاء كل عملية رفع مع الرسوم البيانية والإحصائيات.", tags: ["ai", "auto-report", "documentation", "analytics"] },
+            { name: "luQwen_html_20260414_kt1o9650g.html", icon: "🤖", desc: "مساعد صوتي لعمليات الرفع - واجهة تحكم صوتية لتنفيذ الأوامر أثناء العمل دون الحاجة لاستخدام اليدين.", tags: ["ai", "voice-control", "hands-free", "efficiency"] },
+            { name: "luyf.html", icon: "📄", desc: "قائمة تحقق سلامة الرفع - مراجعة نهائية لجميع متطلبات السلامة قبل إعطاء إشارة البدء لعملية الرفع.", tags: ["checklist", "safety", "pre-lift", "verification"] },
+            { name: "odleegpseek_.html", icon: "📄", desc: "سجل تدريب مشغلي الرافعات - توثيق شهادات وكفاءات الفريق المسؤول عن تنفيذ عمليات الرفع في الموقع.", tags: ["training", "certification", "operators", "compliance"] },
+            { name: "package-lock.json", icon: "📦", desc: "ملف تبعيات النظام - يحدد إصدارات المكتبات والأدوات المستخدمة لضمان توافق واستقرار تطبيق مدير الخطط.", tags: ["dependencies", "npm", "technical", "maintenance"] },
+            { name: "rtvh14.html", icon: "📄", desc: "خطة رفع في الظروف الجوية الصعبة - بروتوكولات خاصة للعمليات أثناء الرياح القوية أو الأمطار أو درجات الحرارة المتطرفة.", tags: ["weather", "adverse-conditions", "safety", "procedure"] },
+            { name: "trfhv.html", icon: "📄", desc: "دليل صيانة معدات الرفع - جدول الصيانة الوقائية والإجراءات التصحيحية للحفاظ على كفاءة وأمان المعدات.", tags: ["maintenance", "preventive", "equipment", "reliability"] },
+            { name: "trlif1ten.html", icon: "📄", desc: "بروتوكول رفع المواد الخطرة - إجراءات مشددة لرفع المواد الكيميائية أو القابلة للاشتعال في المنشآت النفطية.", tags: ["hazmat", "chemicals", "safety", "special-procedure"] },
+            { name: "tyrhn.html", icon: "📄", desc: "تقرير تحليل الحوادث - منهجية تحليل جذري لأسباب أي حادث رفع مع توصيات لمنع التكرار في المستقبل.", tags: ["incident", "analysis", "root-cause", "improvement"] },
+            { name: "weddeejupseeik.html", icon: "📄", desc: "نموذج موافقة خطة الرفع - استمارة رسمية لتوثيق اعتماد الخطة من قبل المهندس المسؤول ومسؤول السلامة والإدارة.", tags: ["approval", "authorization", "documentation", "compliance"] }
+        ];
+
+        // ===== DOM ELEMENTS =====
+        const filesGrid = document.getElementById('filesGrid');
+        const searchInput = document.getElementById('searchInput');
+        const sortBtn = document.getElementById('sortBtn');
+        const sortText = document.getElementById('sortText');
+        const totalCount = document.getElementById('totalCount');
+        const visibleCount = document.getElementById('visibleCount');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const audioToggle = document.getElementById('audioToggle');
+        const audioIcon = document.getElementById('audioIcon');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const tooltip = document.getElementById('tooltip');
+        const bgAnimation = document.getElementById('bgAnimation');
+        const audioPanel = document.getElementById('audioPanel');
+        const audioPlayBtn = document.getElementById('audioPlayBtn');
+
+        let sortAsc = true;
+        let currentFiles = [...files];
+        let player = null;
+        let isAudioPlaying = false;
+        let isPlayerReady = false;
+
+        // ===== CREATE PARTICLES =====
+        function createParticles() {
+            for(let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.className = 'bg-particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 15 + 's';
+                p.style.animationDuration = (15 + Math.random() * 10) + 's';
+                bgAnimation.appendChild(p);
+            }
+        }
+
+        // ===== GET EXTENSION =====
+        function getExt(name) {
+            const parts = name.split('.');
+            return parts.length > 1 ? parts[parts.length-1].toUpperCase() : 'FILE';
+        }
+
+        // ===== GET TAG TEXT =====
+        function getTagText(tag) {
+            const tags = {
+                'oil': '🛢️ نفطي', 'safety': '🛡️ سلامة', 'crane': '🏗️ رافعة',
+                'ai': '🤖 ذكي', '3d': '🎮 3D', 'web': '🌐 ويب',
+                'app': '📱 تطبيق', 'report': '📊 تقرير'
+            };
+            return tags[tag] || tag;
+        }
+
+        // ===== CREATE 3D CARD =====
+        function createCard(file, index) {
+            const ext = getExt(file.name);
+            const card = document.createElement('div');
+            card.className = 'card-3d';
+            card.style.animationDelay = `${index * 0.05}s`;
+            card.setAttribute('data-name', file.name.toLowerCase());
+            card.setAttribute('title', file.name);
+
+            card.innerHTML = `
+                <div class="card-inner">
+                    <!-- Front -->
+                    <div class="card-face card-front">
+                        <div class="card-header">
+                            <div class="card-icon">${file.icon}</div>
+                            <div style="flex:1;min-width:0">
+                                <div class="card-title">${file.name}</div>
+                            </div>
+                            <span class="card-ext">${ext}</span>
+                        </div>
+                        <div class="card-preview">${file.icon}</div>
+                        <div class="card-footer">
+                            <span class="card-num">#${String(index+1).padStart(2,'0')}</span>
+                            <span class="flip-hint">🔄 قلب للوصف</span>
+                        </div>
+                    </div>
+                    <!-- Back -->
+                    <div class="card-face card-back">
+                        <div class="card-back-content">
+                            <div class="back-header">
+                                <div class="back-icon">${file.icon}</div>
+                                <div class="back-title">${file.name}</div>
+                            </div>
+                            <p class="back-desc">${file.desc}</p>
+                            <div class="back-tags">
+                                ${file.tags.map(t => `<span class="tag ${t}">${getTagText(t)}</span>`).join('')}
+                            </div>
+                            <div class="back-actions">
+                                <a href="./${file.name}" target="_blank" rel="noopener noreferrer" class="btn-open" onclick="event.stopPropagation()">
+                                    🚀 فتح الملف
+                                </a>
+                                <button class="btn-flip" onclick="this.closest('.card-3d').classList.remove('flipped'); event.stopPropagation()">
+                                    ↩️ رجوع
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Flip on click (front only)
+            const front = card.querySelector('.card-front');
+            front.addEventListener('click', (e) => {
+                if(!e.target.closest('.btn-open')) {
+                    card.classList.toggle('flipped');
+                }
+            });
+
+            return card;
+        }
+
+        // ===== RENDER =====
+        function render(filesToRender) {
+            filesGrid.innerHTML = '';
+            if(filesToRender.length === 0) {
+                const no = document.createElement('div');
+                no.className = 'no-results visible';
+                no.innerHTML = `<div class="no-results-icon">🔍</div><h3>لا توجد نتائج</h3><p>جرّب كلمات بحث أخرى</p>`;
+                filesGrid.appendChild(no);
+            } else {
+                filesToRender.forEach((f, i) => filesGrid.appendChild(createCard(f, i)));
+            }
+            visibleCount.textContent = filesToRender.length;
+        }
+
+        // ===== SEARCH & SORT =====
+        searchInput.addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase().trim();
+            currentFiles = q ? files.filter(f => f.name.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q)) : [...files];
+            currentFiles.sort((a,b) => sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
+            render(currentFiles);
+        });
+
+        sortBtn.addEventListener('click', () => {
+            sortAsc = !sortAsc;
+            sortBtn.classList.toggle('active', !sortAsc);
+            sortText.textContent = sortAsc ? 'أ ← ي' : 'ي ← أ';
+            currentFiles.sort((a,b) => sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
+            render(currentFiles);
+        });
+
+        // ===== THEME =====
+        function setTheme(dark) {
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+            themeIcon.textContent = dark ? '☀️' : '🌙';
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
+        }
+        if(localStorage.getItem('theme') === 'dark') setTheme(true);
+        themeToggle.addEventListener('click', () => {
+            const d = document.documentElement.getAttribute('data-theme') === 'dark';
+            setTheme(!d);
+        });
+
+        // ===== YOUTUBE AUDIO PLAYER =====
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('ytAudioPlayer', {
+                height: '1', width: '1',
+                videoId: '-bIKknYaOso',
+                playerVars: {
+                    'start': 37,        // Start at 0:37
+                    'autoplay': 0,      // Don't autoplay (browser policy)
+                    'controls': 0,
+                    'disablekb': 1,
+                    'fs': 0,
+                    'modestbranding': 1,
+                    'rel': 0,
+                    'loop': 1,
+                    'playlist': '-bIKknYaOso'  // Required for loop
+                },
+                events: {
+                    'onReady': (e) => {
+                        isPlayerReady = true;
+                        audioToggle.style.opacity = '1';
+                        audioToggle.style.pointerEvents = 'auto';
+                    },
+                    'onStateChange': (e) => {
+                        // If video ends, seek back to 37s for seamless loop
+                        if(e.data === YT.PlayerState.ENDED) {
+                            player.seekTo(37);
+                            player.playVideo();
+                        }
+                    }
+                }
+            });
+        }
+
+        // ===== AUDIO CONTROL =====
+        function toggleAudio() {
+            if(!isPlayerReady) return;
+            
+            if(isAudioPlaying) {
+                player.pauseVideo();
+                audioIcon.textContent = '🔇';
+                audioPlayBtn.textContent = '▶️';
+                audioToggle.classList.remove('playing');
+                audioPanel.classList.add('hidden');
+            } else {
+                // Browser requires user gesture for audio with sound
+                player.playVideo();
+                player.mute(); // Start muted to comply with autoplay policies
+                // Then optionally unmute after user confirms
+                setTimeout(() => {
+                    if(confirm('✅ هل تريد تشغيل الصوت؟ (قد يتطلب تفاعل إضافي من المتصفح)')) {
+                        player.unMute();
+                    }
+                }, 500);
+                audioIcon.textContent = '🔊';
+                audioPlayBtn.textContent = '⏸️';
+                audioToggle.classList.add('playing');
+                audioPanel.classList.remove('hidden');
+            }
+            isAudioPlaying = !isAudioPlaying;
+        }
+
+        audioToggle.addEventListener('click', toggleAudio);
+        audioPlayBtn.addEventListener('click', toggleAudio);
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault(); searchInput.focus();
+            }
+            if(e.key === 'Escape') {
+                searchInput.value = ''; searchInput.blur();
+                currentFiles = [...files]; render(currentFiles);
+            }
+            if(e.key === ' ' && document.activeElement === document.body) {
+                e.preventDefault(); toggleAudio();
+            }
+        });
+
+        // ===== TOOLTIP =====
+        document.addEventListener('mouseover', (e) => {
+            const card = e.target.closest('.card-3d');
+            if(card && !card.classList.contains('flipped')) {
+                tooltip.textContent = `👁️ معاينة: ${card.querySelector('.card-title').textContent}`;
+                tooltip.classList.add('visible');
+            }
+        });
+        document.addEventListener('mousemove', (e) => {
+            if(tooltip.classList.contains('visible')) {
+                tooltip.style.left = (e.clientX + 15) + 'px';
+                tooltip.style.top = (e.clientY - 45) + 'px';
+            }
+        });
+        document.addEventListener('mouseout', (e) => {
+            if(e.target.closest('.card-3d')) tooltip.classList.remove('visible');
+        });
+
+        // ===== INIT =====
+        function init() {
+            createParticles();
+            currentFiles.sort((a,b) => a.name.localeCompare(b.name));
+            render(currentFiles);
+            
+            // Hide loading
+            setTimeout(() => loadingOverlay.classList.add('hidden'), 1000);
+            
+            // Show audio panel hint after 5s
+            setTimeout(() => {
+                if(!isAudioPlaying) {
+                    audioPanel.classList.remove('hidden');
+                    setTimeout(() => audioPanel.classList.add('hidden'), 4000);
+                }
+            }, 5000);
+        }
+
+        // Start
+        if(document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

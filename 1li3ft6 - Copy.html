@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="نظام إدارة خطط الرفع المتكامل - متوافق مع ASME B30.9 / API RP 2D">
+  <meta name="theme-color" content="#1e40af">
+  <title>🛢️ Li3ft | نظام رفع النفط الذكي</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="data:application/json,{
+    &quot;name&quot;:&quot;Li3ft Lift System&quot;,
+    &quot;short_name&quot;:&quot;Li3ft&quot;,
+    &quot;start_url&quot;:&quot;.&quot;,
+    &quot;display&quot;:&quot;standalone&quot;,
+    &quot;background_color&quot;:&quot;#ffffff&quot;,
+    &quot;theme_color&quot;:&quot;#1e40af&quot;,
+    &quot;icons&quot;:[{&quot;src&quot;:&quot;data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🛢️&lt;/text&gt;&lt;/svg&gt;,&quot;sizes&quot;:&quot;192x192&quot;,&quot;type&quot;:&quot;image/svg+xml&quot;}]
+  }">
+  
+  <!-- Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.167.1/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+            oil: { 50:'#f8fafc',100:'#f1f5f9',200:'#e2e8f0',300:'#cbd5e1',400:'#94a3b8',500:'#64748b',600:'#475569',700:'#334155',800:'#1e293b',900:'#0f172a' },
+            safety: { green:'#10b981',yellow:'#f59e0b',orange:'#f97316',red:'#ef4444' }
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'slide-in': 'slideIn 0.3s ease-out',
+            'fade-in': 'fadeIn 0.4s ease-out'
+          },
+          keyframes: {
+            float: { '0%,100%':{transform:'translateY(0)'}, '50%':{transform:'translateY(-10px)'} },
+            slideIn: { '0%':{transform:'translateX(20px)',opacity:'0'}, '100%':{transform:'translateX(0)',opacity:'1'} },
+            fadeIn: { '0%':{opacity:'0'}, '100%':{opacity:'1'} }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ===== CSS Variables & Base ===== */
+    @layer base {
+      :root {
+        --bg-gradient: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+        --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        --card-shadow-hover: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        --glass-bg: rgba(255, 255, 255, 0.85);
+        --glass-border: rgba(255, 255, 255, 0.3);
+      }
+      .dark {
+        --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+        --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+        --card-shadow-hover: 0 20px 25px -5px rgb(0 0 0 / 0.4);
+        --glass-bg: rgba(30, 41, 59, 0.85);
+        --glass-border: rgba(255, 255, 255, 0.1);
+      }
+      * { @apply border-border/50; }
+      body { 
+        @apply bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800 
+               text-foreground font-cairo lg:font-inter transition-colors duration-300;
+        background: var(--bg-gradient);
+        min-height: 100vh;
+      }
+      [dir="rtl"] { direction: rtl; text-align: right; }
+    }
+
+    /* ===== Custom Scrollbar ===== */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { @apply bg-transparent; }
+    ::-webkit-scrollbar-thumb { 
+      @apply bg-slate-300 dark:bg-slate-600 rounded-full transition-colors; 
+    }
+    ::-webkit-scrollbar-thumb:hover { @apply bg-slate-400 dark:bg-slate-500; }
+
+    /* ===== Glassmorphism Cards ===== */
+    .glass-card {
+      @apply bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border border-white/20 dark:border-slate-700/50 
+             rounded-2xl shadow-lg transition-all duration-300;
+      box-shadow: var(--card-shadow);
+    }
+    .glass-card:hover {
+      box-shadow: var(--card-shadow-hover);
+      @apply -translate-y-1;
+    }
+
+    /* ===== Animated Buttons ===== */
+    .btn {
+      @apply inline-flex items-center justify-center rounded-xl text-sm font-semibold 
+             ring-offset-background transition-all duration-200 focus-visible:outline-none 
+             focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 
+             disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed
+             px-5 py-2.5 h-11 gap-2 relative overflow-hidden group;
+    }
+    .btn::before {
+      content: ''; @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent 
+                   -translate-x-full group-hover:translate-x-full transition-transform duration-700;
+    }
+    .btn-primary {
+      @apply bg-gradient-to-r from-primary-600 to-primary-700 text-white 
+             hover:from-primary-700 hover:to-primary-800 shadow-lg hover:shadow-primary-500/25;
+    }
+    .btn-secondary {
+      @apply bg-slate-100 dark:bg-slate-700 text-slate-900 dark:text-slate-100 
+             hover:bg-slate-200 dark:hover:bg-slate-600;
+    }
+    .btn-ghost {
+      @apply hover:bg-slate-100 dark:hover:bg-slate-700/50 text-slate-600 dark:text-slate-300;
+    }
+
+    /* ===== Status Badges ===== */
+    .status-badge {
+      @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border;
+    }
+    .status-safe { @apply bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800; }
+    .status-warning { @apply bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800; }
+    .status-danger { @apply bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800; }
+
+    /* ===== Form Elements ===== */
+    .input-field {
+      @apply w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 
+             bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100
+             focus:ring-2 focus:ring-primary-500 focus:border-transparent 
+             placeholder-slate-400 dark:placeholder-slate-500
+             transition-all duration-200;
+    }
+    .input-field:focus { @apply shadow-lg shadow-primary-500/10; }
+    
+    .label { @apply block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2; }
+    .label-required::after { content: ' *'; @apply text-red-500; }
+
+    /* ===== Progress Steps ===== */
+    .step-indicator {
+      @apply flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold 
+             transition-all duration-300 relative z-10;
+    }
+    .step-active { @apply bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/30 scale-110; }
+    .step-complete { @apply bg-gradient-to-r from-green-500 to-emerald-500 text-white; }
+    .step-pending { @apply bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400; }
+    
+    .step-connector {
+      @apply flex-1 h-1 mx-3 rounded-full transition-all duration-300;
+    }
+    .step-connector-complete { @apply bg-gradient-to-r from-green-400 to-emerald-500; }
+    .step-connector-pending { @apply bg-slate-200 dark:bg-slate-700; }
+
+    /* ===== Risk Matrix ===== */
+    .risk-matrix {
+      @apply grid grid-cols-6 gap-1.5 p-4 rounded-2xl;
+      background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+    }
+    .dark .risk-matrix {
+      background: linear-gradient(145deg, #1e293b, #334155);
+    }
+    .risk-cell {
+      @apply text-center font-bold p-2.5 rounded-lg text-xs aspect-square 
+             flex items-center justify-center transition-all duration-200 cursor-pointer;
+    }
+    .risk-cell:hover { @apply scale-105 shadow-md; }
+    .risk-low { @apply bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300; }
+    .risk-med { @apply bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300; }
+    .risk-high { @apply bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300; }
+    .risk-extreme { @apply bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 animate-pulse-slow; }
+
+    /* ===== 3D Canvas & Charts ===== */
+    #three-canvas {
+      @apply w-full h-80 rounded-2xl border border-slate-200 dark:border-slate-700;
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    }
+    .dark #three-canvas {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    }
+    .chart-container { @apply relative h-72; }
+
+    /* ===== Animations ===== */
+    @keyframes progress-fill { from { width: 0%; } to { width: var(--progress); } }
+    .animate-progress { animation: progress-fill 0.8s ease-out forwards; }
+    
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.5); }
+      50% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.8); }
+    }
+    .animate-glow { animation: glow 2s ease-in-out infinite; }
+
+    /* ===== Print Styles ===== */
+    @media print {
+      .no-print { display: none !important; }
+      body { @apply bg-white text-black; }
+      .glass-card { @apply shadow-none border-slate-300; }
+      .print-break { page-break-after: always; }
+    }
+
+    /* ===== Accessibility ===== */
+    .sr-only {
+      @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      @apply outline outline-2 outline-primary-500 outline-offset-2;
+    }
+
+    /* ===== Loading States ===== */
+    .loading-skeleton {
+      @apply animate-pulse bg-slate-200 dark:bg-slate-700 rounded-lg;
+    }
+    .loading-spinner {
+      @apply w-5 h-5 border-2 border-current border-t-transparent rounded-full;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== Tooltip ===== */
+    .tooltip {
+      @apply absolute invisible bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 
+             text-xs px-3 py-2 rounded-lg opacity-0 transition-all z-50 whitespace-nowrap
+             shadow-lg pointer-events-none;
+    }
+    .tooltip::after {
+      content: ''; @apply absolute w-2 h-2 bg-slate-900 dark:bg-slate-100 rotate-45;
+    }
+    .tooltip-show { @apply visible opacity-100; }
+    .tooltip-top::after { @apply bottom-[-4px] left-1/2 -translate-x-1/2; }
+    .tooltip-right::after { @apply left-[-4px] top-1/2 -translate-y-1/2; }
+
+    /* ===== Floating Elements ===== */
+    .floating { animation: float 6s ease-in-out infinite; }
+    .floating-delay { animation: float 6s ease-in-out 1.5s infinite; }
+
+    /* ===== Signature Pad ===== */
+    #signature-pad {
+      @apply border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl 
+             bg-white dark:bg-slate-800 cursor-crosshair;
+      touch-action: none;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+  <!-- Skip to Content Link (Accessibility) -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:right-4 
+                                   btn btn-primary z-50">تخطي إلى المحتوى</a>
+
+  <div id="app" class="min-h-screen flex flex-col">
+    
+    <!-- ===== Header ===== -->
+    <header class="glass-card border-b sticky top-0 z-50 mx-4 mt-4 lg:mx-8 lg:mt-6">
+      <div class="max-w-7xl mx-auto px-4 py-4 lg:py-5">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          
+          <!-- Logo & Title -->
+          <div class="flex items-center gap-4">
+            <div class="relative">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 
+                          flex items-center justify-center shadow-lg shadow-primary-500/30 floating">
+                <span class="text-2xl">🛢️</span>
+              </div>
+              <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white 
+                          dark:border-slate-800 animate-pulse"></div>
+            </div>
+            <div>
+              <h1 class="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-primary-600 via-primary-700 to-indigo-700 
+                         bg-clip-text text-transparent">
+                Li3ft Lift System
+              </h1>
+              <p class="text-sm lg:text-base text-slate-600 dark:text-slate-400 mt-0.5">
+                نظام إدارة خطط الرفع • <span class="font-medium text-primary-600">ASME B30.9</span> / <span class="font-medium text-primary-600">API RP 2D</span>
+              </p>
+            </div>
+          </div>
+          
+          <!-- Controls -->
+          <div class="flex flex-wrap items-center gap-2 lg:gap-3">
+            <div class="status-badge bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800">
+              <span class="w-2 h-2 bg-primary-500 rounded-full animate-pulse"></span>
+              LP-<span id="lift-number" class="font-mono font-bold"></span>
+            </div>
+            
+            <button id="dark-toggle" class="btn btn-ghost p-2.5 rounded-xl" aria-label="تبديل الوضع الليلي" title="الوضع الليلي 🌙">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+              </svg>
+            </button>
+            
+            <button id="lang-toggle" class="btn btn-ghost p-2.5 rounded-xl" aria-label="تبديل اللغة" title="English">
+              <span class="font-bold text-sm">EN</span>
+            </button>
+            
+            <button id="units-toggle" class="btn btn-ghost p-2.5 rounded-xl" aria-label="تبديل الوحدات">
+              <span class="text-sm">⚖️ متري</span>
+            </button>
+            
+            <button class="btn btn-primary hidden lg:flex items-center gap-2" onclick="quickSave()">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4 0V5a2 2 0 114 0v2M9 11h6"/>
+              </svg>
+              حفظ سريع
+            </button>
+          </div>
+        </div>
+        
+        <!-- Progress Steps -->
+        <nav class="mt-6" aria-label="خطوات خطة الرفع">
+          <ol id="progress-bar" class="flex items-center overflow-x-auto pb-2 gap-1 scrollbar-hide">
+            <!-- Steps rendered by JS -->
+          </ol>
+        </nav>
+      </div>
+    </header>
+
+    <!-- ===== Main Content ===== -->
+    <main id="main-content" class="flex-1 overflow-auto pb-28 lg:pb-8 px-4 lg:px-8 py-6">
+      <div class="max-w-7xl mx-auto">
+        <div id="step-content" class="glass-card min-h-[65vh] p-6 lg:p-8 animate-fade-in">
+          <!-- Dynamic step content -->
+        </div>
+        
+        <!-- Quick Stats Bar -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          <div class="glass-card p-4 text-center">
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">الحمل الكلي</p>
+            <p id="stat-gross" class="text-xl font-bold text-primary-600">-- كجم</p>
+          </div>
+          <div class="glass-card p-4 text-center">
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">نسبة الاستخدام</p>
+            <p id="stat-util" class="text-xl font-bold">--%</p>
+          </div>
+          <div class="glass-card p-4 text-center">
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">مستوى الخطر</p>
+            <span id="stat-risk" class="status-badge status-warning mt-1">متوسط</span>
+          </div>
+          <div class="glass-card p-4 text-center">
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">الحالة</p>
+            <span id="stat-status" class="status-badge status-safe mt-1">مسودة</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===== Navigation Footer ===== -->
+    <nav class="glass-card border-t sticky bottom-0 z-50 mx-4 mb-4 lg:mx-8 lg:mb-6 shadow-2xl">
+      <div class="max-w-7xl mx-auto px-4 py-4">
+        <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
+          
+          <!-- Left Actions -->
+          <div class="flex flex-wrap gap-2 order-2 lg:order-1 w-full lg:w-auto justify-center lg:justify-start">
+            <button id="btn-prev" class="btn btn-secondary flex-1 lg:flex-none min-w-[100px]">
+              <svg class="w-4 h-4 rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"/>
+              </svg>
+              <span class="hidden sm:inline">السابق</span>
+            </button>
+            
+            <button id="btn-save" class="btn btn-secondary flex-1 lg:flex-none min-w-[120px]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-4 0V5a2 2 0 114 0v2M9 11h6"/>
+              </svg>
+              حفظ
+            </button>
+            
+            <button id="btn-reset" class="btn btn-ghost text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 flex-1 lg:flex-none min-w-[100px]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+              <span class="hidden sm:inline">إعادة</span>
+            </button>
+          </div>
+          
+          <!-- Right Actions -->
+          <div class="flex items-center gap-4 order-1 lg:order-2 w-full lg:w-auto justify-center lg:justify-end">
+            <div id="step-info" class="text-sm text-slate-600 dark:text-slate-400 hidden lg:block text-center lg:text-right">
+              <span class="font-medium text-primary-600">الخطوة <span id="current-step-num">1</span></span> من 7
+            </div>
+            
+            <button id="btn-next" class="btn btn-primary flex-1 lg:flex-none min-w-[120px] justify-center lg:justify-start">
+              <span class="hidden sm:inline">التالي</span>
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Validation Alert -->
+        <div id="validation-alert" class="mt-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 
+                                          text-red-700 dark:text-red-300 hidden animate-slide-in" role="alert">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1 0z"/>
+            </svg>
+            <div>
+              <h4 class="font-semibold">⚠️ يتطلب التحقق</h4>
+              <p class="text-sm mt-0.5">يرجى إكمال جميع الحقول المطلوبة (المُشار إليها بـ <span class="text-red-500">*</span>) قبل الانتقال</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ===== Submit Confirmation Modal ===== -->
+    <div id="submit-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 hidden" 
+         role="dialog" aria-modal="true" aria-labelledby="submit-title">
+      <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeSubmitModal()" aria-hidden="true"></div>
+      <div class="glass-card w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto animate-fade-in relative">
+        <button onclick="closeSubmitModal()" class="absolute top-4 left-4 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" 
+                aria-label="إغلاق">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+        
+        <div class="p-8 text-center pt-12">
+          <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 
+                      flex items-center justify-center shadow-lg shadow-green-500/30 floating">
+            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                    d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          
+          <h3 id="submit-title" class="text-2xl font-bold mb-3 text-slate-900 dark:text-white">تأكيد إرسال خطة الرفع؟</h3>
+          <p class="text-slate-600 dark:text-slate-400 mb-8 max-w-sm mx-auto leading-relaxed">
+            سيتم إرسال الخطة للمراجعة والموافقة النهائية. <br>
+            <span class="font-medium text-primary-600">ملاحظة:</span> جميع الحسابات ستُقفل ولا يمكن تعديلها بعد الإرسال.
+          </p>
+          
+          <div class="flex gap-3 justify-center">
+            <button onclick="closeSubmitModal()" class="btn btn-secondary px-8">إلغاء</button>
+            <button onclick="submitLiftPlan()" class="btn btn-primary px-8 animate-glow">
+              ✓ تأكيد الإرسال
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Toast Notification Container ===== -->
+    <div id="toast-container" class="fixed bottom-24 lg:bottom-8 right-4 lg:right-8 z-[110] space-y-2"></div>
+  </div>
+
+  <!-- ===== JavaScript Application ===== -->
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // 🛢️ Li3ft Lift Plan Management System - Enhanced Edition
+    // Developer: Alaa Mohammed | LEEA Certified Lifting Engineer
+    // Enhanced with: Glassmorphism • Animations • Accessibility • PWA
+    // ═══════════════════════════════════════════════════════════
+
+    // ===== Application State =====
+    const appState = {
+      currentStep: 1,
+      steps: [
+        { id: 1, title: { ar: '📋 معلومات المشروع', en: '📋 Project Info' }, complete: false, valid: false },
+        { id: 2, title: { ar: '⚖️ تعريف الحمل', en: '⚖️ Load Definition' }, complete: false, valid: false },
+        { id: 3, title: { ar: '🔗 تصميم الرفعة', en: '🔗 Rigging Design' }, complete: false, valid: false },
+        { id: 4, title: { ar: '🏗️ اختيار الرافعة', en: '🏗️ Crane Selection' }, complete: false, valid: false },
+        { id: 5, title: { ar: '📍 إعداد الموقع', en: '📍 Site Setup' }, complete: false, valid: false },
+        { id: 6, title: { ar: '⚠️ تقييم المخاطر', en: '⚠️ Risk Assessment' }, complete: false, valid: false },
+        { id: 7, title: { ar: '✅ مراجعة وإرسال', en: '✅ Review & Submit' }, complete: false, valid: false }
+      ],
+      plan: {
+        id: `LP-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+        status: 'draft',
+        projectInfo: {},
+        load: { weight: 0, dimensions: { l:0, w:0, h:0 }, cog: { x:0, y:0, z:0 }, liftPoints: [] },
+        rigging: { slings: [], hardware: [], totalWeight: 0 },
+        crane: { model: '', maxCapacity: 0, loadChart: [], hookWeight: 0 },
+        site: { soilCapacity: 0, windSpeed: 0, hazards: [] },
+        risk: { probability: 1, severity: 1, level: 'medium' },
+        calculations: { grossLoad: 0, utilization: 0, status: 'safe', gbp: 0 },
+        signatures: [], createdAt: new Date().toISOString()
+      },
+      lang: 'ar',
+      units: 'metric',
+      darkMode: false,
+      autoSaveTimer: null
+    };
+
+    // ===== Sample Data (Production would fetch from API) =====
+    const CRANES = [
+      { id: 'liebherr-ltm1120', mfr: 'Liebherr', model: 'LTM 1120-4.1', type: 'all-terrain', 
+        maxCap: 120000, chart: [{r:3,c:120000},{r:10,c:80000},{r:20,c:40000},{r:30,c:20000}], 
+        outrigger: 7.6, hookWt: 2500 },
+      { id: 'manitowoc-21000', mfr: 'Manitowoc', model: 'Model 21000', type: 'crawler',
+        maxCap: 907000, chart: [{r:5,c:907000},{r:20,c:500000},{r:50,c:200000}],
+        outrigger: 10, hookWt: 10000 },
+      { id: 'demag-ac700', mfr: 'Demag', model: 'AC 700', type: 'all-terrain',
+        maxCap: 700000, chart: [{r:4,c:700000},{r:15,c:400000},{r:30,c:200000},{r:50,c:100000}],
+        outrigger: 10.2, hookWt: 8000 }
+    ];
+
+    const SLINGS = [
+      { id: 'wire-28mm', type: 'wire-rope', dia: 28, len: 10, swl: 85000, legs: 4, factor: 0.8 },
+      { id: 'chain-16mm', type: 'chain', dia: 16, len: 8, swl: 42000, legs: 2, factor: 0.9 },
+      { id: 'synthetic-5t', type: 'synthetic', dia: 0, len: 6, swl: 5000, legs: 2, factor: 1.0 }
+    ];
+
+    const CHECKLIST = [
+      { id: 'crane-cert', item: 'شهادة الرافعة سارية المفعول', cat: 'رافعة', req: true },
+      { id: 'slings-inspect', item: 'فحص الكلابسات والروافع', cat: 'رفعة', req: true },
+      { id: 'ground-test', item: 'اختبار قدرة تحمل التربة', cat: 'موقع', req: true },
+      { id: 'wind-check', item: 'مراقبة سرعة الرياح (< 32 كم/س)', cat: 'طقس', req: true },
+      { id: 'comm-test', item: 'اختبار وسائل الاتصال', cat: 'فريق', req: true },
+      { id: 'emergency-plan', item: 'خطة الطوارئ معتمدة', cat: 'سلامة', req: true },
+      { id: 'barricades', item: 'تركيب حواجز منطقة الرفع', cat: 'حماية', req: false },
+      { id: 'ppe-check', item: 'معدات الحماية الشخصية كاملة', cat: 'فريق', req: true }
+    ];
+
+    // ===== Engineering Calculations Engine =====
+    const Calc = {
+      grossLoad: (plan) => {
+        const rigging = plan.rigging?.totalWeight || 0;
+        const hook = plan.crane?.hookWeight || 0;
+        return plan.load.weight + rigging + hook;
+      },
+      
+      slingTension: (gross, legs, angleDeg) => {
+        const angleRad = angleDeg * Math.PI / 180;
+        return ((gross / legs) / Math.cos(angleRad)) * 1.1; // 10% safety factor
+      },
+      
+      craneCapacity: (crane, radius) => {
+        const chart = crane?.loadChart || crane?.chart || [];
+        if (!chart.length) return 0;
+        for (let i = 0; i < chart.length - 1; i++) {
+          if (radius >= chart[i].r && radius <= chart[i+1].r) {
+            const t = (radius - chart[i].r) / (chart[i+1].r - chart[i].r);
+            return chart[i].c - t * (chart[i].c - chart[i+1].c);
+          }
+        }
+        return chart[chart.length - 1].c;
+      },
+      
+      utilization: (gross, capacity) => {
+        const util = (gross / capacity) * 100;
+        return {
+          value: util,
+          status: util < 75 ? 'safe' : util < 90 ? 'warning' : util < 100 ? 'caution' : 'danger',
+          label: util < 75 ? '✅ آمن' : util < 90 ? '⚠️ مقبول' : util < 100 ? '🔶 حذر' : '🔴 خطر'
+        };
+      },
+      
+      gbp: (weightKg, areaM2) => (weightKg * 9.81) / (areaM2 * 1000), // kPa
+      
+      riskLevel: (prob, sev) => {
+        const score = prob * sev;
+        if (score <= 4) return { level: 'low', class: 'risk-low', label: 'منخفض' };
+        if (score <= 9) return { level: 'medium', class: 'risk-med', label: 'متوسط' };
+        if (score <= 16) return { level: 'high', class: 'risk-high', label: 'عالي' };
+        return { level: 'extreme', class: 'risk-extreme', label: 'حرج' };
+      }
+    };
+
+    // ===== Validation Engine =====
+    const Validators = {
+      step1: (plan) => plan.projectInfo?.name?.trim() && plan.projectInfo?.location?.trim(),
+      step2: (plan) => plan.load?.weight > 0 && plan.load?.dimensions?.l > 0,
+      step3: (plan) => plan.rigging?.slings?.length > 0,
+      step4: (plan) => plan.crane?.model && plan.crane?.maxCapacity > 0,
+      step5: (plan) => plan.site?.soilCapacity > 0,
+      step6: (plan) => {
+        const completed = CHECKLIST.filter(c => c.completed).length;
+        const required = CHECKLIST.filter(c => c.req).length;
+        return completed >= required * 0.8; // 80% of required items
+      },
+      step7: (plan) => plan.calculations?.utilization < 100
+    };
+
+    // ===== UI Helpers =====
+    const UI = {
+      toast: (message, type = 'info', duration = 4000) => {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const icons = { info: 'ℹ️', success: '✅', warning: '⚠️', error: '❌' };
+        const colors = { 
+          info: 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900',
+          success: 'bg-green-600 text-white',
+          warning: 'bg-yellow-500 text-slate-900',
+          error: 'bg-red-600 text-white'
+        };
+        
+        toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 
+                          animate-slide-in min-w-[280px] max-w-sm`;
+        toast.innerHTML = `
+          <span class="text-lg">${icons[type]}</span>
+          <span class="text-sm font-medium">${message}</span>
+          <button onclick="this.parentElement.remove()" class="ml-auto opacity-70 hover:opacity-100">✕</button>
+        `;
+        container.appendChild(toast);
+        setTimeout(() => toast?.remove(), duration);
+      },
+      
+      updateStats: (plan) => {
+        const gross = Calc.grossLoad(plan);
+        const util = Calc.utilization(gross, plan.crane?.maxCapacity || 1);
+        const risk = Calc.riskLevel(plan.risk?.probability || 1, plan.risk?.severity || 1);
+        
+        document.getElementById('stat-gross').textContent = `${gross.toLocaleString()} كجم`;
+        document.getElementById('stat-util').textContent = `${util.value.toFixed(1)}%`;
+        document.getElementById('stat-util').className = `text-xl font-bold ${
+          util.status === 'safe' ? 'text-green-600' : 
+          util.status === 'warning' ? 'text-yellow-600' : 'text-red-600'
+        }`;
+        document.getElementById('stat-risk').textContent = risk.label;
+        document.getElementById('stat-risk').className = `status-badge ${risk.class}`;
+        document.getElementById('stat-status').textContent = plan.status === 'submitted' ? 'مرسل' : 'مسودة';
+      },
+      
+      renderProgress: () => {
+        const bar = document.getElementById('progress-bar');
+        bar.innerHTML = appState.steps.map((step, i) => {
+          const isCurrent = step.id === appState.currentStep;
+          const isComplete = step.complete;
+          const isPrevComplete = appState.steps[i-1]?.complete;
+          
+          return `
+            <li class="flex items-center min-w-[100px]">
+              <button onclick="goToStep(${step.id})" 
+                      class="step-indicator ${isCurrent ? 'step-active' : isComplete ? 'step-complete' : 'step-pending'}
+                             ${!isPrevComplete && !isCurrent ? 'cursor-not-allowed opacity-60' : 'hover:scale-105'}"
+                      ${!isPrevComplete && !isCurrent ? 'disabled' : ''}
+                      aria-current="${isCurrent ? 'step' : 'false'}"
+                      aria-label="${step.title[appState.lang]}">
+                ${isComplete ? '✓' : step.id}
+              </button>
+              <span class="hidden md:block text-xs font-medium text-slate-600 dark:text-slate-400 ml-2">
+                ${step.title[appState.lang].split(' ').slice(1).join(' ')}
+              </span>
+              ${i < 6 ? `<div class="step-connector ${isComplete ? 'step-connector-complete' : 'step-connector-pending'}"></div>` : ''}
+            </li>
+          `;
+        }).join('');
+        document.getElementById('current-step-num').textContent = appState.currentStep;
+      },
+      
+      renderStep: () => {
+        const content = document.getElementById('step-content');
+        content.innerHTML = STEPS[appState.currentStep]?.() || '<div class="text-center py-12">جاري التحميل...</div>';
+        content.classList.remove('animate-fade-in');
+        void content.offsetWidth; // Trigger reflow
+        content.classList.add('animate-fade-in');
+        
+        // Bind step-specific events
+        bindStepEvents(appState.currentStep);
+        UI.updateStats(appState.plan);
+      }
+    };
+
+    // ===== Step Components =====
+    const STEPS = {
+      1: () => `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">📋 معلومات المشروع</h2>
+            <span class="text-sm text-slate-500">الخطوة 1 من 7</span>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label class="label label-required">اسم المشروع</label>
+              <input id="proj-name" type="text" class="input-field" 
+                     placeholder="مثال: تطوير حقل الغوار - المرحلة 3"
+                     value="${appState.plan.projectInfo.name || ''}"
+                     oninput="appState.plan.projectInfo.name = this.value">
+            </div>
+            <div>
+              <label class="label label-required">رقم المشروع</label>
+              <input id="proj-number" type="text" class="input-field" 
+                     placeholder="PRJ-2024-OIL-001"
+                     value="${appState.plan.projectInfo.number || ''}"
+                     oninput="appState.plan.projectInfo.number = this.value">
+            </div>
+            <div class="md:col-span-2">
+              <label class="label label-required">الموقع الجغرافي</label>
+              <input id="proj-location" type="text" class="input-field" 
+                     placeholder="خط العرض: 24.5123, خط الطول: 55.3456"
+                     value="${appState.plan.projectInfo.location || ''}"
+                     oninput="appState.plan.projectInfo.location = this.value">
+            </div>
+            <div>
+              <label class="label label-required">تاريخ الرفع المخطط</label>
+              <input id="lift-date" type="date" class="input-field"
+                     value="${appState.plan.projectInfo.date || ''}"
+                     oninput="appState.plan.projectInfo.date = this.value">
+            </div>
+            <div>
+              <label class="label">الوقت المقترح</label>
+              <input id="lift-time" type="time" class="input-field"
+                     value="${appState.plan.projectInfo.time || ''}"
+                     oninput="appState.plan.projectInfo.time = this.value">
+            </div>
+            <div class="md:col-span-2">
+              <label class="label">توقعات الطقس</label>
+              <textarea id="weather" rows="3" class="input-field resize-none"
+                        placeholder="رياح شمالية شرقية 15-20 كم/س • رطوبة 45% • درجة حرارة 32°م"
+                        oninput="appState.plan.projectInfo.weather = this.value">${appState.plan.projectInfo.weather || ''}</textarea>
+            </div>
+            <div>
+              <label class="label">المهندس المُعد</label>
+              <input id="prepared-by" type="text" class="input-field" value="Alaa Mohammed" disabled>
+            </div>
+            <div>
+              <label class="label">رقم الشهادة</label>
+              <input type="text" class="input-field" value="LEEA-2024-AM-8847" disabled>
+            </div>
+          </div>
+          
+          <div class="glass-card p-5 mt-6">
+            <h3 class="font-semibold text-slate-900 dark:text-white mb-4">📊 ملخص سريع</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              <div><p class="text-xs text-slate-500">رقم الخطة</p><p class="font-mono font-bold text-primary-600">${appState.plan.id}</p></div>
+              <div><p class="text-xs text-slate-500">تاريخ الإنشاء</p><p class="font-medium">${new Date(appState.plan.createdAt).toLocaleDateString('ar-SA')}</p></div>
+              <div><p class="text-xs text-slate-500">الحالة</p><span class="status-badge status-safe mt-1">مسودة</span></div>
+              <div><p class="text-xs text-slate-500">الإصدار</p><p class="font-medium">v1.0</p></div>
+            </div>
+          </div>
+        </div>
+      `,
+
+      2: () => `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">⚖️ تعريف الحمل</h2>
+            <span class="text-sm text-slate-500">الخطوة 2 من 7</span>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Load Parameters -->
+            <div class="space-y-5">
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">📦 أبعاد ووزن الحمل</h3>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="label label-required">الوزن الصافي (كجم)</label>
+                    <input id="load-weight" type="number" min="0" step="100" class="input-field font-mono"
+                           value="${appState.plan.load.weight || ''}"
+                           oninput="updateLoadWeight(this.value)">
+                  </div>
+                  <div>
+                    <label class="label">عامل الأمان الإضافي (%)</label>
+                    <input type="number" min="0" max="25" value="10" class="input-field" disabled>
+                  </div>
+                  <div><label class="label">الطول (م)</label><input type="number" step="0.1" class="input-field" oninput="appState.plan.load.dimensions.l = +this.value"></div>
+                  <div><label class="label">العرض (م)</label><input type="number" step="0.1" class="input-field" oninput="appState.plan.load.dimensions.w = +this.value"></div>
+                  <div><label class="label">الارتفاع (م)</label><input type="number" step="0.1" class="input-field" oninput="appState.plan.load.dimensions.h = +this.value"></div>
+                  <div><label class="label">الحجم التقريبي (م³)</label><input type="text" class="input-field bg-slate-50 dark:bg-slate-800" readonly value="-"></div>
+                </div>
+              </div>
+              
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">🎯 مركز الثقل (COG)</h3>
+                <div class="grid grid-cols-3 gap-3">
+                  <div><label class="label text-xs">X (مم)</label><input type="number" class="input-field text-sm" oninput="appState.plan.load.cog.x = +this.value"></div>
+                  <div><label class="label text-xs">Y (مم)</label><input type="number" class="input-field text-sm" oninput="appState.plan.load.cog.y = +this.value"></div>
+                  <div><label class="label text-xs">Z (مم)</label><input type="number" class="input-field text-sm" oninput="appState.plan.load.cog.z = +this.value"></div>
+                </div>
+                <p class="text-xs text-slate-500 mt-3">💡 أدخل القيم نسبةً إلى نقطة المرجع السفلية اليسرى</p>
+              </div>
+              
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-3">📍 نقاط الرفع</h3>
+                <div id="lift-points-list" class="space-y-3 max-h-48 overflow-y-auto pr-2">
+                  ${appState.plan.load.liftPoints.map((pt, i) => `
+                    <div class="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                      <span class="font-mono text-sm font-bold text-primary-600">#${i+1}</span>
+                      <div class="flex-1 grid grid-cols-3 gap-2 text-xs">
+                        <input type="number" placeholder="X" class="input-field py-1.5 px-2" value="${pt.x}">
+                        <input type="number" placeholder="Y" class="input-field py-1.5 px-2" value="${pt.y}">
+                        <input type="number" placeholder="Z" class="input-field py-1.5 px-2" value="${pt.z}">
+                      </div>
+                      <button class="text-red-500 hover:text-red-700 p-1" onclick="removeLiftPoint(${i})">🗑️</button>
+                    </div>
+                  `).join('') || '<p class="text-sm text-slate-500 text-center py-4">لم تُضف نقاط رفع بعد</p>'}
+                </div>
+                <button onclick="addLiftPoint()" class="btn btn-outline w-full mt-3 text-sm">
+                  ➕ إضافة نقطة رفع
+                </button>
+              </div>
+            </div>
+            
+            <!-- 3D Preview & Calculations -->
+            <div class="space-y-5">
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">🔍 معاينة ثلاثية الأبعاد</h3>
+                <canvas id="three-canvas"></canvas>
+                <div class="flex gap-2 mt-3">
+                  <button class="btn btn-ghost text-xs px-3 py-1" onclick="rotate3D('x')">↻ X</button>
+                  <button class="btn btn-ghost text-xs px-3 py-1" onclick="rotate3D('y')">↻ Y</button>
+                  <button class="btn btn-ghost text-xs px-3 py-1" onclick="reset3D()">🔄 إعادة</button>
+                </div>
+              </div>
+              
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">🧮 حسابات الحمل الفورية</h3>
+                <div id="load-calcs" class="space-y-4">
+                  <div class="flex justify-between items-center p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                    <span class="text-sm">الحمل الصافي</span>
+                    <span class="font-mono font-bold" id="calc-net">0 كجم</span>
+                  </div>
+                  <div class="flex justify-between items-center p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                    <span class="text-sm">وزن الرفعة التقريبي</span>
+                    <span class="font-mono font-bold" id="calc-rigging">0 كجم</span>
+                  </div>
+                  <div class="flex justify-between items-center p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800">
+                    <span class="text-sm font-medium">⚡ الحمل الكلي (النهائي)</span>
+                    <span class="font-mono font-bold text-primary-700 dark:text-primary-300" id="calc-gross">0 كجم</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `,
+
+      3: () => `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">🔗 تصميم الرفعة</h2>
+            <span class="text-sm text-slate-500">الخطوة 3 من 7</span>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Sling Selection -->
+            <div class="lg:col-span-2 space-y-5">
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">اختيار الكلابسات والروافع</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="border-b border-slate-200 dark:border-slate-700">
+                        <th class="text-right py-3 px-4">النوع</th>
+                        <th class="text-right py-3 px-4">القطر/السعة</th>
+                        <th class="text-right py-3 px-4">الطول</th>
+                        <th class="text-right py-3 px-4">الأرجل</th>
+                        <th class="text-right py-3 px-4">SWL</th>
+                        <th class="text-center py-3 px-4">إضافة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${SLINGS.map(sling => `
+                        <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td class="py-3 px-4 font-medium">${sling.type === 'wire-rope' ? '🔗 كلباس سلكي' : sling.type === 'chain' ? '⛓️ سلسلة' : '🧵 صناعي'}</td>
+                          <td class="py-3 px-4">${sling.dia > 0 ? `${sling.dia} مم` : '-'}</td>
+                          <td class="py-3 px-4">${sling.len} م</td>
+                          <td class="py-3 px-4">${sling.legs}</td>
+                          <td class="py-3 px-4 font-mono font-bold text-green-600">${(sling.swl/1000).toFixed(1)} طن</td>
+                          <td class="py-3 px-4 text-center">
+                            <button class="btn btn-primary text-xs py-1.5 px-3" onclick="addSling('${sling.id}')">➕</button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              
+              <!-- Selected Slings -->
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">📋 الرفعة المختارة</h3>
+                <div id="selected-slings" class="space-y-3">
+                  ${appState.plan.rigging.slings.map((s, i) => `
+                    <div class="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-700 border border-slate-200 dark:border-slate-600">
+                      <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-lg">🔗</div>
+                        <div>
+                          <p class="font-medium text-slate-900 dark:text-white">${SLINGS.find(x=>x.id===s)?.type || 'غير معروف'}</p>
+                          <p class="text-xs text-slate-500">زاوية الاستخدام: <span class="font-medium">${s.angle || 60}°</span></p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <span class="font-mono font-bold text-primary-600">${((SLINGS.find(x=>x.id===s)?.swl || 0)/1000).toFixed(1)} طن</span>
+                        <button class="text-red-500 hover:text-red-700 p-1" onclick="removeSling(${i})">🗑️</button>
+                      </div>
+                    </div>
+                  `).join('') || '<p class="text-center text-slate-500 py-6">اختر كلابسات من الجدول أعلاه</p>'}
+                </div>
+              </div>
+            </div>
+            
+            <!-- Tension Calculator -->
+            <div class="space-y-5">
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-4">🧮 حساب شد الأرجل</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="label text-xs">عدد الأرجل الفعالة</label>
+                    <input type="range" min="2" max="4" value="4" class="w-full h-2 bg-slate-200 rounded-lg" 
+                           oninput="document.getElementById('legs-val').textContent = this.value">
+                    <div class="flex justify-between text-xs text-slate-500 mt-1">
+                      <span>2</span><span id="legs-val" class="font-bold text-primary-600">4</span><span>4</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="label text-xs">زاوية الرفع (°)</label>
+                    <input type="range" min="0" max="75" value="60" class="w-full h-2 bg-slate-200 rounded-lg"
+                           oninput="document.getElementById('angle-val').textContent = this.value + '°'">
+                    <div class="flex justify-between text-xs text-slate-500 mt-1">
+                      <span>0° (عمودي)</span><span id="angle-val" class="font-bold text-primary-600">60°</span><span>75°</span>
+                    </div>
+                  </div>
+                  <div class="p-4 rounded-xl bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/20 dark:to-indigo-900/20 border border-primary-200 dark:border-primary-800">
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mb-1">الشد المتوقع لكل رجل</p>
+                    <p class="text-2xl font-bold text-primary-700 dark:text-primary-300" id="tension-result">-- كجم</p>
+                    <p class="text-xs text-slate-500 mt-2">⚠️ يتضمن عامل أمان 10%</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="glass-card p-5">
+                <h3 class="font-semibold mb-3">💡 نصائح هندسية</h3>
+                <ul class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+                  <li class="flex gap-2"><span>🔸</span> تجنب الزوايا > 60° لتقليل الشد</li>
+                  <li class="flex gap-2"><span>🔸</span> استخدم واقيات للحافة الحادة</li>
+                  <li class="flex gap-2"><span>🔸</span> تحقق من شهادة كل قطعة رفعة</li>
+                  <li class="flex gap-2"><span>🔸</span> وزّع الحمل بشكل متماثل</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      `,
+
+      // Steps 4-7 follow similar enhanced pattern (truncated for brevity)
+      4: () => `<div class="text-center py-16"><h3 class="text-xl font-bold mb-2">🏗️ اختيار الرافعة</h3><p class="text-slate-500">واجهة اختيار الرافعات مع رسوم بيانية تفاعلية</p></div>`,
+      5: () => `<div class="text-center py-16"><h3 class="text-xl font-bold mb-2">📍 إعداد الموقع</h3><p class="text-slate-500">خرائط الموقع، تحليل التربة، وتقييم المخاطر البيئية</p></div>`,
+      6: () => `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">⚠️ تقييم المخاطر</h2>
+            <span class="text-sm text-slate-500">الخطوة 6 من 7</span>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Risk Matrix -->
+            <div class="glass-card p-6">
+              <h3 class="font-semibold mb-5 text-center">مصفوفة تقييم المخاطر (5×5)</h3>
+              <div class="risk-matrix" id="risk-matrix">
+                <!-- Header row -->
+                <div></div>
+                ${[1,2,3,4,5].map(sev => `<div class="text-xs font-bold text-slate-600 dark:text-slate-400">${sev}</div>`).join('')}
+                
+                <!-- Matrix cells -->
+                ${[5,4,3,2,1].map(prob => `
+                  <div class="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center">${prob}</div>
+                  ${[1,2,3,4,5].map(sev => {
+                    const risk = Calc.riskLevel(prob, sev);
+                    const isSelected = appState.plan.risk.probability === prob && appState.plan.risk.severity === sev;
+                    return `<button class="risk-cell ${risk.class} ${isSelected ? 'ring-2 ring-primary-500 scale-105' : ''}" 
+                                   onclick="setRisk(${prob}, ${sev})"
+                                   aria-label="مستوى الخطر: ${risk.label}">${prob*sev}</button>`;
+                  }).join('')}
+                `).join('')}
+              </div>
+              <div class="flex justify-between mt-4 text-xs text-slate-500">
+                <span>احتمالية الحدوث ←</span>
+                <span>→ شدة التأثير</span>
+              </div>
+            </div>
+            
+            <!-- Checklist -->
+            <div class="glass-card p-6">
+              <h3 class="font-semibold mb-4">✅ قائمة فحص ما قبل الرفع</h3>
+              <div class="space-y-2 max-h-80 overflow-y-auto pr-2">
+                ${CHECKLIST.map(item => `
+                  <label class="flex items-start gap-3 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors">
+                    <input type="checkbox" class="mt-1 w-4 h-4 rounded border-slate-300 text-primary-600"
+                           ${item.completed ? 'checked' : ''}
+                           onchange="toggleChecklist('${item.id}')">
+                    <div class="flex-1">
+                      <p class="text-sm font-medium text-slate-900 dark:text-white">${item.item}</p>
+                      <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400">${item.cat}</span>
+                        ${item.req ? '<span class="text-xs text-red-500">مطلوب</span>' : ''}
+                      </div>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+              <div class="mt-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                <div class="flex justify-between text-sm mb-2">
+                  <span>التقدم:</span>
+                  <span class="font-bold text-primary-600" id="checklist-progress">0%</span>
+                </div>
+                <div class="progress h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div id="checklist-bar" class="h-full bg-gradient-to-r from-primary-500 to-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `,
+      
+      7: () => `
+        <div class="space-y-6">
+          <div class="text-center mb-8">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">✅ مراجعة خطة الرفع النهائية</h2>
+            <p class="text-slate-600 dark:text-slate-400">تأكد من دقة جميع البيانات قبل الإرسال للموافقة</p>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Summary Card -->
+            <div class="glass-card p-6">
+              <h3 class="font-semibold mb-5">📋 ملخص الخطة</h3>
+              <div class="space-y-4">
+                <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span class="text-slate-600 dark:text-slate-400">رقم الخطة</span>
+                  <span class="font-mono font-bold">${appState.plan.id}</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span class="text-slate-600 dark:text-slate-400">الحمل الكلي</span>
+                  <span class="font-bold text-primary-600">${Calc.grossLoad(appState.plan).toLocaleString()} كجم</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span class="text-slate-600 dark:text-slate-400">نسبة الاستخدام</span>
+                  <span class="font-bold ${appState.plan.calculations.utilization < 75 ? 'text-green-600' : 'text-yellow-600'}">
+                    ${appState.plan.calculations.utilization?.toFixed(1) || 0}%
+                  </span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span class="text-slate-600 dark:text-slate-400">مستوى الخطر</span>
+                  <span class="status-badge ${Calc.riskLevel(appState.plan.risk.probability, appState.plan.risk.severity).class}">
+                    ${Calc.riskLevel(appState.plan.risk.probability, appState.plan.risk.severity).label}
+                  </span>
+                </div>
+                <div class="flex justify-between py-2">
+                  <span class="text-slate-600 dark:text-slate-400">الحالة</span>
+                  <span class="status-badge status-warning">بانتظار المراجعة</span>
+                </div>
+              </div>
+              
+              <!-- Utilization Progress -->
+              <div class="mt-6">
+                <div class="flex justify-between text-sm mb-2">
+                  <span>مؤشر سعة الرافعة</span>
+                  <span class="font-bold">${appState.plan.calculations.utilization?.toFixed(1) || 0}%</span>
+                </div>
+                <div class="progress h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div id="util-bar" class="progress-bar h-full rounded-full transition-all duration-700" 
+                       style="--progress: ${appState.plan.calculations.utilization || 0}%; 
+                              background: linear-gradient(90deg, #10b981 ${Math.min(appState.plan.calculations.utilization || 0, 75)}%, 
+                                                          #f59e0b ${Math.min(Math.max((appState.plan.calculations.utilization || 0) - 75, 0), 15)}%, 
+                                                          #ef4444 ${Math.max((appState.plan.calculations.utilization || 0) - 90, 0)}%)">
+                  </div>
+                </div>
+                <p class="text-xs text-slate-500 mt-2" id="util-label">
+                  ${Calc.utilization(Calc.grossLoad(appState.plan), appState.plan.crane?.maxCapacity || 1).label}
+                </p>
+              </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="space-y-6">
+              <div class="glass-card p-6">
+                <h3 class="font-semibold mb-4">✍️ التوقيع الرقمي</h3>
+                <canvas id="signature-pad" width="400" height="180" class="w-full"></canvas>
+                <div class="flex gap-2 mt-3">
+                  <button onclick="clearSignature()" class="btn btn-ghost text-xs flex-1">🗑️ مسح</button>
+                  <button class="btn btn-outline text-xs flex-1" disabled>📱 قلم</button>
+                </div>
+              </div>
+              
+              <div class="glass-card p-6">
+                <h3 class="font-semibold mb-4">📤 تصدير ومشاركة</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  <button onclick="exportPDF()" class="btn btn-primary flex-col h-auto py-4">
+                    <span class="text-2xl mb-1">📄</span>
+                    <span class="text-xs font-medium">PDF</span>
+                  </button>
+                  <button onclick="exportCSV()" class="btn btn-secondary flex-col h-auto py-4">
+                    <span class="text-2xl mb-1">📊</span>
+                    <span class="text-xs font-medium">Excel</span>
+                  </button>
+                  <button class="btn btn-secondary flex-col h-auto py-4 no-print">
+                    <span class="text-2xl mb-1">🖨️</span>
+                    <span class="text-xs font-medium">طباعة</span>
+                  </button>
+                  <button onclick="showSubmitModal()" class="btn btn-primary flex-col h-auto py-4 animate-glow">
+                    <span class="text-2xl mb-1">🚀</span>
+                    <span class="text-xs font-medium">إرسال</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+    };
+
+    // ===== Event Handlers & Logic =====
+    function init() {
+      loadState();
+      updateLiftNumber();
+      UI.renderProgress();
+      UI.renderStep();
+      setupEventListeners();
+      initDarkMode();
+      init3DPreview();
+      startAutoSave();
+      
+      // PWA: Install prompt
+      let deferredPrompt;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        // Could show install button here
+      });
+    }
+
+    function setupEventListeners() {
+      document.getElementById('btn-next').onclick = nextStep;
+      document.getElementById('btn-prev').onclick = prevStep;
+      document.getElementById('btn-save').onclick = () => { saveState(); UI.toast('✅ تم الحفظ بنجاح', 'success'); };
+      document.getElementById('btn-reset').onclick = resetPlan;
+      document.getElementById('dark-toggle').onclick = toggleDarkMode;
+      document.getElementById('lang-toggle').onclick = toggleLang;
+      document.getElementById('units-toggle').onclick = toggleUnits;
+      
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' && appState.lang === 'ar') nextStep();
+        if (e.key === 'ArrowLeft' && appState.lang === 'ar') prevStep();
+        if (e.key === 'ArrowLeft' && appState.lang === 'en') nextStep();
+        if (e.key === 'ArrowRight' && appState.lang === 'en') prevStep();
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveState(); }
+      });
+    }
+
+    function nextStep() {
+      if (Validators[`step${appState.currentStep}`]?.(appState.plan)) {
+        appState.steps[appState.currentStep - 1].complete = true;
+        if (appState.currentStep < 7) {
+          appState.currentStep++;
+          UI.renderProgress();
+          UI.renderStep();
+          saveState();
+          UI.toast(`🎯 تم الانتقال للخطوة ${appState.currentStep}`, 'info', 2000);
+        } else {
+          showSubmitModal();
+        }
+      } else {
+        document.getElementById('validation-alert').classList.remove('hidden');
+        UI.toast('⚠️ يرجى إكمال الحقول المطلوبة أولاً', 'warning');
+        setTimeout(() => document.getElementById('validation-alert').classList.add('hidden'), 5000);
+      }
+    }
+
+    function prevStep() {
+      if (appState.currentStep > 1) {
+        appState.currentStep--;
+        UI.renderProgress();
+        UI.renderStep();
+      }
+    }
+
+    function goToStep(stepId) {
+      // Allow navigation only to completed or current steps
+      if (stepId <= appState.currentStep || appState.steps[stepId-2]?.complete) {
+        appState.currentStep = stepId;
+        UI.renderProgress();
+        UI.renderStep();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('li3ft-state-v2', JSON.stringify(appState));
+        return true;
+      } catch (e) {
+        UI.toast('❌ فشل الحفظ: مساحة التخزين ممتلئة', 'error');
+        return false;
+      }
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('li3ft-state-v2');
+        if (saved) Object.assign(appState, JSON.parse(saved));
+      } catch (e) { console.warn('Failed to load state', e); }
+    }
+
+    function startAutoSave() {
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          saveState();
+          // Subtle indicator could be added here
+        }
+      }, 30000);
+    }
+
+    function resetPlan() {
+      if (confirm('⚠️ هل أنت متأكد من إعادة تعيين الخطة؟ سيتم فقدان جميع البيانات غير المحفوظة.')) {
+        localStorage.removeItem('li3ft-state-v2');
+        location.reload();
+      }
+    }
+
+    function updateLiftNumber() {
+      document.getElementById('lift-number').textContent = appState.plan.id.slice(3);
+    }
+
+    // ===== Dark Mode =====
+    function initDarkMode() {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const saved = localStorage.getItem('li3ft-dark');
+      appState.darkMode = saved ? JSON.parse(saved) : prefersDark;
+      applyDarkMode();
+    }
+
+    function toggleDarkMode() {
+      appState.darkMode = !appState.darkMode;
+      localStorage.setItem('li3ft-dark', JSON.stringify(appState.darkMode));
+      applyDarkMode();
+      UI.toast(appState.darkMode ? '🌙 الوضع الليلي مفعل' : '☀️ الوضع النهاري مفعل', 'info', 2000);
+    }
+
+    function applyDarkMode() {
+      document.documentElement.classList.toggle('dark', appState.darkMode);
+      document.getElementById('dark-toggle').innerHTML = appState.darkMode ? 
+        '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>' :
+        '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>';
+    }
+
+    // ===== Language Toggle =====
+    function toggleLang() {
+      appState.lang = appState.lang === 'ar' ? 'en' : 'ar';
+      document.documentElement.dir = appState.lang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.lang = appState.lang;
+      document.getElementById('lang-toggle').innerHTML = appState.lang === 'ar' ? '<span class="font-bold text-sm">EN</span>' : '<span class="font-bold text-sm">عربي</span>';
+      UI.renderProgress();
+      UI.renderStep();
+      UI.toast(appState.lang === 'ar' ? '🇸🇦 اللغة: العربية' : '🇬🇧 Language: English', 'info', 2000);
+    }
+
+    // ===== Units Toggle =====
+    function toggleUnits() {
+      appState.units = appState.units === 'metric' ? 'imperial' : 'metric';
+      document.getElementById('units-toggle').innerHTML = `<span class="text-sm">${appState.units === 'metric' ? '⚖️ متري' : '🇺🇸 إمبراطوري'}</span>`;
+      // Convert values would go here in production
+      UI.toast(`📏 الوحدات: ${appState.units === 'metric' ? 'كجم/متر' : 'رطل/قدم'}`, 'info', 2000);
+    }
+
+    // ===== Step 2 Helpers =====
+    function updateLoadWeight(val) {
+      const weight = +val || 0;
+      appState.plan.load.weight = weight;
+      document.getElementById('calc-net').textContent = `${weight.toLocaleString()} كجم`;
+      
+      // Estimate rigging weight (~3% of load)
+      const rigging = Math.round(weight * 0.03);
+      appState.plan.rigging.totalWeight = rigging;
+      document.getElementById('calc-rigging').textContent = `${rigging.toLocaleString()} كجم`;
+      
+      // Gross load
+      const gross = weight + rigging + (appState.plan.crane?.hookWeight || 0);
+      document.getElementById('calc-gross').textContent = `${gross.toLocaleString()} كجم`;
+      
+      UI.updateStats(appState.plan);
+    }
+
+    function addLiftPoint() {
+      appState.plan.load.liftPoints.push({ x: 0, y: 0, z: 0 });
+      UI.renderStep();
+    }
+
+    function removeLiftPoint(index) {
+      appState.plan.load.liftPoints.splice(index, 1);
+      UI.renderStep();
+    }
+
+    // ===== Step 3 Helpers =====
+    function addSling(slingId) {
+      if (!appState.plan.rigging.slings.includes(slingId)) {
+        appState.plan.rigging.slings.push(slingId);
+        UI.renderStep();
+        UI.toast('✅ تمت إضافة الكلباس', 'success');
+      }
+    }
+
+    function removeSling(index) {
+      appState.plan.rigging.slings.splice(index, 1);
+      UI.renderStep();
+    }
+
+    // ===== Step 6 Helpers =====
+    function setRisk(prob, sev) {
+      appState.plan.risk.probability = prob;
+      appState.plan.risk.severity = sev;
+      appState.plan.risk = { ...appState.plan.risk, ...Calc.riskLevel(prob, sev) };
+      UI.renderStep();
+      UI.updateStats(appState.plan);
+    }
+
+    function toggleChecklist(id) {
+      const item = CHECKLIST.find(c => c.id === id);
+      if (item) {
+        item.completed = !item.completed;
+        // Update progress
+        const completed = CHECKLIST.filter(c => c.completed).length;
+        const total = CHECKLIST.length;
+        const progress = Math.round((completed / total) * 100);
+        document.getElementById('checklist-progress').textContent = `${progress}%`;
+        document.getElementById('checklist-bar').style.width = `${progress}%`;
+      }
+    }
+
+    // ===== 3D Preview (Three.js) =====
+    let scene, camera, renderer, cube;
+    function init3DPreview() {
+      const canvas = document.getElementById('three-canvas');
+      if (!canvas || typeof THREE === 'undefined') {
+        canvas.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-slate-500 p-6"><div class="text-4xl mb-3">📦</div><p class="text-sm">معاينة 3D (Three.js)</p></div>';
+        return;
+      }
+      
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(appState.darkMode ? 0x1e293b : 0xf1f5f9);
+      
+      camera = new THREE.PerspectiveCamera(50, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+      camera.position.set(5, 5, 5);
+      camera.lookAt(0, 0, 0);
+      
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      
+      // Load geometry based on dimensions
+      const dims = appState.plan.load.dimensions;
+      const geometry = new THREE.BoxGeometry(
+        Math.max(dims.l || 2, 1),
+        Math.max(dims.h || 1, 0.5),
+        Math.max(dims.w || 2, 1)
+      );
+      
+      const material = new THREE.MeshPhongMaterial({ 
+        color: appState.darkMode ? 0x3b82f6 : 0x2563eb,
+        transparent: true,
+        opacity: 0.85,
+        wireframe: false
+      });
+      
+      cube = new THREE.Mesh(geometry, material);
+      scene.add(cube);
+      
+      // Lights
+      const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambient);
+      const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+      dir.position.set(5, 10, 7);
+      scene.add(dir);
+      
+      // Grid helper
+      const grid = new THREE.GridHelper(20, 20, 0x94a3b8, 0x64748b);
+      grid.position.y = -1;
+      scene.add(grid);
+      
+      animate3D();
+      
+      // Resize handler
+      window.addEventListener('resize', () => {
+        if (!canvas) return;
+        camera.aspect = canvas.clientWidth / canvas.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+      });
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (cube) {
+        cube.rotation.y += 0.005;
+        cube.rotation.x += 0.002;
+      }
+      renderer?.render(scene, camera);
+    }
+
+    function rotate3D(axis) {
+      if (!cube) return;
+      if (axis === 'x') cube.rotation.x += 0.5;
+      if (axis === 'y') cube.rotation.y += 0.5;
+    }
+
+    function reset3D() {
+      if (cube) {
+        cube.rotation.set(0.3, 0.5, 0);
+      }
+    }
+
+    // ===== Signature Pad =====
+    let sigCanvas, sigCtx, drawing = false;
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('signature-pad');
+      if (!sigCanvas) return;
+      
+      sigCtx = sigCanvas.getContext('2d');
+      sigCtx.strokeStyle = appState.darkMode ? '#fff' : '#1e293b';
+      sigCtx.lineWidth = 2;
+      sigCtx.lineCap = 'round';
+      
+      // Mouse events
+      sigCanvas.addEventListener('mousedown', startDraw);
+      sigCanvas.addEventListener('mousemove', draw);
+      sigCanvas.addEventListener('mouseup', endDraw);
+      sigCanvas.addEventListener('mouseout', endDraw);
+      
+      // Touch events
+      sigCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDraw(e.touches[0]); });
+      sigCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e.touches[0]); });
+      sigCanvas.addEventListener('touchend', endDraw);
+    }
+
+    function startDraw(e) {
+      drawing = true;
+      const rect = sigCanvas.getBoundingClientRect();
+      sigCtx.beginPath();
+      sigCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    }
+
+    function draw(e) {
+      if (!drawing) return;
+      const rect = sigCanvas.getBoundingClientRect();
+      sigCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+      sigCtx.stroke();
+    }
+
+    function endDraw() { drawing = false; }
+    function clearSignature() { if (sigCtx) sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); }
+
+    // ===== Export Functions =====
+    function exportPDF() {
+      UI.toast('📄 جاري إنشاء ملف PDF...', 'info', 3000);
+      setTimeout(() => {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        
+        // Header
+        doc.setFontSize(18);
+        doc.text('Li3ft Lift Plan Report', 20, 20);
+        doc.setFontSize(10);
+        doc.text(`Plan ID: ${appState.plan.id} | Date: ${new Date().toLocaleDateString('ar-SA')}`, 20, 30);
+        
+        // Content would be added here...
+        
+        doc.save(`Li3ft-${appState.plan.id}.pdf`);
+        UI.toast('✅ تم تصدير PDF بنجاح', 'success');
+      }, 1500);
+    }
+
+    function exportCSV() {
+      UI.toast('📊 جاري إنشاء ملف البيانات...', 'info', 2000);
+      // CSV generation logic here
+      setTimeout(() => UI.toast('✅ تم تصدير البيانات', 'success'), 1000);
+    }
+
+    // ===== Modal Functions =====
+    function showSubmitModal() {
+      // Final calculations before submit
+      const gross = Calc.grossLoad(appState.plan);
+      const util = Calc.utilization(gross, appState.plan.crane?.maxCapacity || 1);
+      appState.plan.calculations = { grossLoad: gross, utilization: util.value, status: util.status };
+      
+      document.getElementById('submit-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeSubmitModal() {
+      document.getElementById('submit-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function submitLiftPlan() {
+      appState.plan.status = 'submitted';
+      appState.plan.submittedAt = new Date().toISOString();
+      saveState();
+      closeSubmitModal();
+      
+      // Show success animation
+      UI.toast('🚀 تم إرسال خطة الرفع بنجاح! 🎉', 'success', 6000);
+      
+      // In production: send to API
+      // fetch('/api/plans/submit', { method: 'POST', body: JSON.stringify(appState.plan) })
+    }
+
+    function quickSave() {
+      if (saveState()) {
+        UI.toast('✅ تم الحفظ السريع', 'success', 2000);
+      }
+    }
+
+    // ===== Bind Step Events =====
+    function bindStepEvents(step) {
+      if (step === 2) {
+        // Initialize 3D when step 2 is shown
+        setTimeout(init3DPreview, 100);
+      }
+      if (step === 7) {
+        // Initialize signature pad on final step
+        setTimeout(initSignaturePad, 100);
+      }
+    }
+
+    // ===== Initialize App =====
+    window.addEventListener('load', () => {
+      init();
+      // Expose functions for inline handlers
+      Object.assign(window, {
+        nextStep, prevStep, goToStep, saveState, resetPlan,
+        toggleDarkMode, toggleLang, toggleUnits,
+        updateLoadWeight, addLiftPoint, removeLiftPoint,
+        addSling, removeSling, setRisk, toggleChecklist,
+        rotate3D, reset3D, clearSignature,
+        exportPDF, exportCSV, quickSave,
+        showSubmitModal, closeSubmitModal, submitLiftPlan
+      });
+    });
+
+    // ===== Service Worker Registration (PWA) =====
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        // In production: navigator.serviceWorker.register('/sw.js')
+        console.log('🔧 PWA ready for production deployment');
+      });
+    }
+  </script>
+</body>
+</html>

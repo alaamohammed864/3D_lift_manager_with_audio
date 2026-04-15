@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>مدير خطة الرفع | Lift Plan Manager</title>
+    <!-- Tailwind CSS + Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Custom RTL tweaks -->
+    <style>
+        /* تخصيص بسيط لتحسين RTL و step wizard */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+        .step-card {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        /* تخصيص شريط التقدم */
+        .progress-bar-fill {
+            transition: width 0.3s ease;
+        }
+        input:invalid, select:invalid {
+            border-color: #f87171;
+        }
+        .stop-badge {
+            background-color: #dc2626;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        .rtl-spacing {
+            text-align: right;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans antialiased">
+
+    <div class="max-w-4xl mx-auto p-4 md:p-6">
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-indigo-800">🏗️ مدير خطة الرفع</h1>
+            <p class="text-gray-600">تخطيط عمليات الرفع الآمنة – 7 خطوات احترافية</p>
+        </div>
+
+        <!-- Progress Bar + Steps Indicator -->
+        <div class="mb-8 bg-white rounded-xl shadow-md p-4">
+            <div class="flex justify-between text-sm font-medium text-gray-500 mb-2">
+                <span>الخطوة <span id="currentStepNum">1</span> من <span id="totalSteps">7</span></span>
+                <span id="stepNameLabel">معلومات المشروع</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                <div id="progressFill" class="progress-bar-fill bg-indigo-600 h-3 rounded-full" style="width: 14%"></div>
+            </div>
+            <div class="flex justify-between mt-2 text-xs text-gray-400">
+                <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
+            </div>
+        </div>
+
+        <!-- Wizard Steps Container -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 transition-all step-card">
+            <!-- Step 1: معلومات المشروع -->
+            <div id="step1" class="step-content">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">📋 1. معلومات المشروع</h2>
+                <div class="space-y-5">
+                    <div><label class="block font-semibold mb-1">اسم المشروع <span class="text-red-500">*</span></label><input type="text" id="projectName" class="w-full border rounded-xl p-3 focus:ring-2 focus:ring-indigo-300" placeholder="مثال: رفع مولد كهربائي"></div>
+                    <div><label class="block font-semibold mb-1">تاريخ الرفع <span class="text-red-500">*</span></label><input type="date" id="liftDate" class="w-full border rounded-xl p-3"></div>
+                    <div><label class="block font-semibold mb-1">اسم المشرف</label><input type="text" id="supervisor" class="w-full border rounded-xl p-3" placeholder="المهندس / المشرف"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: موقع الرفع -->
+            <div id="step2" class="step-content hidden">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">📍 2. موقع الرفع</h2>
+                <div class="space-y-5">
+                    <div><label class="block font-semibold mb-1">العنوان / الموقع</label><input type="text" id="locationAddress" class="w-full border rounded-xl p-3" placeholder="المنطقة، الموقع التفصيلي"></div>
+                    <div><label class="block font-semibold mb-1">المدينة (للطقس) <span class="text-red-500">*</span></label><input type="text" id="cityName" class="w-full border rounded-xl p-3" placeholder="مثال: الرياض، دبي، جدة"></div>
+                    <div><label class="block font-semibold mb-1">إحداثيات (اختياري)</label><input type="text" id="coordinates" class="w-full border rounded-xl p-3" placeholder="Lat, Lon"></div>
+                </div>
+            </div>
+
+            <!-- Step 3: الحمولة -->
+            <div id="step3" class="step-content hidden">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">⚖️ 3. تفاصيل الحمولة</h2>
+                <div class="space-y-5">
+                    <div><label class="block font-semibold mb-1">وزن الحمولة (طن) <span class="text-red-500">*</span></label><input type="number" step="0.1" id="loadWeight" class="w-full border rounded-xl p-3" placeholder="0.0"></div>
+                    <div><label class="block font-semibold mb-1">نوع الحمولة</label><input type="text" id="loadType" class="w-full border rounded-xl p-3" placeholder="معدات، حاوية، محول"></div>
+                    <div><label class="block font-semibold mb-1">أبعاد تقريبية</label><input type="text" id="loadDimensions" class="w-full border rounded-xl p-3" placeholder="طول×عرض×ارتفاع"></div>
+                </div>
+            </div>
+
+            <!-- Step 4: المعدات -->
+            <div id="step4" class="step-content hidden">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">🏗️ 4. المعدات والرافعة</h2>
+                <div class="space-y-5">
+                    <div><label class="block font-semibold mb-1">نوع الرافعة</label><select id="craneType" class="w-full border rounded-xl p-3"><option value="محمول">رافعة محمول</option><option value="مجنزرة">رافعة مجنزرة</option><option value="برجية">رافعة برجية</option><option value="شوكية">رافعة شوكية</option></select></div>
+                    <div><label class="block font-semibold mb-1">سعة الرافعة (طن) <span class="text-red-500">*</span></label><input type="number" step="0.5" id="craneCapacity" class="w-full border rounded-xl p-3" placeholder="مثال: 25"></div>
+                    <div><label class="block font-semibold mb-1">مدى الوصول (متر)</label><input type="number" step="1" id="reachRadius" class="w-full border rounded-xl p-3" placeholder="نصف القطر"></div>
+                </div>
+            </div>
+
+            <!-- Step 5: الظروف الجوية + API الطقس -->
+            <div id="step5" class="step-content hidden">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">🌦️ 5. الظروف الجوية والسلامة</h2>
+                <div class="space-y-5">
+                    <div class="bg-blue-50 p-4 rounded-xl">
+                        <label class="block font-semibold mb-2">🔑 مفتاح OpenWeatherMap API (placeholder)</label>
+                        <input type="text" id="apiKey" class="w-full border rounded-xl p-2 mb-2" placeholder="أدخل مفتاح API الخاص بك" value="YOUR_API_KEY_HERE">
+                        <div class="flex gap-2 flex-wrap"><button id="fetchWeatherBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-xl hover:bg-indigo-700 transition">🌐 جلب الطقس للمدينة</button></div>
+                    </div>
+                    <div class="bg-gray-100 p-4 rounded-xl space-y-2">
+                        <p><strong>🌡️ درجة الحرارة:</strong> <span id="tempValue">--</span> °C</p>
+                        <p><strong>💨 سرعة الرياح:</strong> <span id="windSpeed">--</span> م/ث</p>
+                        <div><label class="font-semibold">⚠️ الحد الأقصى للرياح (م/ث):</label><input type="number" id="windLimit" class="border rounded-lg p-2 w-28 mr-2" value="8" step="0.5"></div>
+                        <div id="windSafetyAlert" class="mt-2 font-bold text-lg"></div>
+                    </div>
+                    <p class="text-xs text-gray-500">* في حال تجاوز سرعة الرياح الحد المحدد، سيتم منع استكمال الخطة حفاظاً على السلامة.</p>
+                </div>
+            </div>
+
+            <!-- Step 6: فحوصات السلامة -->
+            <div id="step6" class="step-content hidden">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">✅ 6. قائمة تدقيق السلامة</h2>
+                <div class="space-y-4">
+                    <label class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg"><input type="checkbox" id="safetyEquip" class="w-5 h-5"> <span>فحص المعدات والأجهزة (رافعة، حبال، سلاسل)</span></label>
+                    <label class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg"><input type="checkbox" id="safetySite" class="w-5 h-5"> <span>فحص موقع العمل وتثبيت الأرضية</span></label>
+                    <label class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg"><input type="checkbox" id="safetyTraining" class="w-5 h-5"> <span>تدريب الفريق وإشارات الرفع المتفق عليها</span></label>
+                    <label class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg"><input type="checkbox" id="safetyPermit" class="w-5 h-5"> <span>تصاريح العمل والمراجعة الهندسية</span></label>
+                </div>
+                <div class="mt-4 text-amber-700 text-sm">✔️ تأكد من استيفاء جميع الشروط قبل الانتقال للمراجعة.</div>
+            </div>
+
+            <!-- Step 7: المراجعة والتصدير -->
+            <div id="step7" class="step-content hidden">
+                <h2 class="text-xl font-bold border-r-4 border-indigo-500 pr-3 mb-6">📄 7. مراجعة خطة الرفع وتصدير PDF</h2>
+                <div id="reviewSummary" class="bg-gray-50 p-5 rounded-xl text-sm space-y-2 max-h-96 overflow-auto"></div>
+                <div class="flex flex-wrap gap-4 mt-6">
+                    <button id="exportPdfBtn" class="bg-red-600 text-white px-6 py-2 rounded-xl shadow hover:bg-red-700 transition">📑 تصدير PDF</button>
+                    <button id="resetLocalBtn" class="bg-gray-500 text-white px-6 py-2 rounded-xl hover:bg-gray-600">🔄 إعادة تعيين البيانات</button>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex justify-between mt-8 pt-4 border-t">
+                <button id="prevBtn" class="bg-gray-300 text-gray-800 px-6 py-2 rounded-xl hover:bg-gray-400 transition disabled:opacity-40" disabled>← السابق</button>
+                <button id="nextBtn" class="bg-indigo-600 text-white px-6 py-2 rounded-xl hover:bg-indigo-700 transition">التالي →</button>
+            </div>
+        </div>
+        <footer class="text-center text-xs text-gray-400 mt-8">Lift Plan Manager v2.0 | نظام تخطيط رفع آمن وفق معايير السلامة</footer>
+    </div>
+
+    <script>
+        // ---------- Global state ----------
+        let currentStep = 1;        // 1..7
+        const totalSteps = 7;
+        let planData = {};           // will sync with localStorage
+        let windSafetyOK = true;     // wind vs limit flag
+
+        // DOM elements
+        const stepContents = {
+            1: document.getElementById('step1'),
+            2: document.getElementById('step2'),
+            3: document.getElementById('step3'),
+            4: document.getElementById('step4'),
+            5: document.getElementById('step5'),
+            6: document.getElementById('step6'),
+            7: document.getElementById('step7')
+        };
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const progressFill = document.getElementById('progressFill');
+        const currentStepNumSpan = document.getElementById('currentStepNum');
+        const stepNameLabel = document.getElementById('stepNameLabel');
+        
+        // Step labels
+        const stepNames = {
+            1: "معلومات المشروع", 2: "موقع الرفع", 3: "تفاصيل الحمولة", 4: "المعدات", 5: "الظروف الجوية", 6: "فحوصات السلامة", 7: "مراجعة وتصدير"
+        };
+
+        // ---------- Helper: Load/Save LocalStorage ----------
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('liftPlanManagerData');
+            if(saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    planData = parsed;
+                    // populate fields
+                    document.getElementById('projectName').value = planData.projectName || '';
+                    document.getElementById('liftDate').value = planData.liftDate || '';
+                    document.getElementById('supervisor').value = planData.supervisor || '';
+                    document.getElementById('locationAddress').value = planData.locationAddress || '';
+                    document.getElementById('cityName').value = planData.cityName || '';
+                    document.getElementById('coordinates').value = planData.coordinates || '';
+                    document.getElementById('loadWeight').value = planData.loadWeight !== undefined ? planData.loadWeight : '';
+                    document.getElementById('loadType').value = planData.loadType || '';
+                    document.getElementById('loadDimensions').value = planData.loadDimensions || '';
+                    document.getElementById('craneType').value = planData.craneType || 'محمول';
+                    document.getElementById('craneCapacity').value = planData.craneCapacity !== undefined ? planData.craneCapacity : '';
+                    document.getElementById('reachRadius').value = planData.reachRadius !== undefined ? planData.reachRadius : '';
+                    document.getElementById('apiKey').value = planData.apiKey || 'YOUR_API_KEY_HERE';
+                    document.getElementById('windLimit').value = planData.windLimit !== undefined ? planData.windLimit : 8;
+                    document.getElementById('safetyEquip').checked = planData.safetyEquip || false;
+                    document.getElementById('safetySite').checked = planData.safetySite || false;
+                    document.getElementById('safetyTraining').checked = planData.safetyTraining || false;
+                    document.getElementById('safetyPermit').checked = planData.safetyPermit || false;
+                    if(planData.weatherData) {
+                        document.getElementById('tempValue').innerText = planData.weatherData.temp || '--';
+                        document.getElementById('windSpeed').innerText = planData.weatherData.wind || '--';
+                    }
+                } catch(e) {}
+            } else {
+                // defaults
+                document.getElementById('liftDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('windLimit').value = 8;
+            }
+        }
+
+        function saveToLocalStorage() {
+            // جمع كل القيم
+            planData = {
+                projectName: document.getElementById('projectName').value,
+                liftDate: document.getElementById('liftDate').value,
+                supervisor: document.getElementById('supervisor').value,
+                locationAddress: document.getElementById('locationAddress').value,
+                cityName: document.getElementById('cityName').value,
+                coordinates: document.getElementById('coordinates').value,
+                loadWeight: parseFloat(document.getElementById('loadWeight').value) || 0,
+                loadType: document.getElementById('loadType').value,
+                loadDimensions: document.getElementById('loadDimensions').value,
+                craneType: document.getElementById('craneType').value,
+                craneCapacity: parseFloat(document.getElementById('craneCapacity').value) || 0,
+                reachRadius: parseFloat(document.getElementById('reachRadius').value) || 0,
+                apiKey: document.getElementById('apiKey').value,
+                windLimit: parseFloat(document.getElementById('windLimit').value) || 8,
+                safetyEquip: document.getElementById('safetyEquip').checked,
+                safetySite: document.getElementById('safetySite').checked,
+                safetyTraining: document.getElementById('safetyTraining').checked,
+                safetyPermit: document.getElementById('safetyPermit').checked,
+                weatherData: {
+                    temp: document.getElementById('tempValue').innerText !== '--' ? document.getElementById('tempValue').innerText : null,
+                    wind: document.getElementById('windSpeed').innerText !== '--' ? document.getElementById('windSpeed').innerText : null
+                }
+            };
+            localStorage.setItem('liftPlanManagerData', JSON.stringify(planData));
+        }
+
+        // Update review summary (step 7)
+        function updateReviewSummary() {
+            const reviewDiv = document.getElementById('reviewSummary');
+            const data = planData;
+            const windSp = document.getElementById('windSpeed').innerText;
+            const windLimitVal = parseFloat(document.getElementById('windLimit').value);
+            const isWindStop = (parseFloat(windSp) > windLimitVal) && (windSp !== '--');
+            const safetyChecks = [data.safetyEquip, data.safetySite, data.safetyTraining, data.safetyPermit].filter(Boolean).length;
+            reviewDiv.innerHTML = `
+                <div class="grid grid-cols-2 gap-2"><span class="font-bold">📌 المشروع:</span><span>${data.projectName || 'غير محدد'}</span>
+                <span class="font-bold">📅 التاريخ:</span><span>${data.liftDate || '-'}</span>
+                <span class="font-bold">👤 المشرف:</span><span>${data.supervisor || '-'}</span>
+                <span class="font-bold">📍 الموقع:</span><span>${data.locationAddress || '-'} (${data.cityName || ''})</span>
+                <span class="font-bold">⚖️ الوزن:</span><span>${data.loadWeight || 0} طن</span>
+                <span class="font-bold">🏗️ الرافعة:</span><span>${data.craneType} / سعة ${data.craneCapacity || 0} طن</span>
+                <span class="font-bold">🌬️ الرياح:</span><span>${windSp} م/ث (الحد ${windLimitVal})</span>
+                <span class="font-bold">✅ السلامة:</span><span>${safetyChecks}/4 تم التفعيل</span>
+                </div>
+                <div class="mt-3 p-2 rounded ${isWindStop ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}">
+                ${isWindStop ? '⛔ تحذير السلامة: سرعة الرياح تتجاوز الحد المسموح! لا يمكن المتابعة للرفع.' : '✔️ ظروف الرياح ضمن الحدود الآمنة.'}
+                </div>
+            `;
+        }
+
+        // Validation "Zod-like" per step
+        function validateStep(step) {
+            if(step === 1) {
+                const proj = document.getElementById('projectName').value.trim();
+                const date = document.getElementById('liftDate').value;
+                if(!proj) { alert("يرجى إدخال اسم المشروع"); return false; }
+                if(!date) { alert("يرجى اختيار تاريخ الرفع"); return false; }
+                return true;
+            }
+            if(step === 2) {
+                const city = document.getElementById('cityName').value.trim();
+                if(!city) { alert("يرجى إدخال اسم المدينة لجلب الطقس (أو متابعة لاحقاً)"); return false; }
+                return true;
+            }
+            if(step === 3) {
+                const weight = parseFloat(document.getElementById('loadWeight').value);
+                if(isNaN(weight) || weight <= 0) { alert("يرجى إدخال وزن الحمولة بشكل صحيح (أكبر من 0)"); return false; }
+                return true;
+            }
+            if(step === 4) {
+                const cap = parseFloat(document.getElementById('craneCapacity').value);
+                if(isNaN(cap) || cap <= 0) { alert("يرجى إدخال سعة الرافعة بشكل صحيح"); return false; }
+                return true;
+            }
+            if(step === 5) {
+                // wind safety check
+                const windVal = parseFloat(document.getElementById('windSpeed').innerText);
+                const limit = parseFloat(document.getElementById('windLimit').value);
+                if(!isNaN(windVal) && windVal > limit) {
+                    alert("⛔ سرعة الرياح تتجاوز الحد الآمن! لا يمكن التقدم. يرجى انتظار تحسن الطقس أو تعديل الحد (مع مراعاة السلامة).");
+                    return false;
+                }
+                return true;
+            }
+            if(step === 6) {
+                const anyCheck = document.getElementById('safetyEquip').checked || document.getElementById('safetySite').checked || document.getElementById('safetyTraining').checked || document.getElementById('safetyPermit').checked;
+                if(!anyCheck) { alert("يرجى تأكيد عنصر سلامة واحد على الأقل لتأكيد الجاهزية"); return false; }
+                return true;
+            }
+            return true;
+        }
+
+        // update progress bar & step visibility
+        function updateStepUI() {
+            for(let i=1; i<=totalSteps; i++) {
+                stepContents[i].classList.add('hidden');
+            }
+            stepContents[currentStep].classList.remove('hidden');
+            currentStepNumSpan.innerText = currentStep;
+            stepNameLabel.innerText = stepNames[currentStep];
+            const progressPercent = ((currentStep-1) / (totalSteps-1)) * 100;
+            progressFill.style.width = `${progressPercent}%`;
+            prevBtn.disabled = (currentStep === 1);
+            if(currentStep === totalSteps) {
+                nextBtn.innerText = "✔️ إنهاء";
+                updateReviewSummary();
+            } else {
+                nextBtn.innerText = "التالي →";
+            }
+            // re-check wind safety alert live on step5
+            if(currentStep === 5) checkWindSafetyAndDisplay();
+            if(currentStep === 7) updateReviewSummary();
+            saveToLocalStorage();
+        }
+
+        function nextStep() {
+            if(validateStep(currentStep)) {
+                if(currentStep < totalSteps) {
+                    currentStep++;
+                    updateStepUI();
+                } else if(currentStep === totalSteps) {
+                    // final step, just ensure not wind violation before export (additional)
+                    const windSpVal = parseFloat(document.getElementById('windSpeed').innerText);
+                    const limitVal = parseFloat(document.getElementById('windLimit').value);
+                    if(!isNaN(windSpVal) && windSpVal > limitVal) {
+                        alert("⚠️ تحذير سلامة حرج: سرعة الرياح تفوق الحد الآمن. لا يمكن إتمام التصدير حتى تتحسن الظروف أو تعديل الحد بمسؤولية.");
+                        return;
+                    }
+                    alert("✅ خطة الرفع مكتملة وتم حفظها بنجاح. يمكنك تصدير PDF.");
+                }
+            }
+        }
+
+        function prevStep() {
+            if(currentStep > 1) {
+                currentStep--;
+                updateStepUI();
+            }
+        }
+
+        // Weather API integration
+        async function fetchWeather() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const city = document.getElementById('cityName').value.trim();
+            if(!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+                alert("الرجاء إدخال مفتاح صالح من OpenWeatherMap (يمكنك الحصول عليه مجاناً)");
+                return;
+            }
+            if(!city) {
+                alert("أدخل اسم المدينة في الخطوة 2 أولاً.");
+                return;
+            }
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric&lang=ar`;
+            try {
+                const response = await fetch(url);
+                if(!response.ok) throw new Error("فشل جلب البيانات");
+                const data = await response.json();
+                const temp = data.main.temp;
+                const windSpeedVal = data.wind.speed; // m/s
+                document.getElementById('tempValue').innerText = temp.toFixed(1);
+                document.getElementById('windSpeed').innerText = windSpeedVal.toFixed(1);
+                planData.weatherData = { temp: temp.toFixed(1), wind: windSpeedVal.toFixed(1) };
+                saveToLocalStorage();
+                checkWindSafetyAndDisplay();
+            } catch(err) {
+                alert("خطأ في جلب الطقس: "+err.message);
+            }
+        }
+
+        function checkWindSafetyAndDisplay() {
+            const windElem = document.getElementById('windSpeed');
+            const limitElem = document.getElementById('windLimit');
+            const alertDiv = document.getElementById('windSafetyAlert');
+            if(!windElem || !limitElem) return;
+            let windVal = parseFloat(windElem.innerText);
+            let limitVal = parseFloat(limitElem.value);
+            if(isNaN(windVal)) {
+                alertDiv.innerHTML = `<span class="text-yellow-600">⚠️ لم يتم جلب بيانات الطقس بعد. استخدم زر "جلب الطقس".</span>`;
+                windSafetyOK = true;
+                return;
+            }
+            if(windVal > limitVal) {
+                alertDiv.innerHTML = `<div class="stop-badge text-white p-2 rounded-lg text-center">⛔ تَوَقَّف! سرعة الرياح (${windVal} م/ث) تزيد عن الحد (${limitVal}) - ممنوع الرفع ⛔</div>`;
+                windSafetyOK = false;
+            } else {
+                alertDiv.innerHTML = `<div class="bg-green-100 text-green-800 p-2 rounded-lg">✅ الرياح ضمن النطاق الآمن (${windVal} ≤ ${limitVal}) يمكن الرفع.</div>`;
+                windSafetyOK = true;
+            }
+            saveToLocalStorage();
+        }
+
+        // PDF Export using jsPDF
+        async function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ direction: 'rtl' });
+            const data = planData;
+            const windSp = document.getElementById('windSpeed').innerText;
+            const limitW = document.getElementById('windLimit').value;
+            const safetyItems = [
+                `فحص المعدات: ${data.safetyEquip ? '✓' : '✗'}`,
+                `فحص الموقع: ${data.safetySite ? '✓' : '✗'}`,
+                `تدريب الفريق: ${data.safetyTraining ? '✓' : '✗'}`,
+                `تصاريح العمل: ${data.safetyPermit ? '✓' : '✗'}`
+            ].join(' | ');
+            doc.setFont("helvetica");
+            doc.text("تقرير خطة الرفع - Lift Plan Manager", 105, 20, { align: "center" });
+            doc.setFontSize(10);
+            doc.text(`اسم المشروع: ${data.projectName || 'غير محدد'}`, 15, 40);
+            doc.text(`التاريخ: ${data.liftDate || '-'}`, 15, 50);
+            doc.text(`المشرف: ${data.supervisor || '-'}`, 15, 60);
+            doc.text(`الموقع: ${data.locationAddress || '-'} (مدينة: ${data.cityName || '-'})`, 15, 70);
+            doc.text(`الحمولة: ${data.loadWeight || 0} طن - نوع: ${data.loadType || '-'}`, 15, 80);
+            doc.text(`الرافعة: ${data.craneType} | السعة: ${data.craneCapacity} طن | المدى: ${data.reachRadius || 0} م`, 15, 90);
+            doc.text(`الطقس: درجة الحرارة ${document.getElementById('tempValue').innerText}°C - الرياح ${windSp} م/ث (الحد ${limitW} م/ث)`, 15, 100);
+            doc.text(`فحوصات السلامة: ${safetyItems}`, 15, 110);
+            const safeStatus = (!isNaN(parseFloat(windSp)) && parseFloat(windSp) > parseFloat(limitW)) ? "⚠️ حالة الخطة: غير آمنة - تجاوز الرياح" : "✅ حالة الخطة: آمنة ومعتمدة";
+            doc.text(safeStatus, 15, 125);
+            doc.text("تم إنشاء هذا التقرير بواسطة Lift Plan Manager - يرجى الالتزام بالمعايير.", 105, 270, { align: "center" });
+            doc.save(`LiftPlan_${data.projectName || 'Report'}.pdf`);
+        }
+
+        // Event listeners
+        function bindEvents() {
+            nextBtn.addEventListener('click', nextStep);
+            prevBtn.addEventListener('click', prevStep);
+            document.getElementById('fetchWeatherBtn').addEventListener('click', fetchWeather);
+            document.getElementById('windLimit').addEventListener('input', () => { checkWindSafetyAndDisplay(); saveToLocalStorage(); });
+            document.getElementById('exportPdfBtn').addEventListener('click', () => {
+                const windSp = parseFloat(document.getElementById('windSpeed').innerText);
+                const limit = parseFloat(document.getElementById('windLimit').value);
+                if(!isNaN(windSp) && windSp > limit) {
+                    alert("لا يمكن تصدير PDF بسبب ظروف الرياح غير الآمنة. يرجى تعديل الخطة أو انتظار انخفاض الرياح.");
+                    return;
+                }
+                exportToPDF();
+            });
+            document.getElementById('resetLocalBtn')?.addEventListener('click', () => {
+                if(confirm("سيتم مسح جميع البيانات المدخلة. هل أنت متأكد؟")) {
+                    localStorage.removeItem('liftPlanManagerData');
+                    location.reload();
+                }
+            });
+            // auto-save any input change
+            const allInputs = document.querySelectorAll('input, select');
+            allInputs.forEach(inp => inp.addEventListener('change', () => { saveToLocalStorage(); if(currentStep===5) checkWindSafetyAndDisplay(); if(currentStep===7) updateReviewSummary(); }));
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.addEventListener('change', () => saveToLocalStorage()));
+        }
+
+        // PWA: Inline Manifest + Service Worker
+        function setupPWA() {
+            const manifestObj = {
+                name: "Lift Plan Manager",
+                short_name: "LiftPlan",
+                start_url: ".",
+                display: "standalone",
+                theme_color: "#4f46e5",
+                background_color: "#ffffff",
+                lang: "ar",
+                icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%234f46e5'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white'%3E🏗️%3C/text%3E%3C/svg%3E", sizes: "any", type: "image/svg+xml" }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], {type: "application/json"});
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            const linkManifest = document.createElement('link');
+            linkManifest.rel = "manifest";
+            linkManifest.href = manifestURL;
+            document.head.appendChild(linkManifest);
+            
+            // Service worker inline via blob
+            const swCode = `self.addEventListener('install', event => { self.skipWaiting(); event.waitUntil(caches.open('liftplan-v1').then(cache => cache.add('.'))); });
+            self.addEventListener('fetch', event => { event.respondWith(caches.match(event.request).then(resp => resp || fetch(event.request))); });`;
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swUrl = URL.createObjectURL(swBlob);
+            if('serviceWorker' in navigator) {
+                navigator.serviceWorker.register(swUrl).then(reg => console.log("SW registered", reg)).catch(err => console.warn("SW error", err));
+            }
+        }
+
+        // Initialize
+        function init() {
+            loadFromLocalStorage();
+            bindEvents();
+            updateStepUI();
+            checkWindSafetyAndDisplay();
+            setupPWA();
+        }
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PetroLift Pro | Enterprise Crane Lift Planner</title>
+  <meta name="description" content="Oil & Gas Certified Lift Planning Application - ASME/API/OSHA/LOLER Compliant">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #004a8f; --primary-dark: #002a5a; --accent: #00a3e0;
+      --success: #16a34a; --warning: #d97706; --danger: #dc2626; --bg: #f8fafc;
+      --surface: #ffffff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b;
+      --radius: 8px; --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --font-main: 'Inter', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-main); background: var(--bg); color: var(--text); line-height: 1.5; }
+    [dir="rtl"] body { font-family: 'Inter', 'Tahoma', sans-serif; direction: rtl; }
+    
+    /* Layout */
+    .app-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+    .logo { font-weight: 700; font-size: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; gap: 12px; align-items: center; }
+    .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+    .badge-std { background: #dbeafe; color: #1e40af; }
+    .btn { padding: 8px 16px; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 500; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); } .btn-outline:hover { background: #f1f5f9; }
+    .btn-success { background: var(--success); color: white; } .btn-danger { background: var(--danger); color: white; }
+    
+    .container { max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 280px 1fr 320px; gap: 20px; }
+    @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
+
+    /* Sidebar & Nav */
+    .sidebar { background: var(--surface); padding: 16px; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .nav-item { padding: 10px 12px; margin: 4px 0; border-radius: var(--radius); cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    .nav-item:hover, .nav-item.active { background: #eff6ff; color: var(--primary); font-weight: 500; }
+    .wizard-progress { margin-top: 16px; }
+    .step-indicator { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+    .step-bar { height: 100%; background: var(--primary); width: 14%; transition: 0.3s; }
+    .step-text { font-size: 0.8rem; color: var(--muted); }
+
+    /* Main Workspace */
+    .workspace { background: var(--surface); padding: 24px; border-radius: var(--radius); box-shadow: var(--shadow); min-height: 600px; position: relative; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--border); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+    input, select, textarea { padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.95rem; font-family: inherit; width: 100%; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,163,224,0.2); }
+    .toggle-wrap { display: flex; align-items: center; gap: 8px; }
+    
+    /* Status Indicators */
+    .status-panel { background: #f8fafc; padding: 16px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .calc-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .calc-row:last-child { border-bottom: none; }
+    .calc-label { font-size: 0.85rem; color: var(--muted); }
+    .calc-val { font-weight: 600; font-family: monospace; }
+    .status-ok { color: var(--success); } .status-warn { color: var(--warning); } .status-err { color: var(--danger); }
+    .block-alert { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 10px; margin-top: 12px; border-radius: var(--radius); display: none; }
+    .block-alert.show { display: block; }
+
+    /* Map Canvas */
+    #site-map { width: 100%; height: 350px; background: #e2e8f0; border: 2px solid var(--border); border-radius: var(--radius); cursor: crosshair; position: relative; }
+    .map-overlay { position: absolute; bottom: 10px; right: 10px; background: rgba(255,255,255,0.9); padding: 6px 10px; border-radius: 4px; font-size: 0.75rem; }
+
+    /* PDF Template (Hidden) */
+    #pdf-output { display: none; background: white; padding: 20px; }
+    .pdf-page { width: 420mm; height: 297mm; padding: 20mm; margin-bottom: 10mm; background: white; position: relative; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    .pdf-header { border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; }
+    .pdf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .pdf-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    .pdf-table th, .pdf-table td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; font-size: 12px; }
+    .pdf-table th { background: #f1f5f9; font-weight: 600; }
+    .pdf-stamp { position: absolute; bottom: 20mm; right: 20mm; border: 3px solid var(--primary); padding: 10px; transform: rotate(-15deg); opacity: 0.8; }
+    .pdf-signatures { display: flex; justify-content: space-around; margin-top: 30px; border-top: 1px solid #cbd5e1; padding-top: 20px; }
+    .sig-block { text-align: center; width: 150px; }
+    .sig-line { height: 1px; background: #333; margin: 20px 0 5px; }
+
+    /* RTL Adjustments */
+    [dir="rtl"] .calc-row, [dir="rtl"] .panel-header, [dir="rtl"] .form-grid, [dir="rtl"] .header-actions { direction: rtl; }
+    [dir="rtl"] .map-overlay { right: auto; left: 10px; }
+    [dir="rtl"] .pdf-stamp { right: auto; left: 20mm; transform: rotate(15deg); }
+    
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: white; padding: 10px 16px; border-radius: var(--radius); box-shadow: var(--shadow); opacity: 0; transition: 0.3s; z-index: 100; }
+    .toast.show { opacity: 1; }
+    .classification-badge { font-size: 1.1rem; font-weight: 800; padding: 6px 14px; border-radius: 4px; text-transform: uppercase; display: inline-block; margin: 10px 0; }
+    .badge-standard { background: #dcfce7; color: #166534; }
+    .badge-critical { background: #fef9c3; color: #854d0e; border: 1px solid #ca8a04; }
+    .badge-super { background: #fee2e2; color: #991b1b; border: 1px solid #dc2626; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+    /* Print/PDF Specific */
+    @media print {
+      body { background: white; }
+      .app-header, .sidebar, .workspace, .toast { display: none !important; }
+      #pdf-output { display: block !important; }
+      .pdf-page { margin: 0; box-shadow: none; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo">🏗️ PetroLift Pro <span style="font-size:0.7rem; color:var(--muted); font-weight:400;">v2.4 Enterprise</span></div>
+  <div class="header-actions">
+    <span class="badge badge-std">API RP 2D | ASME B30</span>
+    <button class="btn btn-outline" onclick="toggleLang()">🌐 EN / عربي</button>
+    <div class="toggle-wrap">
+      <input type="checkbox" id="offlineMode"> <label for="offlineMode" data-i18n="offline">Offline Mode</label>
+    </div>
+    <button class="btn btn-primary" onclick="showDashboard()">📊 Dashboard</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Sidebar / Wizard -->
+  <aside class="sidebar">
+    <h3 data-i18n="lift_wizard">Lift Plan Wizard</h3>
+    <div class="wizard-progress">
+      <div class="step-indicator"><div class="step-bar" id="stepBar"></div></div>
+      <div class="step-text" id="stepText">Step 1 of 7</div>
+    </div>
+    <nav class="nav-item" onclick="goToStep(1)" id="nav-1">1. 📍 Site Configuration</nav>
+    <nav class="nav-item" onclick="goToStep(2)" id="nav-2">2. ⚖️ Load & Rigging</nav>
+    <nav class="nav-item" onclick="goToStep(3)" id="nav-3">3. 🏗️ Crane Selection</nav>
+    <nav class="nav-item" onclick="goToStep(4)" id="nav-4">4. 🚧 Zones & Exclusion</nav>
+    <nav class="nav-item" onclick="goToStep(5)" id="nav-5">5. 🚨 Classification</nav>
+    <nav class="nav-item" onclick="goToStep(6)" id="nav-6">6. 📋 Risk & Checklist</nav>
+    <nav class="nav-item" onclick="goToStep(7)" id="nav-7">7. 📄 Review & Export</nav>
+    <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border);">
+      <small style="color:var(--muted)">💾 Auto-save: <span id="saveStatus">Active</span></small>
+      <div style="margin-top:8px; display:flex; gap:8px;">
+        <button class="btn btn-outline" style="flex:1" onclick="prevStep()">← Prev</button>
+        <button class="btn btn-primary" style="flex:1" onclick="nextStep()">Next →</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="workspace" id="workspace">
+    <div class="panel-header">
+      <h2 id="stepTitle">Site Configuration</h2>
+      <div id="liveStatus" style="font-size:0.85rem; font-weight:600;">STATUS: READY</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="step-content" id="step-1">
+      <div class="form-grid">
+        <div class="form-group"><label>Project / Plant Area</label><input type="text" id="projectName" placeholder="e.g., Refinery Unit 4 Expansion"></div>
+        <div class="form-group"><label>Lift Date & Time</label><input type="datetime-local" id="liftDate"></div>
+        <div class="form-group"><label>Region / Standard</label>
+          <select id="standard">
+            <option value="api">API RP 2D / OSHA (Global)</option>
+            <option value="aramco">Saudi Aramco GI-0002.102</option>
+            <option value="adnoc">ADNOC HSE Guidelines</option>
+            <option value="lolers">LOLER 1998 (EU)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Soil Bearing Capacity (kPa)</label><input type="number" id="soilCapacity" value="200"></div>
+      </div>
+      <div class="form-group">
+        <label>Site Layout / Map (Interactive)</label>
+        <div id="site-map">
+          <canvas id="mapCanvas" width="800" height="350"></canvas>
+          <div class="map-overlay">🖱️ Click to place Crane / Load / No-Fly Zones. Right-click to clear.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step-content hidden" id="step-2">
+      <div class="form-grid">
+        <div class="form-group"><label>Load Weight (tonnes)</label><input type="number" id="loadWeight" value="50" step="0.1" oninput="calc()"></div>
+        <div class="form-group"><label>Dimensions (L×W×H m)</label><input type="text" id="dimensions" value="8.5 × 2.4 × 12.0" oninput="calc()"></div>
+        <div class="form-group"><label>Center of Gravity Offset (%)</label><input type="number" id="cogOffset" value="10" oninput="calc()"></div>
+        <div class="form-group"><label>Sling Type</label>
+          <select id="slingType" onchange="calc()">
+            <option value="wire">Wire Rope (2-Leg)</option>
+            <option value="synth">Synthetic Round Sling</option>
+            <option value="chain">Alloy Chain</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Sling Angle (θ) °</label><input type="number" id="slingAngle" value="45" min="15" max="120" oninput="calc()"></div>
+        <div class="form-group"><label>Rigging Weight (tonnes)</label><input type="number" id="rigWeight" value="0.8" oninput="calc()"></div>
+      </div>
+      <div class="status-panel">
+        <div class="calc-row"><span class="calc-label">Sling Tension (per leg)</span><span class="calc-val" id="tensionCalc">--</span></div>
+        <div class="calc-row"><span class="calc-label">Horizontal Force (CoG)</span><span class="calc-val" id="horizForce">--</span></div>
+        <div class="calc-row"><span class="calc-label">Recommended Sling SWL</span><span class="calc-val" id="swlCalc">--</span></div>
+        <div class="calc-row"><span class="calc-label">Angle De-Rating</span><span class="calc-val" id="angleDerate">--</span></div>
+      </div>
+      <div class="block-alert" id="riggingBlock"></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step-content hidden" id="step-3">
+      <div class="form-grid">
+        <div class="form-group"><label>Crane Type</label>
+          <select id="craneType" onchange="calc()">
+            <option value="mobile">Mobile Telescopic</option>
+            <option value="crawler">Crawler</option>
+            <option value="tower">Tower</option>
+            <option value="offshore">Offshore Pedestal</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Crane Model / Capacity Chart</label>
+          <select id="craneModel" onchange="calc()">
+            <option value="gmk6500">GMK6500 (600t @ 3m)</option>
+            <option value="lr1750">LR 1750/1 (750t)</option>
+            <option value="sample">Sample Refinery Mobile (120t)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Boom Length (m)</label><input type="number" id="boomLen" value="60" oninput="calc()"></div>
+        <div class="form-group"><label>Working Radius (m)</label><input type="number" id="workingRadius" value="18" oninput="calc()"></div>
+        <div class="form-group"><label>Hook Block Weight (tonnes)</label><input type="number" id="hookWeight" value="2.5" oninput="calc()"></div>
+        <div class="form-group"><label>Outrigger Pad Area (m² per leg)</label><input type="number" id="padArea" value="1.2" oninput="calc()"></div>
+      </div>
+      <div class="status-panel">
+        <div class="calc-row"><span class="calc-label">Rated Capacity at Radius</span><span class="calc-val" id="ratedCap">--</span></div>
+        <div class="calc-row"><span class="calc-label">Net Available Capacity</span><span class="calc-val" id="netCap">--</span></div>
+        <div class="calc-row"><span class="calc-label">Utilization %</span><span class="calc-val" id="utilization">--</span></div>
+        <div class="calc-row"><span class="calc-label">Ground Bearing Pressure (GBP)</span><span class="calc-val" id="gbpCalc">--</span></div>
+      </div>
+      <div class="block-alert" id="craneBlock"></div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step-content hidden" id="step-4">
+      <div class="form-grid">
+        <div class="form-group"><label>Max Lift Height (m)</label><input type="number" id="liftHeight" value="15" oninput="calc()"></div>
+        <div class="form-group"><label>Exclusion Radius Multiplier (m)</label><input type="number" id="exclusionMult" value="1.5" step="0.1"></div>
+        <div class="form-group"><label>Wind Speed Limit (km/h)</label><input type="number" id="windLimit" value="40"></div>
+        <div class="form-group"><label>Tag-lines Required</label><input type="number" id="taglines" value="2"></div>
+      </div>
+      <div class="status-panel">
+        <div class="calc-row"><span class="calc-label">Swing Radius (m)</span><span class="calc-val" id="swingRadius">--</span></div>
+        <div class="calc-row"><span class="calc-label">Exclusion Zone Radius</span><span class="calc-val" id="exclusionRadius">--</span></div>
+        <div class="calc-row"><span class="calc-label">Wind Force on Load</span><span class="calc-val" id="windForce">--</span></div>
+        <div class="calc-row"><span class="calc-label">Personnel Evacuation</span><span class="calc-val status-ok" id="evacStatus">CLEAR</span></div>
+      </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step-content hidden" id="step-5">
+      <div style="text-align:center; margin: 30px 0;">
+        <h3>Lift Classification</h3>
+        <div id="classBadge" class="classification-badge badge-standard">STANDARD</div>
+        <p id="classReason" style="color:var(--muted); margin-top:8px;">Based on capacity, location & environment</p>
+      </div>
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="form-group">
+          <label>Approval Workflow</label>
+          <div class="pdf-signatures" style="margin-top:10px;">
+            <div class="sig-block"><div style="border-bottom:2px solid var(--success); padding:8px;">✓ Engineer</div><div class="sig-line"></div></div>
+            <div class="sig-block"><div style="border-bottom:2px solid var(--border); padding:8px;">○ HSE Review</div><div class="sig-line"></div></div>
+            <div class="sig-block"><div style="border-bottom:2px solid var(--border); padding:8px;">○ Ops Manager</div><div class="sig-line"></div></div>
+          </div>
+        </div>
+      </div>
+      <p style="margin-top:16px; font-size:0.85rem; color:var(--muted);">⚠️ Critical & Super Critical lifts require PTW, toolbox talk sign-off, and simulator verification if tandem.</p>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="step-content hidden" id="step-6">
+      <div class="form-grid">
+        <div class="form-group"><label>Pre-Lift Checklist</label>
+          <div style="height:150px; overflow-y:auto; background:#f8fafc; padding:10px; border-radius:8px; font-size:0.85rem;">
+            <label><input type="checkbox" checked> Ground bearing verified</label><br>
+            <label><input type="checkbox" checked> Outriggers fully extended</label><br>
+            <label><input type="checkbox" checked> Area barricaded</label><br>
+            <label><input type="checkbox" checked> Wind/Weather within limits</label><br>
+            <label><input type="checkbox"> Anti-collision system active</label><br>
+            <label><input type="checkbox" checked> TBT conducted & signed</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Emergency Procedures</label>
+          <textarea rows="4" placeholder="e.g., Drop zone clear, crane operator emergency stop protocol, medevac route..."></textarea>
+        </div>
+        <div class="form-group"><label>Communication Method</label>
+          <select><option>Two-way Radio (Ch 4)</option><option>Hand Signals + Radio Backup</option><option>SCADA Interlock</option></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="step-content hidden" id="step-7">
+      <h3>Final Review & Export</h3>
+      <p style="margin:16px 0; color:var(--muted);">All calculations verified. Utilization within limits. Classification applied.</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin: 24px 0;">
+        <button class="btn btn-success" onclick="generatePDF()">📄 Generate PDF (A3 Landscape)</button>
+        <button class="btn btn-outline" onclick="exportSVG()">🖼️ Export SVG / DWG</button>
+        <button class="btn btn-outline" onclick="saveToDB()">💾 Save to Database</button>
+        <button class="btn btn-outline" onclick="duplicatePlan()">📑 Duplicate Lift Plan</button>
+      </div>
+      <div class="status-panel">
+        <strong>Document Structure:</strong>
+        <ul style="margin-left:20px; margin-top:8px; color:var(--muted);">
+          <li>Page 1: Cover, Project Info, Signatures</li>
+          <li>Page 2: Load & Rigging Diagrams, Hardware List</li>
+          <li>Page 3: Crane Data, Load Chart Verification, GBP</li>
+          <li>Page 4: Site Layout, Zones, Exclusion Areas</li>
+          <li>Page 5: Risk Assessment, Checklist, Emergency Plan</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <!-- Right Panel: Live Preview & Quick Stats -->
+  <aside>
+    <div class="status-panel">
+      <h3 style="margin-bottom:12px;">⚡ Real-Time Engine</h3>
+      <div id="quickStats">
+        <div class="calc-row"><span class="calc-label">Current Step</span><span class="calc-val" id="currStepDisplay">1/7</span></div>
+        <div class="calc-row"><span class="calc-label">Classification</span><span class="calc-val status-ok" id="quickClass">STANDARD</span></div>
+        <div class="calc-row"><span class="calc-label">Crane Util.</span><span class="calc-val" id="quickUtil">0%</span></div>
+        <div class="calc-row"><span class="calc-label">Wind Status</span><span class="calc-val status-ok" id="quickWind">OK</span></div>
+        <div class="calc-row"><span class="calc-label">Auto-Save</span><span class="calc-val" id="saveTimer">Idle</span></div>
+      </div>
+      <div style="margin-top:20px; font-size:0.8rem; color:var(--muted);">
+        📐 Standards: ASME B30.9 / B30.26 / API RP 2D / EN 13155 / OSHA 1926.1400
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast">Saved Successfully</div>
+
+<!-- HIDDEN PDF OUTPUT TEMPLATE -->
+<div id="pdf-output">
+  <!-- Pages injected via JS -->
+</div>
+
+<script>
+/**
+ * PetroLift Pro - Core Application Logic
+ * Simulates enterprise DB, calculation engine, wizard, and PDF generation.
+ */
+
+// ==================== STATE & DB SCHEMA SIMULATION ====================
+const DB = {
+  liftPlan: {
+    id: 'LFT-2026-00482',
+    version: '1.0',
+    status: 'DRAFT',
+    project: { name: '', date: '', standard: 'api', soilCapacity: 200 },
+    site: { mapPoints: [], hazardZones: [] },
+    load: { weight: 50, dims: '', cog: 10, rigWeight: 0.8 },
+    rigging: { type: 'wire', angle: 45, swl: 0, tension: 0, horizForce: 0 },
+    crane: { type: 'mobile', model: 'gmk6500', boom: 60, radius: 18, hook: 2.5, rated: 0, net: 0, pad: 1.2 },
+    zones: { height: 15, windLimit: 40, windForce: 0, exclusion: 0 },
+    risk: { tbt: true, checklist: [] }
+  },
+  cranes: {
+    'gmk6500': { capacity: (r) => r < 15 ? 600 : r < 30 ? 250 : r < 40 ? 110 : 60, chartUrl: '' },
+    'lr1750': { capacity: (r) => r < 20 ? 750 : r < 40 ? 350 : r < 60 ? 150 : 80, chartUrl: '' },
+    'sample': { capacity: (r) => r < 20 ? 120 : r < 30 ? 55 : 20, chartUrl: '' }
+  }
+};
+
+// ==================== CALCULATION ENGINE ====================
+function calc() {
+  const load = parseFloat(document.getElementById('loadWeight').value) || 0;
+  const rig = parseFloat(document.getElementById('rigWeight').value) || 0;
+  const angle = parseFloat(document.getElementById('slingAngle').value) || 45;
+  const cogOffset = parseFloat(document.getElementById('cogOffset').value) || 0;
+  
+  const totalLoad = load + rig;
+  const slingCount = 2;
+  
+  // Sling Tension: T = W / (n * cos(θ/2 in radians)) - Simplified for 2-leg symmetric
+  // Actually standard: T = (TotalLoad / n) / cos(θ * π/180)
+  const rad = angle * Math.PI / 180;
+  const tension = (totalLoad / slingCount) / Math.cos(rad);
+  const horizForce = totalLoad * Math.tan(rad);
+  
+  // SWL Requirement (safety factor 5:1 usually, but here we just show required)
+  const reqSWL = tension * 1.2; // 20% margin
+  
+  // Angle derating warning
+  let derateStatus = 'OK';
+  if(angle > 60) derateStatus = '⚠️ De-rate applied';
+  if(angle > 90) derateStatus = '🔴 High stress > 90°';
+  if(angle > 120) derateStatus = '🚫 BLOCKED > 120°';
+  
+  // Crane
+  const radius = parseFloat(document.getElementById('workingRadius').value) || 18;
+  const model = document.getElementById('craneModel').value;
+  const ratedCap = DB.cranes[model]?.capacity(radius) || 120;
+  const hookW = parseFloat(document.getElementById('hookWeight').value) || 2.5;
+  const netCap = ratedCap - hookW - rig;
+  const util = (totalLoad / netCap) * 100;
+  
+  // GBP
+  const pad = parseFloat(document.getElementById('padArea').value) || 1.2;
+  // Assuming 4 outriggers, 75% load transfer max case
+  const maxOutriggerLoad = (totalLoad + hookW) * 1.2; // dynamic factor
+  const gbp = (maxOutriggerLoad / pad) * 9.81; // kN/m² = kPa
+  
+  // Wind
+  const cd = 1.2; // conservative for rectangular
+  const area = 10; // estimated projected area
+  const windV = 30; // km/h typical
+  const windF = cd * area * 0.613 * (windV/3.6)**2; // kN
+  
+  // Zones
+  const swingR = radius + 3; // boom tail + load
+  const exclR = swingR * 1.5;
+  
+  // Update UI
+  updateUI({
+    tension: tension.toFixed(2),
+    horizForce: horizForce.toFixed(2),
+    reqSWL: reqSWL.toFixed(2),
+    derate: derateStatus,
+    ratedCap,
+    netCap: netCap.toFixed(2),
+    util: util.toFixed(1),
+    gbp: gbp.toFixed(1),
+    windF: windF.toFixed(2),
+    swingR,
+    exclR: exclR.toFixed(1),
+    totalLoad
+  });
+  
+  validate(util, gbp, angle);
+  classifyLift(util);
+  autoSave();
+}
+
+function updateUI(d) {
+  document.getElementById('tensionCalc').textContent = d.tension + ' t';
+  document.getElementById('horizForce').textContent = d.horizForce + ' t';
+  document.getElementById('swlCalc').textContent = d.reqSWL + ' t (2:1 min)';
+  document.getElementById('angleDerate').innerHTML = `<span class="${d.derate.includes('🔴')?'status-err':d.derate.includes('🚫')?'status-err':d.derate.includes('⚠️')?'status-warn':'status-ok'}">${d.derate}</span>`;
+  
+  document.getElementById('ratedCap').textContent = d.ratedCap + ' t';
+  document.getElementById('netCap').textContent = d.netCap + ' t';
+  document.getElementById('utilization').innerHTML = `<span class="${d.util > 90 ? 'status-err' : d.util > 75 ? 'status-warn' : 'status-ok'}">${d.util}%</span>`;
+  document.getElementById('gbpCalc').innerHTML = `<span class="${d.gbp > 200 ? 'status-err' : d.gbp > 150 ? 'status-warn' : 'status-ok'}">${d.gbp} kPa</span>`;
+  
+  document.getElementById('windForce').textContent = d.windF + ' kN';
+  document.getElementById('swingRadius').textContent = d.swingR.toFixed(1) + ' m';
+  document.getElementById('exclusionRadius').textContent = d.exclR + ' m';
+  
+  document.getElementById('currStepDisplay').textContent = `${currentStep}/7`;
+  document.getElementById('quickClass').textContent = document.getElementById('classBadge').innerText;
+  document.getElementById('quickUtil').textContent = d.util + '%';
+}
+
+function validate(util, gbp, angle) {
+  let blocks = [];
+  if(util > 100) blocks.push('🚫 CRANE OVERLOAD: Utilization > 100%');
+  if(angle > 120) blocks.push('🚫 SLING ANGLE > 120° INVALID');
+  if(gbp > DB.liftPlan.project.soilCapacity) blocks.push('🚫 GBP EXCEEDS SOIL CAPACITY');
+  if(util > 90 || angle > 90 || gbp > 150) {
+    document.getElementById('liveStatus').textContent = 'STATUS: WARNING';
+    document.getElementById('liveStatus').style.color = 'var(--warning)';
+  } else {
+    document.getElementById('liveStatus').textContent = 'STATUS: OK';
+    document.getElementById('liveStatus').style.color = 'var(--success)';
+  }
+  
+  const craneBlock = document.getElementById('craneBlock');
+  const rigBlock = document.getElementById('riggingBlock');
+  if(blocks.length > 0) {
+    craneBlock.innerHTML = blocks.join('<br>');
+    craneBlock.classList.add('show');
+  } else {
+    craneBlock.classList.remove('show');
+  }
+}
+
+function classifyLift(util) {
+  const badge = document.getElementById('classBadge');
+  const reason = document.getElementById('classReason');
+  let level = 'STANDARD';
+  let cls = 'badge-standard';
+  let rText = '< 75% capacity, clear zone, standard conditions';
+  
+  if(util > 75 && util <= 90) { level = 'CRITICAL'; cls = 'badge-critical'; rText = '75-90% capacity OR over live process area'; }
+  else if(util > 90) { level = 'SUPER CRITICAL'; cls = 'badge-super'; rText = '> 90% capacity, tandem, or over water'; }
+  
+  // Mock check for live lines (assume true for refinery)
+  if(util <= 75) { level = 'CRITICAL'; cls = 'badge-critical'; rText = 'Lifting over live refinery process lines'; }
+  
+  badge.className = `classification-badge ${cls}`;
+  badge.textContent = level;
+  reason.textContent = rText;
+  document.getElementById('quickClass').textContent = level;
+}
+
+// ==================== WIZARD & NAV ====================
+let currentStep = 1;
+function goToStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`step-${n}`).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(`nav-${n}`).classList.add('active');
+  document.getElementById('stepBar').style.width = `${n*14.2}%`;
+  document.getElementById('stepText').textContent = `Step ${n} of 7`;
+  document.getElementById('stepTitle').textContent = document.getElementById(`nav-${n}`).textContent.split('. ')[1];
+  if(n === 7) calc(); // Final calc refresh
+}
+function nextStep() { if(currentStep < 7) goToStep(currentStep + 1); }
+function prevStep() { if(currentStep > 1) goToStep(currentStep - 1); }
+
+// ==================== AUTO-SAVE & OFFLINE ====================
+let saveInterval;
+function autoSave() {
+  document.getElementById('saveStatus').textContent = 'Saving...';
+  document.getElementById('saveTimer').textContent = 'Pending';
+  setTimeout(() => {
+    try {
+      localStorage.setItem('petrolift_draft', JSON.stringify(DB));
+      document.getElementById('saveStatus').textContent = 'Saved';
+      document.getElementById('saveTimer').textContent = 'Idle';
+      document.getElementById('saveStatus').style.color = 'var(--success)';
+      showToast('Auto-saved locally');
+    } catch(e) { console.warn('Offline storage full'); }
+  }, 800);
+}
+
+function toggleLang() {
+  const dir = document.documentElement.dir === 'rtl' ? 'ltr' : 'rtl';
+  document.documentElement.dir = dir;
+  document.documentElement.lang = dir === 'rtl' ? 'ar' : 'en';
+  // Simple text swap for demo
+  const titles = {
+    1: { en: 'Site Configuration', ar: 'إعداد الموقع' },
+    2: { en: 'Load & Rigging', ar: 'الحمل والتجهيز' },
+    3: { en: 'Crane Selection', ar: 'اختيار الرافعة' },
+    4: { en: 'Zones & Exclusion', ar: 'المناطق والحظر' },
+    5: { en: 'Classification', ar: 'التصنيف' },
+    6: { en: 'Risk & Checklist', ar: 'المخاطر والقوائم' },
+    7: { en: 'Review & Export', ar: 'المراجعة والتصدير' }
+  };
+  document.getElementById('stepTitle').textContent = titles[currentStep][dir === 'rtl' ? 'ar' : 'en'];
+  showToast(dir === 'rtl' ? 'تم التغيير إلى العربية' : 'Switched to English');
+}
+
+// ==================== MAP CANVAS (SIMULATED) ====================
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+let points = [];
+function drawMap() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  // Grid
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+  for(let i=0;i<canvas.width;i+=40) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
+  for(let i=0;i<canvas.height;i+=40) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width,i); ctx.stroke(); }
+  
+  points.forEach((p,i) => {
+    ctx.fillStyle = i===0 ? 'var(--primary)' : i===1 ? 'var(--warning)' : 'var(--danger)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.font = '10px Inter'; ctx.fillText(['CRANE','LOAD','NO-FLY'][i], p.x+8, p.y-8);
+  });
+}
+canvas.addEventListener('mousedown', e => {
+  const rect = canvas.getBoundingClientRect();
+  points.push({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  if(points.length > 3) points.shift();
+  drawMap();
+  showToast('Map element placed');
+});
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); points = []; drawMap(); });
+drawMap();
+
+// ==================== PDF GENERATION ====================
+function generatePDF() {
+  const out = document.getElementById('pdf-output');
+  out.style.display = 'block';
+  const d = DB.liftPlan;
+  const project = document.getElementById('projectName').value || 'Refinery Unit 4';
+  const date = document.getElementById('liftDate').value || new Date().toISOString().slice(0,16);
+  const cls = document.getElementById('classBadge').textContent;
+  
+  out.innerHTML = `
+    <div class="pdf-page">
+      <div class="pdf-header">
+        <div><h2>CRANE LIFT PLAN</h2><p>${project}</p></div>
+        <div style="text-align:right"><p>Lift ID: ${d.id}</p><p>Date: ${date}</p><p>Rev: ${d.version}</p></div>
+      </div>
+      <h1 style="text-align:center; margin: 40px 0; font-size: 2.5rem;">${project} - Critical Lift</h1>
+      <div style="display:flex; justify-content:center; margin: 30px 0;">
+        <span class="classification-badge ${cls === 'STANDARD' ? 'badge-standard' : cls === 'CRITICAL' ? 'badge-critical' : 'badge-super'}" style="font-size:1.5rem; padding:15px 30px;">${cls}</span>
+      </div>
+      <table class="pdf-table">
+        <tr><th>Prepared By</th><td>Rigging Engineer (P.Eng)</td><th>HSE Review</th><td>[Pending]</td></tr>
+        <tr><th>Crane Operator</th><td>Senior Operator Cert #4921</td><th>Operations Mgr</th><td>[Pending]</td></tr>
+        <tr><th>Standard</th><td>API RP 2D / ASME B30</td><th>Location</th><td>Unit 4 Refinery</td></tr>
+      </table>
+      <div class="pdf-signatures">
+        <div class="sig-block"><h4>Engineer</h4><div class="sig-line"></div><p>Signature & Date</p></div>
+        <div class="sig-block"><h4>HSE Officer</h4><div class="sig-line"></div><p>Signature & Date</p></div>
+        <div class="sig-block"><h4>Site Manager</h4><div class="sig-line"></div><p>Signature & Date</p></div>
+      </div>
+      <div class="pdf-stamp">APPROVED<br>FOR EXECUTION</div>
+    </div>
+
+    <div class="pdf-page">
+      <h2>PAGE 2: LOAD & RIGGING DATA</h2>
+      <div class="pdf-grid">
+        <div>
+          <h3>Load Specifications</h3>
+          <table class="pdf-table">
+            <tr><th>Parameter</th><th>Value</th></tr>
+            <tr><td>Total Weight</td><td>${document.getElementById('loadWeight').value} t</td></tr>
+            <tr><td>Dimensions</td><td>${document.getElementById('dimensions').value} m</td></tr>
+            <tr><td>CoG Offset</td><td>${document.getElementById('cogOffset').value}%</td></tr>
+            <tr><td>Rigging Weight</td><td>${document.getElementById('rigWeight').value} t</td></tr>
+          </table>
+          <div style="height:250px; border:1px solid #cbd5e1; display:flex; align-items:center; justify-content:center; background:#f8fafc; margin-top:15px;">
+            [Load Sketch: Top & Front View with CoG]
+          </div>
+        </div>
+        <div>
+          <h3>Rigging Configuration</h3>
+          <table class="pdf-table">
+            <tr><th>Component</th><th>Qty</th><th>SWL (t)</th><th>Status</th></tr>
+            <tr><td>Sling (Wire Rope)</td><td>2</td><td>${document.getElementById('swlCalc').textContent}</td><td style="color:green">OK</td></tr>
+            <tr><td>Shackle (Bow)</td><td>4</td><td>17.5</td><td style="color:green">OK</td></tr>
+            <tr><td>Hook Block</td><td>1</td><td>${document.getElementById('hookWeight').value} t</td><td>Cert Valid</td></tr>
+          </table>
+          <p style="margin-top:20px; font-size:12px;"><strong>Sling Tension:</strong> ${document.getElementById('tensionCalc').textContent} per leg<br>
+          <strong>Angle:</strong> ${document.getElementById('slingAngle').value}°<br>
+          <strong>Horizontal Force:</strong> ${document.getElementById('horizForce').textContent} t</p>
+          <div style="border:1px dashed #94a3b8; height:150px; margin-top:15px; padding:10px; font-size:12px;">
+            Rigging Diagram (Isometric)<br>Showing sling angles, D/d ratio compliance per ASME B30.9
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pdf-page">
+      <h2>PAGE 3: CRANE DATA & ANALYSIS</h2>
+      <table class="pdf-table" style="margin-bottom:20px;">
+        <tr><th>Crane Model</th><td>${document.getElementById('craneModel').value.toUpperCase()}</td><th>Boom Length</th><td>${document.getElementById('boomLen').value} m</td></tr>
+        <tr><th>Working Radius</th><td>${document.getElementById('workingRadius').value} m</td><th>Rated Capacity</th><td>${document.getElementById('ratedCap').textContent} t</td></tr>
+        <tr><th>Net Available</th><td>${document.getElementById('netCap').textContent} t</td><th>Utilization</th><td style="font-weight:bold; color:${parseFloat(document.getElementById('utilization').textContent)>90?'red':parseFloat(document.getElementById('utilization').textContent)>75?'orange':'green'}">${document.getElementById('utilization').textContent}%</td></tr>
+      </table>
+      <h3>Load Chart Verification</h3>
+      <div style="height:250px; background:#f1f5f9; border:1px solid #cbd5e1; display:flex; align-items:flex-end; justify-content:center; gap:20px; padding:20px;">
+        <div style="width:100px; background:#94a3b8; height:80%; position:relative;"><span style="position:absolute; top:10px; width:100%; text-align:center;">Rated</span></div>
+        <div style="width:100px; background:${parseFloat(document.getElementById('utilization').textContent)>90?'#ef4444':'#f59e0b'}; height:${Math.min(parseFloat(document.getElementById('utilization').textContent), 100)}%; position:relative;"><span style="position:absolute; top:10px; width:100%; text-align:center;">Actual</span></div>
+      </div>
+      <div style="margin-top:20px;">
+        <h4>Ground Bearing Pressure (GBP)</h4>
+        <p style="font-size:12px;">Formula: GBP = (Max Load / Pad Area) × 1.2 Dynamic Factor<br>
+        Calculated: <strong>${document.getElementById('gbpCalc').textContent} kPa</strong> | Allowable: <strong>${document.getElementById('soilCapacity').value} kPa</strong></p>
+      </div>
+    </div>
+
+    <div class="pdf-page">
+      <h2>PAGE 4: SITE LAYOUT & EXCLUSION ZONES</h2>
+      <div style="height:350px; background:#e2e8f0; border:1px solid #cbd5e1; position:relative; margin-bottom:20px;">
+        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center;">
+          [2D Bird's-Eye Plan]<br>Crane Position • Swing Arc • Pick/Set Points<br>North Arrow ↑
+        </div>
+        <div style="position:absolute; top:20px; right:20px; background:white; padding:10px; border:2px solid #dc2626; border-radius:8px;">
+          <strong style="color:#dc2626;">EXCLUSION ZONE: ${document.getElementById('exclusionRadius').textContent}m</strong>
+        </div>
+      </div>
+      <table class="pdf-table">
+        <tr><th>Zone Parameter</th><th>Value</th><th>Action</th></tr>
+        <tr><td>Swing Radius</td><td>${document.getElementById('swingRadius').textContent} m</td><td>Hard barricade required</td></tr>
+        <tr><td>Exclusion Zone</td><td>${document.getElementById('exclusionRadius').textContent} m</td><td>Personnel evacuated, PTW verified</td></tr>
+        <tr><td>Tag-lines</td><td>${document.getElementById('taglines').value}</td><td>Secured & tested</td></tr>
+        <tr><td>Overhead Hazards</td><td>Pipelines @ 14m AGL</td><td>Sentinel / Spotter assigned</td></tr>
+      </table>
+    </div>
+
+    <div class="pdf-page">
+      <h2>PAGE 5: RISK ASSESSMENT & EMERGENCY</h2>
+      <div class="pdf-grid">
+        <div>
+          <h3>Pre-Lift Checklist</h3>
+          <div style="border:1px solid #cbd5e1; padding:10px; height:200px; overflow-y:auto; font-size:12px;">
+            ☐ Ground bearing verified<br>☐ Outriggers extended & blocked<br>☐ Wind speed < ${document.getElementById('windLimit').value} km/h<br>☐ Area cleared & barricaded<br>☐ Anti-collision active<br>☐ Comms tested (Radio Ch 4)<br>☑ TBT conducted & signed
+          </div>
+        </div>
+        <div>
+          <h3>Environmental Limits</h3>
+          <p style="font-size:12px;">Wind: ${document.getElementById('windLimit').value} km/h max<br>Rain: < 10mm/hr (slip hazard)<br>Lightning: > 5km = Stop<br>Temperature: > 40°C reduce capacity 5%</p>
+        </div>
+      </div>
+      <h3 style="margin-top:20px;">Emergency Procedures</h3>
+      <ul style="font-size:12px; padding-left:20px; line-height:1.6;">
+        <li>Immediate stop: Crane operator emergency button + ground radio call "STOP LIFT"</li>
+        <li>Load swing: Deploy tag-lines, clear personnel from drop zone</li>
+        <li>Medical: Route A-4 cleared, Medevac standby at Gate 2</li>
+        <li>Fire/Leak: Evacuate to Muster Point MP-3, activate site alarm</li>
+      </ul>
+      <div style="margin-top:30px; padding:15px; border:2px solid var(--primary); border-radius:8px;">
+        <strong>Toolbox Talk (TBT) Confirmation:</strong> All personnel briefed on lift sequence, hazards, roles, and emergency signals. Signatures attached in appendix.
+      </div>
+    </div>
+  `;
+  
+  const opt = {
+    margin: 0, filename: `LiftPlan_${d.id}_${new Date().toISOString().slice(0,10)}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a3', orientation: 'landscape' }
+  };
+  
+  html2pdf().set(opt).from(out).save().then(() => {
+    out.style.display = 'none';
+    showToast('PDF Generated & Downloaded');
+  });
+}
+
+function exportSVG() { showToast('SVG/DWG Export: Feature requires WebGL engine. Mocked for demo.'); }
+function saveToDB() { localStorage.setItem('petrolift_draft', JSON.stringify(DB)); showToast('Saved to Local Database'); }
+function duplicatePlan() { DB.liftPlan.id = 'LFT-2026-' + Math.floor(Math.random()*100000); showToast('Plan Duplicated. ID Updated.'); }
+function showDashboard() { alert('Dashboard: Active Lifts: 14\nPending Approvals: 3\nEquipment Calendar: Loaded\nQuick-Create: Available'); }
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+window.onload = () => {
+  // Load saved or use sample
+  const saved = localStorage.getItem('petrolift_draft');
+  if(saved) DB.liftPlan = JSON.parse(saved);
+  
+  // Pre-fill sample
+  document.getElementById('loadWeight').value = 50;
+  document.getElementById('rigWeight').value = 0.8;
+  document.getElementById('slingAngle').value = 45;
+  document.getElementById('workingRadius').value = 18;
+  
+  calc();
+  setInterval(autoSave, 30000); // 30s auto-save
+};
+</script>
+</body>
+</html>

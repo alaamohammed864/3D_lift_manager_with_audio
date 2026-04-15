@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Lift Safe Pro - المحترف للرفع الآمن</title>
+  <style>
+    /* -------------------- RESET & BASE -------------------- */
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); color: #f1f5f9; }
+
+    /* -------------------- LAYOUT -------------------- */
+    .app-container { display: flex; height: 100vh; position: relative; }
+    
+    /* Sidebar */
+    .sidebar-panel {
+      width: 380px; background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.98) 100%);
+      backdrop-filter: blur(20px); padding: 25px; overflow-y: auto; box-shadow: 4px 0 40px rgba(0,0,0,0.5);
+      border-right: 1px solid rgba(148,163,184,0.2); z-index: 10;
+    }
+    
+    /* 3D Viewport */
+    .viewport-3d {
+      flex: 1; position: relative; overflow: hidden; background: radial-gradient(circle at 30% 20%, #1e293b, #0f172a);
+      cursor: grab; display: flex; align-items: center; justify-content: center;
+    }
+    .viewport-3d:active { cursor: grabbing; }
+    .scene-wrapper {
+      width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      perspective: 1200px; transform-style: preserve-3d;
+    }
+    #sceneContainer {
+      width: 800px; height: 600px; position: relative; transform-style: preserve-3d;
+      transition: transform 0.2s ease-out;
+      transform: rotateX(-15deg) rotateY(45deg) scale(0.9);
+    }
+
+    /* -------------------- 3D OBJECTS STYLES (مُحسّنة) -------------------- */
+    .ground-base {
+      position: absolute; bottom: -50px; left: -200px; width: 1200px; height: 600px;
+      background: radial-gradient(ellipse 80% 80% at center, #22c55e 0%, #16a34a 40%, #15803d 70%);
+      border-radius: 50%; transform: rotateX(90deg) translateZ(-40px);
+      box-shadow: inset 0 0 80px rgba(0,0,0,0.4), 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .tower-base {
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 80px; height: 280px; background: repeating-linear-gradient(0deg, #4b5568 0px, #4b5568 8px, #374151 8px, #374151 12px);
+      border-radius: 8px; box-shadow: 5px 0 20px rgba(0,0,0,0.5);
+    }
+    .jib-arm {
+      position: absolute; bottom: 220px; left: 50%;
+      width: var(--jib-length, 400px); height: 24px; background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+      transform-origin: left center; transform: translateX(0px) rotateY(-8deg);
+      border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    }
+    .hook-chain {
+      position: absolute; bottom: 200px; left: calc(50% + var(--jib-length, 400px) - 40px);
+      width: 6px; height: 140px; background: #9ca3af; transform: translateX(-50%);
+      box-shadow: 0 0 5px #fff;
+    }
+    .hook-head {
+      position: absolute; bottom: 60px; left: calc(50% + var(--jib-length, 400px) - 40px);
+      width: 28px; height: 28px; background: radial-gradient(circle, #fbbf24, #b45309);
+      border-radius: 50%; transform: translateX(-50%); box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .load-container {
+      position: absolute; bottom: 20px; left: calc(50% + var(--jib-length, 400px) - 40px);
+      width: var(--load-width, 120px); height: var(--load-height, 90px);
+      background: linear-gradient(145deg, #ef4444, #991b1b); border-radius: 12px;
+      transform: translateX(-50%) translateZ(10px); box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+      display: flex; align-items: center; justify-content: center; text-align: center;
+    }
+    .load-label { background: #1e293b; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; color: #facc15; }
+    .cog-indicator {
+      position: absolute; width: 14px; height: 14px; background: #ef4444; border-radius: 50%;
+      box-shadow: 0 0 20px #ef4444; bottom: 20%; left: var(--cog-x, 50%);
+      transform: translateX(-50%); border: 2px solid white;
+    }
+    .wind-indicator {
+      position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); padding: 8px 12px;
+      border-radius: 30px; font-size: 14px; backdrop-filter: blur(5px);
+      border-right: 4px solid #3b82f6; font-weight: bold;
+    }
+    .ground-pressure {
+      position: absolute; bottom: 20px; left: 20px; background: rgba(0,0,0,0.6); padding: 8px 12px;
+      border-radius: 8px; font-size: 12px; backdrop-filter: blur(5px);
+    }
+
+    /* -------------------- SIDEBAR COMPONENTS -------------------- */
+    .app-header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid rgba(59,130,246,0.3); padding-bottom: 15px; }
+    .logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #3b82f6, #10b981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stepper { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 25px; }
+    .step-item { padding: 10px 18px; border-radius: 40px; background: rgba(255,255,255,0.1); cursor: pointer; transition: 0.2s; border: 1px solid transparent; font-size: 14px; }
+    .step-item.active { background: #3b82f6; border-color: white; box-shadow: 0 0 10px #3b82f6; }
+    .step-item.completed { background: #10b981; }
+    .form-section { margin-top: 20px; }
+    .field-group { margin-bottom: 20px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 16px; }
+    label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 14px; color: #cbd5e1; }
+    input, select, textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 14px; }
+    button { padding: 12px; border-radius: 12px; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+    .btn-primary { background: #3b82f6; color: white; width: 100%; }
+    .btn-secondary { background: #475569; color: white; margin-left: 10px; }
+    .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+    
+    /* Responsive */
+    @media (max-width: 900px) { .sidebar-panel { width: 320px; } }
+    @media (max-width: 700px) { .app-container { flex-direction: column; } .sidebar-panel { width: 100%; height: 45%; overflow-y: auto; } .viewport-3d { height: 55%; } }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="sidebar-panel">
+    <div class="app-header"><div class="logo">🏗️ Lift Safe Pro</div><div class="tagline">المحاكاة الهندسية المتقدمة للرفع</div></div>
+    <div id="stepperContainer" class="stepper"></div>
+    <div id="formContent" class="form-section"></div>
+  </div>
+  <div class="viewport-3d" id="viewport3d">
+    <div class="scene-wrapper"><div id="sceneContainer">
+      <div class="ground-base"></div>
+      <div class="tower-base"></div>
+      <div class="jib-arm" id="jibArm"></div>
+      <div class="hook-chain"></div>
+      <div class="hook-head"></div>
+      <div class="load-container" id="loadContainer"><div class="load-label" id="loadLabel">حمولة</div><div class="cog-indicator" id="cogIndicator"></div></div>
+      <div class="wind-indicator" id="windIndicator">🌬️ 0 كم/س</div>
+      <div class="ground-pressure" id="pressureLabel">📊 ضغط الأرض: 0 kPa</div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+  // -------------------- الحالة الأساسية --------------------
+  let appState = {
+    currentStep: 1,
+    data: {
+      projectName: 'مشروع رفع الحاويات', netLoad_kg: 50000, liftHeight_m: 22, workingRadius_m: 28, maxWorkingRadius_m: 35,
+      cog_x_m: 1.8, riggingType: '4 حبال', numSlings: 4, riggingWeight_kg: 800,
+      craneModel: 'Liebherr LTM 11200', groundBearing_kPa: 145, windSpeed_kph: 12, visibility_m: 150,
+      hazards: [], permitNumber: 'LS-2024-001'
+    },
+    groundPressure: 0, safetyStatus: 'آمن'
+  };
+
+  // -------------------- دوال الحفظ والتحميل --------------------
+  function saveToLocal() { localStorage.setItem('liftSafePro', JSON.stringify(appState.data)); }
+  function loadFromLocal() { const saved = localStorage.getItem('liftSafePro'); if (saved) { appState.data = { ...appState.data, ...JSON.parse(saved) }; } }
+  loadFromLocal();
+
+  // -------------------- تحديث المجسم والحسابات --------------------
+  function updateVisuals() {
+    // تحديث طول الذراع
+    let jibLengthPx = Math.min(600, 200 + (appState.data.maxWorkingRadius_m * 10));
+    document.documentElement.style.setProperty('--jib-length', `${jibLengthPx}px`);
+    // تحديث حجم الحمولة
+    let loadScale = Math.min(1.5, Math.max(0.6, appState.data.netLoad_kg / 80000));
+    document.documentElement.style.setProperty('--load-width', `${80 + loadScale * 70}px`);
+    document.documentElement.style.setProperty('--load-height', `${60 + loadScale * 50}px`);
+    // مركز الثقل
+    let cogPercent = 30 + (appState.data.cog_x_m * 15);
+    document.documentElement.style.setProperty('--cog-x', `${Math.min(80, Math.max(20, cogPercent))}%`);
+    // النص على الحمولة
+    let loadType = appState.data.netLoad_kg > 60000 ? 'حاوية ثقيلة' : (appState.data.netLoad_kg > 25000 ? 'عوارض فولاذية' : 'منصة');
+    document.getElementById('loadLabel').innerHTML = `${(appState.data.netLoad_kg/1000).toFixed(0)} طن - ${loadType}`;
+    
+    // حساب ضغط الأرض (تقريبي)
+    let pressure = (appState.data.netLoad_kg / 1000) * 1.2 + (appState.data.workingRadius_m * 0.5);
+    appState.groundPressure = Math.round(pressure);
+    document.getElementById('pressureLabel').innerHTML = `📊 ضغط الأرض: ${appState.groundPressure} kPa (الحد: ${appState.data.groundBearing_kPa})`;
+    let pressureColor = appState.groundPressure > appState.data.groundBearing_kPa ? '#ef4444' : '#10b981';
+    document.getElementById('pressureLabel').style.borderRight = `4px solid ${pressureColor}`;
+    
+    // الرياح
+    document.getElementById('windIndicator').innerHTML = `🌬️ رياح ${appState.data.windSpeed_kph} كم/س`;
+    if(appState.data.windSpeed_kph > 25) document.getElementById('windIndicator').style.background = '#ef4444';
+    else document.getElementById('windIndicator').style.background = 'rgba(0,0,0,0.6)';
+    
+    saveToLocal();
+  }
+
+  // -------------------- التنقل بين الخطوات (Stepper) --------------------
+  const steps = [
+    { title: '📋 معلومات عامة', fields: ['projectName', 'permitNumber'] },
+    { title: '🏋️ الحمولة', fields: ['netLoad_kg', 'liftHeight_m'] },
+    { title: '🪢 الحبال والرفعة', fields: ['riggingType', 'numSlings', 'riggingWeight_kg'] },
+    { title: '🏗️ الرافعة', fields: ['workingRadius_m', 'maxWorkingRadius_m', 'craneModel'] },
+    { title: '🌍 الموقع والأرض', fields: ['groundBearing_kPa', 'visibility_m'] },
+    { title: '⚠️ المخاطر', fields: ['hazards', 'windSpeed_kph'] },
+    { title: '✅ المراجعة', fields: [] }
+  ];
+
+  const fieldLabels = {
+    projectName: 'اسم المشروع', permitNumber: 'رقم التصريح', netLoad_kg: 'الوزن الصافي (كجم)', liftHeight_m: 'ارتفاع الرفع (م)',
+    riggingType: 'نظام الرفع', numSlings: 'عدد الحبال', riggingWeight_kg: 'وزن العدة (كجم)',
+    workingRadius_m: 'نصف القطر (م)', maxWorkingRadius_m: 'أقصى نصف قطر (م)', craneModel: 'موديل الرافعة',
+    groundBearing_kPa: 'تحمل التربة (kPa)', visibility_m: 'مدى الرؤية (م)', hazards: 'المخاطر', windSpeed_kph: 'سرعة الرياح (كم/س)'
+  };
+
+  function renderStepper() {
+    let html = '';
+    steps.forEach((s, idx) => {
+      let stepNum = idx+1;
+      let isActive = (stepNum === appState.currentStep);
+      let isCompleted = (stepNum < appState.currentStep);
+      html += `<div class="step-item ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}" onclick="changeStep(${stepNum})">${stepNum}. ${s.title}</div>`;
+    });
+    document.getElementById('stepperContainer').innerHTML = html;
+  }
+
+  window.changeStep = function(step) {
+    if(step < 1 || step > steps.length) return;
+    appState.currentStep = step;
+    renderStepper();
+    renderForm();
+  };
+
+  function renderForm() {
+    let stepIndex = appState.currentStep - 1;
+    let step = steps[stepIndex];
+    let content = '';
+    
+    if(stepIndex === steps.length-1) { // مراجعة
+      content = `<h3 style="margin-bottom:20px;">✅ ملخص خطة الرفع</h3><div class="field-group"><pre style="background:#0f172a; padding:15px; border-radius:16px;">${JSON.stringify(appState.data, null, 2)}</pre><p style="margin-top:15px;">⚠️ حالة السلامة: <strong style="color:${appState.groundPressure > appState.data.groundBearing_kPa ? 'red' : 'lime'}">${appState.groundPressure > appState.data.groundBearing_kPa ? 'خطر - ضغط أرض مرتفع' : 'آمن - يسمح بالرفع'}</strong></p><button class="btn-primary" onclick="alert('تم تصدير الخطة (محاكاة) ✅'); saveToLocal();">📄 تصدير التقرير</button></div>`;
+    } else {
+      content = `<h3>${step.title}</h3>`;
+      step.fields.forEach(field => {
+        let value = appState.data[field] || '';
+        if(field === 'hazards') {
+          let opts = ['خطوط كهرباء', 'أرض غير مستقرة', 'رياح عالية', 'عمال في المنطقة'];
+          let checkboxes = opts.map(opt => `<label style="display:block;"><input type="checkbox" value="${opt}" ${appState.data.hazards.includes(opt) ? 'checked' : ''} onchange="toggleHazard('${opt}')"> ${opt}</label>`).join('');
+          content += `<div class="field-group"><label>${fieldLabels[field]}</label>${checkboxes}</div>`;
+        } else {
+          content += `<div class="field-group"><label>${fieldLabels[field]}</label><input type="${field.includes('kg') || field.includes('_m') || field.includes('kPa') ? 'number' : 'text'}" value="${value}" onchange="appState.data['${field}'] = this.value; updateVisuals(); saveToLocal();"></div>`;
+        }
+      });
+      content += `<div class="btn-group"><button class="btn-secondary" onclick="changeStep(${appState.currentStep-1})">السابق</button><button class="btn-primary" onclick="changeStep(${appState.currentStep+1})">التالي</button></div>`;
+    }
+    document.getElementById('formContent').innerHTML = content;
+  }
+
+  window.toggleHazard = function(opt) {
+    let idx = appState.data.hazards.indexOf(opt);
+    if(idx !== -1) appState.data.hazards.splice(idx,1);
+    else appState.data.hazards.push(opt);
+    saveToLocal();
+  };
+
+  // -------------------- التحكم بالمجسم (دوران وتكبير محسن) --------------------
+  let rotX = -15, rotY = 45, scale3d = 0.9;
+  let isDragging = false, lastX = 0, lastY = 0;
+  const container = document.getElementById('sceneContainer');
+  const viewport = document.getElementById('viewport3d');
+
+  function applyTransform() {
+    container.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${scale3d})`;
+  }
+
+  viewport.addEventListener('mousedown', (e) => { isDragging = true; lastX = e.clientX; lastY = e.clientY; viewport.style.cursor = 'grabbing'; });
+  window.addEventListener('mousemove', (e) => {
+    if(!isDragging) return;
+    let dx = e.clientX - lastX, dy = e.clientY - lastY;
+    rotY += dx * 0.6;
+    rotX -= dy * 0.4;
+    rotX = Math.min(20, Math.max(-45, rotX));
+    applyTransform();
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; viewport.style.cursor = 'grab'; });
+  
+  // تكبير بالعجلة
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    let delta = e.deltaY > 0 ? -0.05 : 0.05;
+    scale3d = Math.min(1.5, Math.max(0.5, scale3d + delta));
+    applyTransform();
+  }, { passive: false });
+
+  // لمس
+  viewport.addEventListener('touchstart', (e) => { isDragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; e.preventDefault(); });
+  window.addEventListener('touchmove', (e) => {
+    if(!isDragging) return;
+    let dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+    rotY += dx * 0.6; rotX -= dy * 0.4;
+    rotX = Math.min(20, Math.max(-45, rotX));
+    applyTransform();
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+  });
+  window.addEventListener('touchend', () => isDragging = false);
+  
+  // -------------------- تهيئة التطبيق --------------------
+  function init() {
+    renderStepper();
+    renderForm();
+    updateVisuals();
+    applyTransform();
+  }
+  init();
+</script>
+</body>
+</html>

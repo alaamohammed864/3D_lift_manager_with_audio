@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Lift Safe Pro - محاكاة رفع احترافية ثلاثية الأبعاد للرافعات">
+  <title>Lift Safe Pro - Ultimate 3D Engineering Suite</title>
+  <style>
+    /* ✅ تعريف متغيرات CSS المركزية */
+    :root {
+      --color-primary: #3b82f6;
+      --color-success: #10b981;
+      --color-warning: #f59e0b;
+      --color-danger: #ef4444;
+      --color-bg-dark: #0f172a;
+      --color-text: #f1f5f9;
+      --transition-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+      --border-radius-lg: 16px;
+    }
+
+    /* ✅ تصحيح اسم الكلاس */
+    .viewport-3d {
+      flex: 1; 
+      position: relative; 
+      perspective: 1200px; 
+      perspective-origin: center center;
+      cursor: grab;
+    }
+    .viewport-3d:active { cursor: grabbing; }
+
+    /* ✅ تحسينات الأداء المستهدفة */
+    .scene-container {
+      position: absolute; 
+      top: 50%; left: 50%;
+      width: 100%; height: 100%; 
+      transform-style: preserve-3d; 
+      transition: transform 0.5s var(--transition-smooth);
+      will-change: transform;
+    }
+
+    /* ✅ تحسين إمكانية الوصول */
+    .step-item:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    /* ✅ رسائل الحالة والتحميل */
+    .status-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      padding: 12px 24px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--color-success), #059669);
+      color: white;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.3s var(--transition-smooth);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-toast.show { transform: translateX(-50%) translateY(0); }
+    .status-toast.error {
+      background: linear-gradient(135deg, var(--color-danger), #b91c1c);
+    }
+    .status-toast.warning {
+      background: linear-gradient(135deg, var(--color-warning), #d97706);
+      color: #1e293b;
+    }
+
+    /* ✅ مؤشرات السحب البصرية */
+    .drag-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      border-radius: 20px;
+      font-size: 13px;
+      color: #94a3b8;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .viewport-3d:hover .drag-hint { opacity: 1; }
+
+    /* ✅ تحسينات النموذج */
+    .field-error {
+      border-color: var(--color-danger) !important;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2) !important;
+    }
+    .error-message {
+      color: var(--color-danger);
+      font-size: 13px;
+      margin-top: 6px;
+      display: none;
+    }
+    .error-message.show { display: block; }
+
+    /* ✅ تحسينات الأزرار */
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    button:disabled::before { display: none; }
+
+    /* ✅ تحسينات الاستجابة */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ✅ باقي الأنماط المحسّنة (نفس التصميم الأصلي مع تحسينات) */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: linear-gradient(135deg, var(--color-bg-dark) 0%, #1e293b 50%, #334155 100%); 
+      color: var(--color-text); 
+      user-select: none; 
+    }
+    .app-container { display: flex; height: 100vh; position: relative; }
+    .sidebar-panel {
+      width: 380px; 
+      background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.98) 100%); 
+      backdrop-filter: blur(20px); 
+      padding: 25px; 
+      overflow-y: auto; 
+      box-shadow: 4px 0 40px rgba(0,0,0,0.5); 
+      border-right: 1px solid rgba(148,163,184,0.2);
+    }
+    .scene-container { transform: translate(-50%, -50%) rotateX(-15deg) rotateY(45deg); }
+    
+    /* ✅ أنماط العناصر الأخرى مختصرة للحفاظ على الطول */
+    .app-header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid rgba(59,130,246,0.3); }
+    .logo { font-size: 32px; font-weight: 800; background: linear-gradient(135deg, #3b82f6 0%, #10b981 50%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+    .tagline { font-size: 14px; opacity: 0.9; letter-spacing: 1px; color: #cbd5e1; }
+    
+    .stepper { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 35px; }
+    .step-item {
+      display: flex; align-items: center; gap: 12px; padding: 14px 22px;
+      border: 2px solid rgba(71,85,99,0.5); border-radius: 35px; cursor: pointer;
+      transition: all 0.4s var(--transition-smooth); background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(15px); position: relative; overflow: hidden;
+    }
+    .step-item:hover { transform: translateY(-4px) scale(1.02); border-color: var(--color-primary); }
+    .step-item.active { border-color: var(--color-primary); background: linear-gradient(135deg, rgba(59,130,246,0.25), rgba(59,130,246,0.15)); }
+    .step-item.completed { border-color: var(--color-success); }
+    .step-num {
+      width: 36px; height: 36px; border-radius: 50%; background: rgba(71,85,99,0.8);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; color: #e2e8f0;
+    }
+    .step-item.active .step-num { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; }
+    
+    .form-section h3 { color: #f8fafc; margin-bottom: 25px; font-size: 22px; font-weight: 600; text-align: center; position: relative; }
+    .field-group {
+      margin-bottom: 25px; padding: 20px; background: rgba(255,255,255,0.05);
+      border-radius: var(--border-radius-lg); border: 1px solid rgba(71,85,99,0.3);
+    }
+    label { display: block; margin-bottom: 10px; font-weight: 500; color: #e2e8f0; font-size: 15px; }
+    input, select, textarea {
+      width: 100%; padding: 15px 18px; border: 2px solid rgba(71,85,99,0.5);
+      border-radius: 12px; background: rgba(255,255,255,0.12); color: #f8fafc;
+      font-size: 16px; transition: all 0.3s var(--transition-smooth); backdrop-filter: blur(12px);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--color-primary); background: rgba(255,255,255,0.2);
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.2);
+    }
+    
+    .btn-group { display: flex; gap: 15px; margin-top: 35px; padding-top: 25px; border-top: 2px solid rgba(71,85,99,0.3); }
+    button {
+      flex: 1; padding: 16px 24px; border: none; border-radius: 12px; font-size: 16px;
+      font-weight: 600; cursor: pointer; transition: all 0.3s var(--transition-smooth);
+      position: relative; overflow: hidden;
+    }
+    .btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 50%, #1e3a8a 100%); color: white; }
+    .btn-secondary { background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); color: white; }
+    button:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(59,130,246,0.6); }
+    
+    /* ✅ عناصر المشهد 3D (مختصرة) */
+    .preview-container { position: relative; height: 100%; filter: drop-shadow(0 10px 40px rgba(0,0,0,0.5)); }
+    .ground-base {
+      position: absolute; bottom: 0; left: -300px; width: 600px; height: 600px;
+      background: radial-gradient(ellipse 80% 80% at center, #22c55e 0%, #16a34a 40%, #15803d 70%);
+      border-radius: 50%; transform: rotateX(90deg) translateZ(-20px);
+    }
+    .tower-base {
+      position: absolute; bottom: 0; width: 90px; height: 320px;
+      background: repeating-linear-gradient(0deg, #4b5568 0px, #4b5568 8px, #374151 8px, #374151 12px);
+      border-radius: 8px 8px 4px 4px; transform: translateZ(0px);
+    }
+    .jib-arm {
+      position: absolute; top: 35px; left: 45px; height: 22px;
+      background: linear-gradient(90deg, #4b5568 0%, #374151 30%, #1f2937 70%);
+      border-radius: 15px 5px 5px 15px; transform-origin: left center;
+      box-shadow: 10px 8px 30px rgba(0,0,0,0.6);
+    }
+    .load-container {
+      position: absolute; bottom: 80px; right: 25px;
+      background: linear-gradient(145deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+      border-radius: 12px; transform: rotateX(15deg) translateZ(-8px);
+      transition: all 0.6s var(--transition-smooth);
+    }
+    
+    @media (max-width: 768px) {
+      .app-container { flex-direction: column; }
+      .sidebar-panel { width: 100%; height: 40%; order: 2; }
+      .viewport-3d { order: 1; height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ✅ رسالة الحالة المنبثقة -->
+  <div class="status-toast" id="statusToast" role="status" aria-live="polite">
+    <span id="toastIcon">✓</span>
+    <span id="toastMessage">تم الحفظ بنجاح</span>
+  </div>
+
+  <div class="app-container">
+    <div class="sidebar-panel">
+      <div class="app-header">
+        <div class="logo">🏗️ Lift Safe Pro</div>
+        <div class="tagline">محاكاة رفع احترافية ثلاثية الأبعاد - BLACKBOXAI Engineering</div>
+      </div>
+
+      <!-- ✅ تحسين إمكانية الوصول للخطوات -->
+      <div class="stepper-container">
+        <div class="stepper" id="stepper" role="tablist" aria-label="خطوات خطة الرفع"></div>
+      </div>
+
+      <div class="form-section" id="formContent"></div>
+    </div>
+
+    <!-- ✅ تصحيح اسم الكلاس -->
+    <div class="viewport-3d" id="viewport3d" role="region" aria-label="محاكاة ثلاثية الأبعاد - اسحب للتحكم في زاوية العرض">
+      <div class="preview-container">
+        <div class="scene-container" id="sceneContainer" aria-hidden="true">
+          <div class="ground-base"></div>
+          <div class="tower-base"></div>
+          <div class="jib-arm" id="jibArm"></div>
+          <div class="load-container" id="loadContainer">
+            <div class="load-label" id="loadLabel">50t Container</div>
+          </div>
+          <div class="wind-indicator" id="windIndicator"></div>
+          <div class="pressure-grid" id="pressureGrid"></div>
+        </div>
+      </div>
+      <!-- ✅ مؤشر السحب -->
+      <div class="drag-hint">🖱️ اسحب للتحكم في زاوية العرض • عجلة الماوس للتكبير</div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Lift Safe Pro - Professional Lifting Simulator (Improved)
+     * التحسينات: معالجة الأخطاء، التحقق من البيانات، إمكانية الوصول، تحسين الأداء
+     */
+
+    // ✅ ثوابت التطبيق
+    const CONFIG = {
+      STORAGE_KEY: 'liftSafePro_v2',
+      MIN_LOAD_KG: 1000,
+      MAX_LOAD_KG: 500000,
+      MIN_RADIUS_M: 5,
+      MAX_RADIUS_M: 80,
+      SAFE_WIND_SPEED: 20,
+      AUTO_SAVE_INTERVAL: 10000,
+      FPS_MONITOR_ENABLED: false
+    };
+
+    // ✅ حالة التطبيق مع دمج آمن
+    const appState = {
+      currentStep: 1,
+      data: {
+        projectName: 'مشروع رفع الحاويات - الرياض',
+        netLoad_kg: 50000,
+        grossLoad_kg: 58000,
+        liftHeight_m: 22,
+        workingRadius_m: 28,
+        maxWorkingRadius_m: 35,
+        cog_x_m: 1.8,
+        cog_y_m: 0.3,
+        cog_z_m: 1.2,
+        riggingType: '4-leg_bridle',
+        numSlings: 4,
+        slingCapacity_t: 12.5,
+        riggingWeight_kg: 800,
+        craneModel: 'Liebherr LTM 11200',
+        groundBearing_kPa: 145,
+        windSpeed_kph: 12,
+        visibility_m: 150,
+        hazards: [],
+        liftSupervisor: 'مهندس أحمد محمد',
+        permitNumber: 'LS-2024-001'
+      },
+      safetyStatus: 'SAFE',
+      groundPressure: 0,
+      stabilityFactor: 1.2
+    };
+
+    // ✅ تحميل البيانات مع معالجة الأخطاء
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // دمج آمن يحافظ على القيم الافتراضية
+          appState.data = { ...appState.data, ...parsed };
+          // ضمان أن hazards مصفوفة
+          if (!Array.isArray(appState.data.hazards)) {
+            appState.data.hazards = [];
+          }
+          showToast('تم تحميل البيانات المحفوظة', 'success');
+        }
+      } catch (error) {
+        console.error('فشل تحميل البيانات:', error);
+        showToast('تحذير: تعذر تحميل البيانات المحفوظة', 'warning');
+      }
+    }
+
+    // ✅ حفظ البيانات مع معالجة الأخطاء
+    function saveData() {
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appState.data));
+      } catch (error) {
+        console.error('فشل حفظ البيانات:', error);
+        showToast('خطأ: تعذر حفظ البيانات', 'error');
+      }
+    }
+
+    // ✅ نظام الإشعارات
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('statusToast');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMessage');
+      
+      msg.textContent = message;
+      toast.className = 'status-toast show';
+      
+      if (type === 'error') {
+        toast.classList.add('error');
+        icon.textContent = '⚠️';
+      } else if (type === 'warning') {
+        toast.classList.add('warning');
+        icon.textContent = '⚡';
+      } else {
+        toast.classList.remove('error', 'warning');
+        icon.textContent = '✓';
+      }
+      
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // ✅ التحقق من صحة الحقل
+    function validateField(key, value) {
+      const validations = {
+        netLoad_kg: v => v >= CONFIG.MIN_LOAD_KG && v <= CONFIG.MAX_LOAD_KG,
+        workingRadius_m: v => v >= CONFIG.MIN_RADIUS_M && v <= CONFIG.MAX_RADIUS_M,
+        windSpeed_kph: v => v >= 0 && v <= 100,
+        groundBearing_kPa: v => v >= 50 && v <= 500
+      };
+      
+      if (validations[key]) {
+        return validations[key](Number(value));
+      }
+      return true;
+    }
+
+    // ✅ حسابات السلامة المحسّنة
+    function calculateSafety() {
+      // حساب ضغط الأرض مع التحقق من القسمة على صفر
+      const baseArea_m2 = 12; // مساحة تقديرية للقاعدة
+      const pressure = appState.data.grossLoad_kg > 0 
+        ? (appState.data.grossLoad_kg / 1000) / baseArea_m2 
+        : 0;
+      
+      appState.groundPressure = Math.round(pressure * 10) / 10;
+      
+      // عامل الثبات مع تجنب القسمة على صفر
+      const ratio = appState.data.liftHeight_m > 0 
+        ? appState.data.workingRadius_m / appState.data.liftHeight_m 
+        : 1;
+      appState.stabilityFactor = Math.max(0.8, Math.min(3.0, 1.5 / ratio));
+      
+      // تحديد حالة السلامة
+      const groundSafe = appState.groundPressure <= appState.data.groundBearing_kPa;
+      const windSafe = appState.data.windSpeed_kph <= CONFIG.SAFE_WIND_SPEED;
+      const radiusSafe = appState.data.workingRadius_m <= appState.data.maxWorkingRadius_m;
+      
+      appState.safetyStatus = (groundSafe && windSafe && radiusSafe) ? 'SAFE' : 'WARNING';
+      
+      // تحديث المؤشرات البصرية
+      updateSafetyIndicators(groundSafe, windSafe, radiusSafe);
+    }
+
+    function updateSafetyIndicators(groundSafe, windSafe, radiusSafe) {
+      // تحديث شبكة الضغط
+      const pressurePercent = groundSafe 
+        ? '100%' 
+        : `${Math.min(100, (appState.groundPressure / appState.data.groundBearing_kPa) * 100)}%`;
+      document.documentElement.style.setProperty('--pressure-safe', pressurePercent);
+      
+      // تحديث مؤشر الرياح
+      const windEl = document.getElementById('windIndicator');
+      windEl.style.setProperty('--wind-speed', `${Math.max(5, appState.data.windSpeed_kph * 0.8)}s`);
+      windEl.style.setProperty('--wind-offset', `${Math.min(20, appState.data.windSpeed_kph / 10)}px`);
+      windEl.style.borderColor = windSafe ? 'rgba(16,185,129,0.6)' : 'rgba(245,158,11,0.6)';
+      
+      // تحديث نص الضغط
+      const pressureGrid = document.getElementById('pressureGrid');
+      pressureGrid.textContent = `ضغط: ${appState.groundPressure} kPa ${groundSafe ? '✓' : '⚠️'}`;
+    }
+
+    // ✅ تحديث النموذج ثلاثي الأبعاد
+    function update3DModel() {
+      // قياسات الحمل النسبية
+      const loadScale = Math.sqrt(Math.max(1, appState.data.netLoad_kg) / 25000);
+      document.documentElement.style.setProperty('--load-width', `${120 + loadScale * 40}px`);
+      document.documentElement.style.setProperty('--load-height', `${90 + loadScale * 20}px`);
+      
+      // طول الذراع
+      const jibLength = Math.max(200, appState.data.maxWorkingRadius_m * 11);
+      document.getElementById('jibArm').style.width = `${jibLength}px`;
+      
+      // مركز الثقل
+      document.documentElement.style.setProperty('--cog-x', `${50 + (appState.data.cog_x_m || 0) * 30}%`);
+      document.documentElement.style.setProperty('--cog-y', `${50 + (appState.data.cog_y_m || 0) * 30}%`);
+      
+      // تسمية الحمل
+      const loadTons = Math.round(appState.data.netLoad_kg / 1000);
+      const loadType = loadTons > 75 ? 'Heavy Container' : loadTons > 30 ? 'Steel Beam' : 'Plate';
+      document.getElementById('loadLabel').textContent = `${loadTons}t ${loadType}`;
+      
+      calculateSafety();
+      saveData();
+    }
+
+    // ✅ تكوين الخطوات
+    const stepsConfig = [
+      {
+        id: 'project',
+        title: 'معلومات المشروع',
+        fields: [
+          { label: 'اسم المشروع', key: 'projectName', type: 'text', required: true },
+          { label: 'رقم التصريح', key: 'permitNumber', type: 'text', required: true },
+          { label: 'مشرف الرفع', key: 'liftSupervisor', type: 'text', required: true }
+        ]
+      },
+      {
+        id: 'load',
+        title: 'الحمل والارتفاع',
+        fields: [
+          { label: 'الحمل الصافي (كجم)', key: 'netLoad_kg', type: 'number', min: CONFIG.MIN_LOAD_KG, max: CONFIG.MAX_LOAD_KG, required: true },
+          { label: 'ارتفاع الرفع (م)', key: 'liftHeight_m', type: 'number', min: 5, max: 100, required: true },
+          { label: 'مركز الثقل X (م)', key: 'cog_x_m', type: 'number', step: 0.1, min: 0, max: 5 }
+        ]
+      },
+      {
+        id: 'rigging',
+        title: 'الرفعة والحبال',
+        fields: [
+          { label: 'نوع الرفعة', key: 'riggingType', type: 'select', options: ['4-leg bridle', '2-leg basket', 'Choker', 'Vertical sling'] },
+          { label: 'عدد الحبال', key: 'numSlings', type: 'number', min: 1, max: 8 },
+          { label: 'وزن الرفعة (كجم)', key: 'riggingWeight_kg', type: 'number', min: 100, max: 5000 }
+        ]
+      },
+      {
+        id: 'crane',
+        title: 'الرافعة',
+        fields: [
+          { label: 'نصف القطر (م)', key: 'workingRadius_m', type: 'number', min: CONFIG.MIN_RADIUS_M, max: CONFIG.MAX_RADIUS_M, required: true },
+          { label: 'النصف الأقصى (م)', key: 'maxWorkingRadius_m', type: 'number', min: 10, max: 100 },
+          { label: 'موديل الرافعة', key: 'craneModel', type: 'text' }
+        ]
+      },
+      {
+        id: 'site',
+        title: 'الموقع',
+        fields: [
+          { label: 'سعة تحمل الأرض (kPa)', key: 'groundBearing_kPa', type: 'number', min: 50, max: 500 },
+          { label: 'العوائق', key: 'obstructions', type: 'textarea', rows: 3 },
+          { label: 'ملاحظات الموقع', key: 'siteNotes', type: 'textarea', rows: 2 }
+        ]
+      },
+      {
+        id: 'safety',
+        title: 'المخاطر والسلامة',
+        fields: [
+          { label: 'سرعة الرياح (كم/س)', key: 'windSpeed_kph', type: 'number', min: 0, max: 50 },
+          { label: 'مدى الرؤية (م)', key: 'visibility_m', type: 'number', min: 0, max: 1000 },
+          { label: 'المخاطر المحتملة', key: 'hazards', type: 'checkbox', options: ['خطوط كهرباء', 'مباني قريبة', 'أرض غير مستقرة', 'رياح قوية', 'عاملون في المنطقة'] }
+        ]
+      },
+      {
+        id: 'review',
+        title: 'المراجعة النهائية',
+        summary: true
+      }
+    ];
+
+    // ✅ عرض الخطوات مع إمكانية الوصول
+    function renderStepper() {
+      const stepper = document.getElementById('stepper');
+      stepper.innerHTML = stepsConfig.map((step, index) => {
+        const stepNum = index + 1;
+        const isActive = stepNum === appState.currentStep;
+        const isCompleted = stepNum < appState.currentStep;
+        
+        return `
+          <div class="step-item ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}" 
+               role="tab" 
+               aria-selected="${isActive}" 
+               aria-controls="step-panel-${step.id}"
+               tabindex="${isActive ? 0 : -1}"
+               onclick="changeStep(${stepNum})"
+               onkeydown="handleStepKeydown(event, ${stepNum})">
+            <div class="step-num" aria-hidden="true">${isCompleted ? '✓' : stepNum}</div>
+            <span>${step.title}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ✅ دعم لوحة المفاتيح للتنقل
+    function handleStepKeydown(event, stepNum) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        changeStep(stepNum);
+      }
+    }
+
+    // ✅ تغيير الخطوة مع التحقق
+    function changeStep(stepNum) {
+      // التحقق من البيانات الحالية قبل الانتقال
+      if (stepNum > appState.currentStep && !validateCurrentStep()) {
+        showToast('يرجى تصحيح الأخطاء قبل المتابعة', 'error');
+        return;
+      }
+      
+      appState.currentStep = Math.max(1, Math.min(stepsConfig.length, stepNum));
+      renderCurrentStep();
+      renderStepper();
+      
+      // تحديث التركيز لإمكانية الوصول
+      const activeStep = document.querySelector('.step-item.active');
+      if (activeStep) activeStep.focus();
+    }
+
+    // ✅ التحقق من الخطوة الحالية
+    function validateCurrentStep() {
+      const currentConfig = stepsConfig[appState.currentStep - 1];
+      if (!currentConfig.fields) return true;
+      
+      let isValid = true;
+      currentConfig.fields.forEach(field => {
+        if (field.required) {
+          const value = appState.data[field.key];
+          const input = document.querySelector(`[data-field="${field.key}"]`);
+          
+          if (!value || (typeof value === 'string' && value.trim() === '')) {
+            isValid = false;
+            if (input) {
+              input.classList.add('field-error');
+              const errorEl = input.closest('.field-group')?.querySelector('.error-message');
+              if (errorEl) {
+                errorEl.textContent = 'هذا الحقل مطلوب';
+                errorEl.classList.add('show');
+              }
+            }
+          } else if (!validateField(field.key, value)) {
+            isValid = false;
+            if (input) {
+              input.classList.add('field-error');
+              const errorEl = input.closest('.field-group')?.querySelector('.error-message');
+              if (errorEl) {
+                errorEl.textContent = 'القيمة غير صالحة';
+                errorEl.classList.add('show');
+              }
+            }
+          } else if (input) {
+            input.classList.remove('field-error');
+            const errorEl = input.closest('.field-group')?.querySelector('.error-message');
+            if (errorEl) errorEl.classList.remove('show');
+          }
+        }
+      });
+      
+      return isValid;
+    }
+
+    // ✅ عرض محتوى الخطوة
+    function renderCurrentStep() {
+      const content = document.getElementById('formContent');
+      const currentConfig = stepsConfig[appState.currentStep - 1];
+      
+      if (currentConfig.summary) {
+        renderSummary(content);
+        return;
+      }
+
+      let fieldsHTML = '';
+      currentConfig.fields.forEach(field => {
+        const value = appState.data[field.key] ?? '';
+        let input = '';
+        
+        if (field.type === 'select') {
+          input = `
+            <select data-field="${field.key}" 
+                    onchange="handleFieldChange('${field.key}', this.value, '${field.type}')">
+              ${field.options.map(opt => `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+            </select>
+          `;
+        } else if (field.type === 'textarea') {
+          input = `<textarea data-field="${field.key}" rows="${field.rows || 3}" 
+                    onchange="handleFieldChange('${field.key}', this.value, 'text')">${value}</textarea>`;
+        } else if (field.type === 'checkbox') {
+          input = field.options.map(opt => `
+            <label style="display: block; margin: 8px 0; cursor: pointer;">
+              <input type="checkbox" value="${opt}" 
+                     ${Array.isArray(appState.data[field.key]) && appState.data[field.key].includes(opt) ? 'checked' : ''} 
+                     onchange="toggleHazard('${field.key}', '${opt}')">
+              ${opt}
+            </label>
+          `).join('');
+        } else {
+          const attrs = [
+            field.min ? `min="${field.min}"` : '',
+            field.max ? `max="${field.max}"` : '',
+            field.step ? `step="${field.step}"` : ''
+          ].filter(Boolean).join(' ');
+          
+          input = `
+            <input data-field="${field.key}" type="${field.type}" value="${value}" ${attrs}
+                   onchange="handleFieldChange('${field.key}', this.value, this.type)"
+                   oninput="clearFieldError(this)">
+            <div class="error-message"></div>
+          `;
+        }
+
+        fieldsHTML += `
+          <div class="field-group">
+            <label for="${field.key}">${field.label}${field.required ? ' <span style="color:var(--color-danger)">*</span>' : ''}</label>
+            ${input}
+          </div>
+        `;
+      });
+
+      const hasNext = appState.currentStep < stepsConfig.length;
+      const hasPrev = appState.currentStep > 1;
+
+      content.innerHTML = `
+        <h3>${currentConfig.title}</h3>
+        ${fieldsHTML}
+        <div class="btn-group">
+          ${hasPrev ? `<button class="btn-secondary" onclick="changeStep(${appState.currentStep - 1})" aria-label="الخطوة السابقة">◀️ السابق</button>` : '<div></div>'}
+          ${hasNext 
+            ? `<button class="btn-primary" onclick="changeStep(${appState.currentStep + 1})" aria-label="الخطوة التالية">التالي ▶️</button>` 
+            : `<button class="btn-primary" onclick="exportPlan()" aria-label="تصدير خطة الرفع">تصدير الخطة ✓</button>`
+          }
+        </div>
+      `;
+    }
+
+    // ✅ عرض الملخص النهائي
+    function renderSummary(content) {
+      calculateSafety();
+      const isSafe = appState.safetyStatus === 'SAFE';
+      
+      content.innerHTML = `
+        <h3>✅ مراجعة الخطة النهائية</h3>
+        <div class="field-group">
+          <div style="text-align: center; padding: 30px; 
+                      background: linear-gradient(135deg, rgba(${isSafe ? '16,185,129' : '245,158,11'},0.2), rgba(${isSafe ? '34,197,94' : '234,179,8'},0.15)); 
+                      border-radius: var(--border-radius-lg); border: 2px solid ${isSafe ? 'var(--color-success)' : 'var(--color-warning)'}">
+            <div style="font-size: 24px; font-weight: 800; color: ${isSafe ? 'var(--color-success)' : 'var(--color-warning)'}; margin-bottom: 15px;">
+              ${isSafe ? '✓ خطة الرفع آمنة' : '⚠️ تنبيهات السلامة'}
+            </div>
+            <div style="font-size: 15px; opacity: 0.95; text-align: right; line-height: 2;">
+              <strong>ضغط الأرض:</strong> ${appState.groundPressure} kPa 
+              <span style="color: ${appState.groundPressure <= appState.data.groundBearing_kPa ? 'var(--color-success)' : 'var(--color-danger)'}">
+                ${appState.groundPressure <= appState.data.groundBearing_kPa ? '✓ آمن' : '⚠️ يتجاوز الحد'}
+              </span><br>
+              <strong>عامل الثبات:</strong> ${appState.stabilityFactor.toFixed(2)} 
+              <span style="color: ${appState.stabilityFactor >= 1.2 ? 'var(--color-success)' : 'var(--color-warning)'}">
+                ${appState.stabilityFactor >= 1.2 ? '✓ جيد' : '⚠️ منخفض'}
+              </span><br>
+              <strong>سرعة الرياح:</strong> ${appState.data.windSpeed_kph} كم/س 
+              <span style="color: ${appState.data.windSpeed_kph <= CONFIG.SAFE_WIND_SPEED ? 'var(--color-success)' : 'var(--color-danger)'}">
+                ${appState.data.windSpeed_kph <= CONFIG.SAFE_WIND_SPEED ? '✓ ضمن الحد' : '⚠️ مرتفعة'}
+              </span><br>
+              <strong>نصف القطر:</strong> ${appState.data.workingRadius_m}م / ${appState.data.maxWorkingRadius_m}م 
+              <span style="color: ${appState.data.workingRadius_m <= appState.data.maxWorkingRadius_m ? 'var(--color-success)' : 'var(--color-danger)'}">
+                ${appState.data.workingRadius_m <= appState.data.maxWorkingRadius_m ? '✓ آمن' : '⚠️ يتجاوز الحد'}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-secondary" onclick="changeStep(${appState.currentStep - 1})">تعديل البيانات</button>
+          <button class="btn-primary" onclick="exportPlan()">تصدير الخطة 📄</button>
+        </div>
+      `;
+    }
+
+    // ✅ معالجة تغيير الحقول
+    function handleFieldChange(key, value, type) {
+      // إزالة أخطاء التحقق
+      const input = document.querySelector(`[data-field="${key}"]`);
+      if (input) {
+        input.classList.remove('field-error');
+        const errorEl = input.closest('.field-group')?.querySelector('.error-message');
+        if (errorEl) errorEl.classList.remove('show');
+      }
+      
+      // تحويل النوع
+      if (type === 'number') {
+        value = Number(value);
+        if (isNaN(value)) value = appState.data[key];
+      }
+      
+      // تحديث الحالة
+      appState.data[key] = value;
+      
+      // التحديث الفوري للنموذج
+      if (['netLoad_kg', 'workingRadius_m', 'maxWorkingRadius_m', 'liftHeight_m', 'windSpeed_kph', 'groundBearing_kPa'].includes(key)) {
+        update3DModel();
+      }
+      
+      showToast('تم تحديث البيانات', 'success');
+    }
+
+    // ✅ إزالة خطأ الحقل
+    function clearFieldError(input) {
+      input.classList.remove('field-error');
+      const errorEl = input.closest('.field-group')?.querySelector('.error-message');
+      if (errorEl) errorEl.classList.remove('show');
+    }
+
+    // ✅ تبديل المخاطر
+    function toggleHazard(key, option) {
+      if (!Array.isArray(appState.data[key])) {
+        appState.data[key] = [];
+      }
+      const index = appState.data[key].indexOf(option);
+      if (index > -1) {
+        appState.data[key].splice(index, 1);
+      } else {
+        appState.data[key].push(option);
+      }
+      saveData();
+      showToast(`تم ${index > -1 ? 'إزالة' : 'إضافة'} "${option}"`, 'success');
+    }
+
+    // ✅ تصدير الخطة
+    function exportPlan() {
+      calculateSafety();
+      
+      const planData = {
+        exportTimestamp: new Date().toISOString(),
+        exportVersion: '2.0',
+        metadata: {
+          projectName: appState.data.projectName,
+          permitNumber: appState.data.permitNumber,
+          supervisor: appState.data.liftSupervisor
+        },
+        specifications: {
+          ...appState.data,
+          grossLoad_kg: appState.data.netLoad_kg + (appState.data.riggingWeight_kg || 0)
+        },
+        safetyAnalysis: {
+          status: appState.safetyStatus,
+          groundPressure_kPa: appState.groundPressure,
+          stabilityFactor: Math.round(appState.stabilityFactor * 100) / 100,
+          windStatus: appState.data.windSpeed_kph <= CONFIG.SAFE_WIND_SPEED ? 'SAFE' : 'WARNING',
+          radiusStatus: appState.data.workingRadius_m <= appState.data.maxWorkingRadius_m ? 'SAFE' : 'EXCEEDED'
+        },
+        recommendations: generateRecommendations()
+      };
+
+      try {
+        const blob = new Blob([JSON.stringify(planData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LiftPlan_${appState.data.permitNumber || 'LS' + Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('✅ تم تصدير الخطة بنجاح', 'success');
+      } catch (error) {
+        console.error('Export failed:', error);
+        showToast('❌ فشل التصدير، حاول مرة أخرى', 'error');
+      }
+    }
+
+    // ✅ توليد توصيات السلامة
+    function generateRecommendations() {
+      const recs = [];
+      
+      if (appState.data.windSpeed_kph > 15) {
+        recs.push('• مراقبة مستمرة لسرعة الرياح أثناء عملية الرفع');
+      }
+      if (appState.stabilityFactor < 1.3) {
+        recs.push('• تقليل نصف قطر العمل لزيادة عامل الثبات');
+      }
+      if (appState.groundPressure > appState.data.groundBearing_kPa * 0.8) {
+        recs.push('• استخدام ألواح توزيع الحمل تحت قاعدة الرافعة');
+      }
+      if (appState.data.hazards?.length > 0) {
+        recs.push(`• اتخاذ احتياطات إضافية للمخاطر: ${appState.data.hazards.join(', ')}`);
+      }
+      
+      return recs.length > 0 ? recs : ['• جميع معايير السلامة ضمن الحدود المقبولة ✓'];
+    }
+
+    // ✅ تحكم المشهد 3D المحسّن
+    const viewport = document.getElementById('viewport3d');
+    const sceneContainer = document.getElementById('sceneContainer');
+    
+    let rotationY = 45, rotationX = -15, currentScale = 1;
+    let isDragging = false, lastX = 0, lastY = 0;
+
+    function updateSceneTransform() {
+      sceneContainer.style.transform = `
+        translate(-50%, -50%) 
+        rotateX(${rotationX}deg) 
+        rotateY(${rotationY}deg) 
+        scale(${currentScale})
+      `;
+    }
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return; // زر الماوس الأيسر فقط
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      viewport.style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      
+      const deltaX = e.clientX - lastX;
+      const deltaY = e.clientY - lastY;
+      
+      rotationY += deltaX * 0.5;
+      rotationX += deltaY * 0.5;
+      rotationX = Math.max(-60, Math.min(30, rotationX)); // حدود الدوران
+      
+      updateSceneTransform();
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+      viewport.style.cursor = 'grab';
+    });
+
+    // ✅ التكبير بعجلة الماوس (مصحح)
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.001;
+      currentScale = Math.max(0.5, Math.min(2, currentScale + delta));
+      updateSceneTransform();
+    }, { passive: false });
+
+    // ✅ دعم اللمس
+    viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      
+      const deltaX = e.touches[0].clientX - lastX;
+      const deltaY = e.touches[0].clientY - lastY;
+      
+      rotationY += deltaX * 0.5;
+      rotationX += deltaY * 0.5;
+      rotationX = Math.max(-60, Math.min(30, rotationX));
+      
+      updateSceneTransform();
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+    }, { passive: false });
+
+    viewport.addEventListener('touchend', () => { isDragging = false; });
+
+    // ✅ مراقبة الأداء (اختياري)
+    if (CONFIG.FPS_MONITOR_ENABLED) {
+      let frames = 0, lastTime = performance.now();
+      function monitorFPS() {
+        frames++;
+        const now = performance.now();
+        if (now - lastTime >= 1000) {
+          const fps = Math.round(frames * 1000 / (now - lastTime));
+          console.log(`📊 FPS: ${fps}`);
+          frames = 0;
+          lastTime = now;
+        }
+        requestAnimationFrame(monitorFPS);
+      }
+      monitorFPS();
+    }
+
+    // ✅ التهيئة
+    function initApp() {
+      loadData();
+      renderStepper();
+      renderCurrentStep();
+      update3DModel();
+      updateSceneTransform();
+      
+      // منع التمرير الخارجي
+      document.body.addEventListener('touchmove', (e) => {
+        if (!e.target.closest('.sidebar-panel')) e.preventDefault();
+      }, { passive: false });
+      
+      showToast('🎉 جاهز للعمل - ابدأ بتعبئة البيانات', 'success');
+    }
+
+    // ✅ الحفظ التلقائي
+    setInterval(saveData, CONFIG.AUTO_SAVE_INTERVAL);
+
+    // ✅ بدء التطبيق
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

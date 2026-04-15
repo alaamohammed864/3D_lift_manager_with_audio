@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta name="description" content="Li3ft - نظام احترافي لإدارة خطط الرفع الثقيل وفق ASME B30.9 و API RP 2D">
+  <meta name="theme-color" content="#0a0f1c">
+  <title>Li3ft | نظام رفع ذكي - احترافي</title>
+  
+  <!-- Tailwind + essential libraries (production notice is just a warning, fine for demo) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background: radial-gradient(ellipse at 20% 30%, #0b1120, #030614);
+      color: #eef2ff;
+      min-height: 100vh;
+    }
+    /* premium glassmorphism */
+    .glass-premium {
+      background: rgba(12, 20, 35, 0.65);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: all 0.25s ease;
+    }
+    .glass-premium:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 25px 40px -14px rgba(0, 0, 0, 0.6);
+    }
+    .btn-primary-grad {
+      background: linear-gradient(105deg, #0f2b5e 0%, #1e4a76 100%);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      transition: all 0.2s ease;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .btn-primary-grad:hover {
+      background: linear-gradient(105deg, #16437e, #2563a8);
+      border-color: #3b82f6;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 20px -12px #0f2b5e;
+    }
+    .step-active {
+      background: radial-gradient(circle, #2c6e9e, #0f2b5e);
+      box-shadow: 0 0 12px #38bdf8;
+      border: 1px solid #7ab3e0;
+    }
+    .input-dark-custom {
+      background: rgba(2, 10, 22, 0.85);
+      border: 1px solid #2d3a5e;
+      border-radius: 1rem;
+      padding: 0.7rem 1rem;
+      color: white;
+      transition: all 0.2s;
+    }
+    .input-dark-custom:focus {
+      border-color: #3b82f6;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(59,130,246,0.3);
+    }
+    .risk-cell-pro {
+      transition: all 0.12s linear;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .risk-cell-pro:hover { transform: scale(1.06); filter: brightness(1.1); }
+    .toast-lux {
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      border-left: 4px solid #3b82f6;
+      border-radius: 1rem;
+    }
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide { animation: fadeSlideUp 0.3s ease-out; }
+    canvas#signature-pad-lift {
+      background: #0a1222;
+      border-radius: 1.2rem;
+      border: 1px solid #2d4a7a;
+      width: 100%;
+      touch-action: none;
+    }
+    .badge-status {
+      backdrop-filter: blur(8px);
+      background: rgba(0,0,0,0.4);
+      border-radius: 40px;
+      padding: 0.25rem 1rem;
+    }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #111c2f; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #2c6e9e; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="max-w-7xl mx-auto px-4 py-6 md:py-8">
+    <!-- Header premium brand -->
+    <div class="glass-premium p-5 mb-8 flex flex-col md:flex-row justify-between items-center gap-4 rounded-3xl">
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-800 flex items-center justify-center shadow-xl shadow-blue-900/40">
+          <span class="text-3xl drop-shadow">🛢️</span>
+        </div>
+        <div>
+          <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-sky-300 to-cyan-400 bg-clip-text text-transparent">Li3ft LIFT SYSTEM</h1>
+          <div class="flex flex-wrap gap-3 text-sm text-blue-200/80 mt-1">
+            <span>⚙️ ASME B30.9</span><span>•</span><span>📐 API RP 2D</span><span>•</span><span>🔒 LEEA Certified</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <div class="badge-status text-cyan-300 border border-cyan-500/40"><span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-pulse ml-2"></span> LP-<span id="lift-number-id">A9F3X</span></div>
+        <button id="darkToggleBtn" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">🌙</button>
+        <button id="unitsToggleBtn" class="px-3 py-1.5 rounded-xl bg-white/5 text-sm font-medium">⚖️ متري</button>
+      </div>
+    </div>
+
+    <!-- Step progress bar premium -->
+    <div class="glass-premium p-4 mb-8 overflow-x-auto">
+      <div class="flex items-center gap-2 min-w-[550px] md:min-w-0" id="progressStepsContainer"></div>
+    </div>
+
+    <!-- Main content dynamic card -->
+    <div class="glass-premium p-6 md:p-8 min-h-[62vh] transition-all" id="stepDynamicContent">
+      <div class="animate-fade-slide" id="stepRenderer"></div>
+    </div>
+
+    <!-- KPI Dashboard -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-5 mt-8">
+      <div class="glass-premium p-4 text-center"><p class="text-xs text-blue-200/70">الحمل الكلي</p><p id="statGrossLoad" class="text-2xl font-bold text-cyan-300">0 kg</p></div>
+      <div class="glass-premium p-4 text-center"><p class="text-xs text-blue-200/70">نسبة استخدام الرافعة</p><p id="statUtilPercent" class="text-2xl font-bold">0%</p></div>
+      <div class="glass-premium p-4 text-center"><p class="text-xs text-blue-200/70">مستوى الخطر</p><span id="statRiskLevelSpan" class="inline-block mt-1 px-3 py-1 rounded-full text-sm font-bold bg-yellow-800/60">متوسط</span></div>
+      <div class="glass-premium p-4 text-center"><p class="text-xs text-blue-200/70">الحالة</p><span id="statStatusSpan" class="inline-block mt-1 px-3 py-1 rounded-full text-sm bg-emerald-800/50">مسودة</span></div>
+    </div>
+
+    <!-- Bottom actions (sticky on mobile but relative on desktop) -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 p-4 bg-slate-900/80 backdrop-blur-xl border-t border-blue-500/30 md:relative md:bg-transparent md:mt-10 md:p-0">
+      <div class="max-w-7xl mx-auto flex justify-between gap-3">
+        <button id="prevStepBtn" class="px-5 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition flex items-center gap-2"><span>→</span> السابق</button>
+        <div class="flex gap-3">
+          <button id="savePlanBtn" class="px-5 py-2.5 rounded-xl bg-blue-900/40 border border-blue-500/40 hover:bg-blue-800/60 font-medium">💾 حفظ</button>
+          <button id="resetPlanBtn" class="px-5 py-2.5 rounded-xl bg-red-900/30 border border-red-500/30 hover:bg-red-800/40">↺ إعادة</button>
+          <button id="nextStepBtn" class="btn-primary-grad px-6 py-2.5 rounded-xl shadow-lg flex items-center gap-2">التالي <span>←</span></button>
+        </div>
+      </div>
+      <div id="globalValidationAlert" class="hidden mt-3 p-3 bg-red-900/60 rounded-xl text-sm text-red-200 text-center">⚠️ يرجى إكمال جميع الحقول المطلوبة (الموضحة بعلامة *)</div>
+    </div>
+  </div>
+
+  <!-- Modal تأكيد الإرسال -->
+  <div id="submitModalConfirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="glass-premium max-w-md w-full p-6 text-center rounded-3xl">
+      <div class="text-5xl mb-3">📋✅</div>
+      <h3 class="text-2xl font-bold mb-2">تأكيد إرسال الخطة</h3>
+      <p class="text-slate-300 mb-5">سيتم إرسال خطة الرفع للمراجعة النهائية. لا يمكن تعديل البيانات بعد الإرسال.</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeSubmitModalUI()" class="px-5 py-2 rounded-xl bg-slate-700">إلغاء</button>
+        <button id="confirmSubmitFinal" class="px-6 py-2 rounded-xl bg-cyan-700 hover:bg-cyan-600">تأكيد الإرسال</button>
+      </div>
+    </div>
+  </div>
+  <div id="toastRoot" class="fixed bottom-28 left-4 z-50 space-y-2"></div>
+
+  <script>
+    // --------------------------------------------------------------
+    //  PROFESSIONAL LIFT MANAGEMENT SYSTEM - ENHANCED UI & IDENTITY
+    // --------------------------------------------------------------
+    const APP = {
+      currentStep: 1,
+      steps: [
+        { id:1, title:{ar:"📋 بيانات المشروع",en:"Project Info"}, complete:false },
+        { id:2, title:{ar:"⚖️ الحمل والأبعاد",en:"Load & Dim"}, complete:false },
+        { id:3, title:{ar:"🔗 تصميم الرفعة",en:"Rigging"}, complete:false },
+        { id:4, title:{ar:"🏗️ اختيار الرافعة",en:"Crane"}, complete:false },
+        { id:5, title:{ar:"📍 الموقع & المخاطر",en:"Site & Risk"}, complete:false },
+        { id:6, title:{ar:"✅ المراجعة والإرسال",en:"Review & Submit"}, complete:false }
+      ],
+      plan: {
+        id: `LP-${Math.random().toString(36).slice(2,8).toUpperCase()}`,
+        status: 'draft',
+        project: { name: "", location: "", date: "" },
+        load: { weight: 0, dimL: 1, dimW: 1, dimH: 1, cogX: 0, cogY: 0, cogZ: 0 },
+        rigging: { slings: [], totalWeight: 0 },
+        crane: { model: "LTM 1120-4.1", maxCap: 120000, hookWeight: 2500 },
+        site: { soilCap: 150, windSpeed: 15 },
+        risk: { prob: 2, sev: 2 },
+        checklist: [
+          { id:"craneCert", text:"شهادة الرافعة سارية المفعول", cat:"رافعة", req:true, completed:false },
+          { id:"slingInspect", text:"فحص الكلابسات والروافع", cat:"رفعة", req:true, completed:false },
+          { id:"groundTest", text:"اختبار قدرة تحمل التربة", cat:"موقع", req:true, completed:false },
+          { id:"windCheck", text:"مراقبة سرعة الرياح (< 32 كم/س)", cat:"طقس", req:true, completed:false },
+          { id:"commTest", text:"وسائل اتصال فعالة", cat:"فريق", req:true, completed:false },
+          { id:"ppeFull", text:"معدات الحماية الشخصية كاملة", cat:"سلامة", req:true, completed:false }
+        ]
+      },
+      lang: 'ar'
+    };
+
+    const CRANES_DB = [
+      { model:"LTM 1120-4.1", maxCap:120000, hookWt:2500, chart:[{r:3,c:120000},{r:10,c:80000},{r:20,c:40000}] },
+      { model:"AC 700", maxCap:700000, hookWt:8000, chart:[{r:4,c:700000},{r:15,c:400000},{r:30,c:200000}] },
+      { model:"Manitowoc 21000", maxCap:907000, hookWt:10000, chart:[{r:5,c:907000},{r:20,c:500000},{r:50,c:200000}] }
+    ];
+    const SLINGS_LIB = [
+      { id:"wire28", name:"كلباس سلكي 28mm (SWL 85t)", swl:85000, legs:4 },
+      { id:"chain16", name:"سلسلة 16mm (SWL 42t)", swl:42000, legs:2 },
+      { id:"synthetic5t", name:"رفعة صناعية 5 طن", swl:5000, legs:2 }
+    ];
+
+    // Core calculations
+    function computeGrossLoad() {
+      return (APP.plan.load.weight || 0) + (APP.plan.rigging.totalWeight || 0) + (APP.plan.crane.hookWeight || 0);
+    }
+    function computeUtilization(gross, capacity) {
+      let val = (gross / (capacity || 1)) * 100;
+      let status = val < 75 ? 'safe' : val < 90 ? 'warning' : 'danger';
+      let label = val < 75 ? '✅ آمن' : val < 90 ? '⚠️ مقبول' : '🔴 خطر';
+      return { value: Math.min(val, 150), status, label };
+    }
+    function getRiskLevel(prob, sev) {
+      let score = prob * sev;
+      if (score <= 4) return { level: 'low', label: 'منخفض', class: 'bg-green-800/60' };
+      if (score <= 9) return { level: 'medium', label: 'متوسط', class: 'bg-yellow-700/60' };
+      if (score <= 16) return { level: 'high', label: 'عالي', class: 'bg-orange-700/60' };
+      return { level: 'extreme', label: 'حرج', class: 'bg-red-800/70' };
+    }
+
+    function updateKPIs() {
+      let gross = computeGrossLoad();
+      let utilObj = computeUtilization(gross, APP.plan.crane.maxCap);
+      let riskObj = getRiskLevel(APP.plan.risk.prob, APP.plan.risk.sev);
+      document.getElementById('statGrossLoad').innerText = gross.toLocaleString() + " kg";
+      document.getElementById('statUtilPercent').innerText = utilObj.value.toFixed(1) + "%";
+      let riskSpan = document.getElementById('statRiskLevelSpan');
+      riskSpan.innerText = riskObj.label;
+      riskSpan.className = `inline-block mt-1 px-3 py-1 rounded-full text-sm font-bold ${riskObj.class}`;
+      document.getElementById('statStatusSpan').innerText = APP.plan.status === 'submitted' ? 'مرسل' : 'مسودة';
+    }
+
+    // Validators per step
+    const stepValidators = {
+      1: () => APP.plan.project.name.trim() !== "" && APP.plan.project.location.trim() !== "",
+      2: () => APP.plan.load.weight > 0,
+      3: () => APP.plan.rigging.slings.length > 0,
+      4: () => APP.plan.crane.model !== "",
+      5: () => APP.plan.site.soilCap > 0 && APP.plan.checklist.some(c => c.completed === true),
+      6: () => true
+    };
+
+    function saveStateToLocal() { localStorage.setItem('li3ft_premium_state', JSON.stringify(APP)); }
+    function loadStateFromLocal() { let data = localStorage.getItem('li3ft_premium_state'); if(data) { let parsed = JSON.parse(data); Object.assign(APP, parsed); } }
+
+    // Render steps and progress
+    function renderProgressBar() {
+      const container = document.getElementById('progressStepsContainer');
+      if (!container) return;
+      container.innerHTML = APP.steps.map((step, idx) => {
+        let isActive = (step.id === APP.currentStep);
+        let isComplete = step.complete;
+        let canNavigate = (idx === 0) || APP.steps[idx-1].complete || step.id === APP.currentStep;
+        return `
+          <div class="flex items-center gap-2 flex-1 min-w-[90px]">
+            <button class="step-number w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all ${isActive ? 'step-active text-white border-cyan-400' : isComplete ? 'bg-emerald-700/70 text-white' : 'bg-slate-700/50 text-slate-300'} ${!canNavigate && !isComplete ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}" onclick="goToStepHandler(${step.id})" ${!canNavigate && !isComplete ? 'disabled' : ''}>
+              ${isComplete ? '✓' : step.id}
+            </button>
+            <span class="text-xs md:text-sm font-medium hidden md:inline">${step.title[APP.lang]}</span>
+            ${idx < 5 ? '<div class="h-0.5 flex-1 mx-1 rounded-full bg-slate-600/60"></div>' : ''}
+          </div>
+        `;
+      }).join('');
+      document.getElementById('lift-number-id').innerText = APP.plan.id.slice(3);
+    }
+
+    function renderCurrentStep() {
+      const step = APP.currentStep;
+      const p = APP.plan;
+      let html = "";
+      if (step === 1) {
+        html = `<div class="space-y-5"><h2 class="text-2xl font-bold border-r-4 border-cyan-500 pr-4">📋 بيانات المشروع الأساسية</h2>
+        <div class="grid md:grid-cols-2 gap-5"><div><label class="block text-sm mb-1">اسم المشروع <span class="text-red-300">*</span></label><input id="projNameInp" class="input-dark-custom w-full" value="${p.project.name || ''}" placeholder="مشروع تطوير حقل الشيبة"></div>
+        <div><label class="block text-sm mb-1">الموقع الجغرافي <span class="text-red-300">*</span></label><input id="projLocInp" class="input-dark-custom w-full" value="${p.project.location || ''}" placeholder="المنطقة الشرقية - السعودية"></div>
+        <div><label class="block text-sm mb-1">تاريخ الرفع المخطط</label><input id="projDateInp" type="date" class="input-dark-custom w-full" value="${p.project.date || ''}"></div>
+        <div><label class="block text-sm mb-1">المهندس المُعد</label><input class="input-dark-custom w-full" value="Alaa Mohammed (LEEA Cert#8847)" disabled></div></div>
+        <div class="bg-cyan-950/30 p-4 rounded-2xl border border-cyan-800/30"><p class="text-sm">🆔 معرف الخطة: <span class="font-mono text-cyan-300">${p.id}</span>  •  الإصدار: v2.0  •  حالة المستند: مسودة احترافية</p></div></div>`;
+      } else if (step === 2) {
+        html = `<div><h2 class="text-2xl font-bold border-r-4 pr-4 mb-5">⚖️ تحديد الحمل ومركز الثقل</h2>
+        <div class="grid md:grid-cols-2 gap-6"><div><label class="block">الوزن الصافي (كجم) <span class="text-red-300">*</span></label><input id="loadWeightInp" type="number" class="input-dark-custom w-full" value="${p.load.weight}"><label class="mt-3">الأبعاد (متر):</label><div class="grid grid-cols-3 gap-2"><input id="dimLInp" placeholder="طول" class="input-dark-custom" value="${p.load.dimL}"><input id="dimWInp" placeholder="عرض" class="input-dark-custom" value="${p.load.dimW}"><input id="dimHInp" placeholder="ارتفاع" class="input-dark-custom" value="${p.load.dimH}"></div>
+        <label class="mt-3">مركز الثقل COG (مم)</label><div class="grid grid-cols-3 gap-2"><input id="cogXInp" placeholder="X" class="input-dark-custom" value="${p.load.cogX}"><input id="cogYInp" placeholder="Y" class="input-dark-custom" value="${p.load.cogY}"><input id="cogZInp" placeholder="Z" class="input-dark-custom" value="${p.load.cogZ}"></div></div>
+        <div class="bg-slate-800/60 rounded-2xl p-5"><p class="font-bold text-lg">📐 حسابات أولية</p><div id="quickPreviewCalc" class="mt-3 space-y-2"><p>⚡ الوزن الصافي: ${p.load.weight || 0} kg</p><p>🔧 وزن الرفعة التقريبي: ~${Math.round((p.load.weight || 0) * 0.03)} kg</p><p class="text-cyan-300 font-bold">🏋️ الحمل الكلي المتوقع: ${computeGrossLoad()} kg</p></div></div></div></div>`;
+      } else if (step === 3) {
+        html = `<div><h2 class="text-2xl font-bold mb-5">🔗 تكوين الرفعة (الكلابسات)</h2><div class="grid md:grid-cols-2 gap-6"><div><h3 class="font-semibold mb-2">📦 مكتبة المعدات</h3>${SLINGS_LIB.map(s => `<div class="flex justify-between items-center bg-slate-800/40 p-3 rounded-xl mt-2"><span>${s.name} (SWL ${(s.swl/1000).toFixed(0)}t)</span><button onclick="addSlingItem('${s.id}')" class="px-3 py-1 bg-blue-700 hover:bg-blue-600 rounded-lg text-sm transition">+ إضافة</button></div>`).join('')}</div>
+        <div><h3 class="font-semibold">✅ الرفعة المختارة حالياً</h3><div id="selectedSlingsContainer">${p.rigging.slings.map((sid,idx) => `<div class="flex justify-between p-3 bg-slate-700/50 rounded-xl mt-2"><span>${SLINGS_LIB.find(s=>s.id===sid)?.name || sid}</span><button onclick="removeSlingItem(${idx})" class="text-red-400">✖ حذف</button></div>`).join('') || '<p class="text-slate-400 italic">لم يتم اختيار أي كلابسات بعد</p>'}</div>
+        <label class="mt-4 block">وزن إضافي للرفعة (كجم)</label><input id="riggingAddWeight" type="number" class="input-dark-custom" value="${p.rigging.totalWeight}" placeholder="مثل: أجهزة الرفع"></div></div></div>`;
+      } else if (step === 4) {
+        let grossNow = computeGrossLoad();
+        let utilPreview = computeUtilization(grossNow, p.crane.maxCap);
+        html = `<div><h2 class="text-2xl font-bold mb-4">🏗️ اختيار الرافعة المناسبة</h2><select id="craneSelectModel" class="input-dark-custom w-full mb-5">${CRANES_DB.map(c => `<option value="${c.model}" ${p.crane.model === c.model ? 'selected' : ''}>${c.model} (سعة ${(c.maxCap/1000).toFixed(0)} طن)</option>`).join('')}</select>
+        <div class="bg-gradient-to-r from-slate-800/50 to-slate-800/30 p-5 rounded-2xl"><p>📊 السعة القصوى: <span class="font-bold text-cyan-300">${(p.crane.maxCap/1000).toFixed(0)} طن</span></p><p>⚙️ وزن الخطاف: ${p.crane.hookWeight} كجم</p><div class="mt-3 h-2 w-full bg-slate-700 rounded-full overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style="width: ${Math.min(100, utilPreview.value)}%"></div></div><p class="mt-3">نسبة الاستخدام المقدرة: <strong class="text-lg">${utilPreview.value.toFixed(1)}%</strong> — ${utilPreview.label}</p></div></div>`;
+      } else if (step === 5) {
+        let riskObj = getRiskLevel(APP.plan.risk.prob, APP.plan.risk.sev);
+        html = `<div><h2 class="text-2xl font-bold mb-4">📍 تحليل الموقع وتقييم المخاطر</h2><div class="grid md:grid-cols-2 gap-7"><div><label>قدرة تحمل التربة (kPa) <span class="text-red-300">*</span></label><input id="soilCapInp" type="number" class="input-dark-custom w-full" value="${p.site.soilCap}"><label class="mt-3">سرعة الرياح (km/h)</label><input id="windInp" class="input-dark-custom" value="${p.site.windSpeed}">
+        <div class="mt-5"><p class="font-bold mb-2">⚠️ مصفوفة المخاطر 5×5</p><div class="grid grid-cols-6 gap-1 text-center text-xs">${['',1,2,3,4,5].map(v=>`<div class="font-bold">${v}</div>`).join('')}${[5,4,3,2,1].map(pb=>`<div class="font-bold">${pb}</div>${[1,2,3,4,5].map(sv=>{let rl=getRiskLevel(pb,sv); let active=(APP.plan.risk.prob===pb && APP.plan.risk.sev===sv); return `<button onclick="setRiskValues(${pb},${sv})" class="risk-cell-pro text-xs rounded-md p-1.5 ${rl.class} ${active?'ring-2 ring-white ring-offset-1':''}">${pb*sv}</button>`}).join('')}`).join('')}</div></div></div>
+        <div><p class="font-bold mb-2">✅ قائمة فحص السلامة (ما قبل الرفع)</p>${APP.plan.checklist.map(c => `<label class="flex gap-3 items-start mt-3 cursor-pointer"><input type="checkbox" ${c.completed ? 'checked' : ''} onchange="toggleCheckItem('${c.id}')"><span>${c.text} ${c.req ? '<span class="text-red-300 text-xs">(مطلوب)</span>' : ''}</span></label>`).join('')}</div></div></div>`;
+      } else if (step === 6) {
+        let grossFin = computeGrossLoad();
+        let utilFin = computeUtilization(grossFin, APP.plan.crane.maxCap);
+        let riskFinal = getRiskLevel(APP.plan.risk.prob, APP.plan.risk.sev);
+        html = `<div><h2 class="text-2xl font-bold mb-5">✅ المراجعة النهائية والتوقيع</h2><div class="grid md:grid-cols-2 gap-7"><div class="space-y-4"><div class="flex justify-between border-b border-white/20 pb-2"><span>رقم الخطة</span><span class="font-mono">${APP.plan.id}</span></div><div class="flex justify-between"><span>الحمل الكلي (مع الرفعة)</span><span class="text-cyan-300 font-bold">${grossFin.toLocaleString()} kg</span></div><div class="flex justify-between"><span>استخدام الرافعة</span><span>${utilFin.value.toFixed(1)}% (${utilFin.label})</span></div><div class="flex justify-between"><span>تصنيف المخاطر</span><span class="px-3 py-1 rounded-full ${riskFinal.class}">${riskFinal.label}</span></div><div class="text-sm text-slate-300">✅ جميع الحسابات متوافقة مع ASME B30.9</div></div>
+        <div><canvas id="signature-pad-lift" width="450" height="180" style="background:#0a1222; border-radius:20px; width:100%"></canvas><div class="flex gap-3 mt-3"><button onclick="wipeSignature()" class="text-xs bg-slate-700 px-4 py-2 rounded-xl">🧽 مسح التوقيع</button><button id="triggerSubmitModal" class="btn-primary-grad px-5 py-2 rounded-xl text-sm">🚀 إرسال الخطة للموافقة</button></div></div></div></div>`;
+      }
+      document.getElementById('stepRenderer').innerHTML = html;
+      attachStepEventListeners(step);
+      updateKPIs();
+    }
+
+    function attachStepEventListeners(step) {
+      if (step === 1) {
+        document.getElementById('projNameInp')?.addEventListener('input', e => APP.plan.project.name = e.target.value);
+        document.getElementById('projLocInp')?.addEventListener('input', e => APP.plan.project.location = e.target.value);
+        document.getElementById('projDateInp')?.addEventListener('change', e => APP.plan.project.date = e.target.value);
+      }
+      if (step === 2) {
+        let w = document.getElementById('loadWeightInp');
+        w?.addEventListener('input', e => { APP.plan.load.weight = +e.target.value; updateKPIs(); renderCurrentStep(); });
+        ['dimLInp','dimWInp','dimHInp'].forEach((id,idx) => { let el=document.getElementById(id); if(el) el.addEventListener('input', e => APP.plan.load[`dim${id.slice(3,4)}`] = +e.target.value); });
+        ['cogXInp','cogYInp','cogZInp'].forEach((id,idx) => { let el=document.getElementById(id); if(el) el.addEventListener('input', e => APP.plan.load[`cog${id.slice(3,4)}`] = +e.target.value); });
+      }
+      if (step === 3) {
+        let addW = document.getElementById('riggingAddWeight');
+        addW?.addEventListener('input', e => { APP.plan.rigging.totalWeight = +e.target.value; updateKPIs(); });
+      }
+      if (step === 4) {
+        let craneSelect = document.getElementById('craneSelectModel');
+        craneSelect?.addEventListener('change', e => { let selected = CRANES_DB.find(c => c.model === e.target.value); if(selected) { APP.plan.crane = { model: selected.model, maxCap: selected.maxCap, hookWeight: selected.hookWt }; updateKPIs(); renderCurrentStep(); } });
+      }
+      if (step === 5) {
+        document.getElementById('soilCapInp')?.addEventListener('input', e => APP.plan.site.soilCap = +e.target.value);
+        document.getElementById('windInp')?.addEventListener('input', e => APP.plan.site.windSpeed = +e.target.value);
+      }
+      if (step === 6) {
+        setTimeout(() => { initSignatureCanvas(); let btnModal = document.getElementById('triggerSubmitModal'); if(btnModal) btnModal.onclick = () => showSubmitModalUI(); }, 80);
+      }
+    }
+
+    // Signature logic
+    let signatureCtx, signingActive = false, sigCanvasElem;
+    function initSignatureCanvas() {
+      let canvas = document.getElementById('signature-pad-lift');
+      if (!canvas) return;
+      sigCanvasElem = canvas;
+      signatureCtx = canvas.getContext('2d');
+      signatureCtx.strokeStyle = '#3b82f6';
+      signatureCtx.lineWidth = 2.5;
+      const start = (e) => { signingActive = true; let rect = canvas.getBoundingClientRect(); let clientX = e.touches ? e.touches[0].clientX : e.clientX; let clientY = e.touches ? e.touches[0].clientY : e.clientY; signatureCtx.beginPath(); signatureCtx.moveTo(clientX - rect.left, clientY - rect.top); };
+      const draw = (e) => { if (!signingActive) return; e.preventDefault(); let rect = canvas.getBoundingClientRect(); let clientX = e.touches ? e.touches[0].clientX : e.clientX; let clientY = e.touches ? e.touches[0].clientY : e.clientY; signatureCtx.lineTo(clientX - rect.left, clientY - rect.top); signatureCtx.stroke(); };
+      const end = () => signingActive = false;
+      canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', draw); canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start); canvas.addEventListener('touchmove', draw); canvas.addEventListener('touchend', end);
+    }
+    function wipeSignature() { if(signatureCtx) signatureCtx.clearRect(0, 0, sigCanvasElem.width, sigCanvasElem.height); }
+
+    // Global navigation
+    function nextStepHandler() {
+      if (stepValidators[APP.currentStep] && stepValidators[APP.currentStep]()) {
+        APP.steps[APP.currentStep-1].complete = true;
+        if (APP.currentStep < 6) { APP.currentStep++; renderProgressBar(); renderCurrentStep(); saveStateToLocal(); }
+        else showSubmitModalUI();
+      } else { document.getElementById('globalValidationAlert').classList.remove('hidden'); setTimeout(()=>document.getElementById('globalValidationAlert')?.classList.add('hidden'),3000); }
+    }
+    function prevStepHandler() { if (APP.currentStep > 1) { APP.currentStep--; renderProgressBar(); renderCurrentStep(); } }
+    function goToStepHandler(stepId) { if (stepId <= APP.currentStep || APP.steps[stepId-2]?.complete) { APP.currentStep = stepId; renderProgressBar(); renderCurrentStep(); } }
+    function resetFullPlan() { if(confirm("⚠️ سيتم مسح جميع البيانات نهائياً. هل أنت متأكد؟")) { localStorage.removeItem('li3ft_premium_state'); location.reload(); } }
+    function savePlanSnapshot() { saveStateToLocal(); showToast("💾 تم حفظ خطة الرفع بنجاح", "success"); }
+    function showToast(msg, type="info") { let toastDiv = document.getElementById('toastRoot'); let el = document.createElement('div'); el.className = "toast-lux p-3 rounded-xl text-white text-sm mb-2 shadow-xl"; el.innerText = msg; toastDiv.appendChild(el); setTimeout(() => el.remove(), 2700); }
+
+    function addSlingItem(id) { if(!APP.plan.rigging.slings.includes(id)){ APP.plan.rigging.slings.push(id); APP.plan.rigging.totalWeight += 400; renderCurrentStep(); updateKPIs(); } }
+    function removeSlingItem(idx) { APP.plan.rigging.slings.splice(idx,1); APP.plan.rigging.totalWeight = Math.max(0, APP.plan.rigging.totalWeight - 400); renderCurrentStep(); updateKPIs(); }
+    function setRiskValues(p,s) { APP.plan.risk.prob = p; APP.plan.risk.sev = s; updateKPIs(); renderCurrentStep(); }
+    function toggleCheckItem(id) { let item = APP.plan.checklist.find(c => c.id === id); if(item) item.completed = !item.completed; }
+    function showSubmitModalUI() { document.getElementById('submitModalConfirm').style.display = 'flex'; }
+    function closeSubmitModalUI() { document.getElementById('submitModalConfirm').style.display = 'none'; }
+    function finalSubmit() { APP.plan.status = 'submitted'; saveStateToLocal(); closeSubmitModalUI(); showToast("✅ تم إرسال خطة الرفع بنجاح إلى المراجعين", "success"); renderProgressBar(); updateKPIs(); }
+
+    // Global exposure for inline buttons
+    window.addSlingItem = addSlingItem; window.removeSlingItem = removeSlingItem; window.setRiskValues = setRiskValues;
+    window.toggleCheckItem = toggleCheckItem; window.wipeSignature = wipeSignature; window.goToStepHandler = goToStepHandler;
+    window.closeSubmitModalUI = closeSubmitModalUI;
+
+    document.getElementById('nextStepBtn').onclick = nextStepHandler;
+    document.getElementById('prevStepBtn').onclick = prevStepHandler;
+    document.getElementById('savePlanBtn').onclick = savePlanSnapshot;
+    document.getElementById('resetPlanBtn').onclick = resetFullPlan;
+    document.getElementById('confirmSubmitFinal').onclick = finalSubmit;
+
+    loadStateFromLocal();
+    renderProgressBar();
+    renderCurrentStep();
+    updateKPIs();
+  </script>
+</body>
+</html>

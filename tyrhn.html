@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدير خطط الرفع الآمن | Lift Plan Manager</title>
+    
+    <!-- PWA Manifest Inline (Base64) ليكون التطبيق قابلاً للتثبيت -->
+    <link rel="manifest" href='data:application/manifest+json;base64,ewogICJuYW1lIjogIuYXNivZitmFINi2KfYsdipINin2YTYpdm02KfYsdipINi02LXZhtmK2LEiLAogICJzaG9ydF9uYW1lIjogIkxpZnRQbGFuIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmZmZmZmYiLAogICJ0aGVtZV9jb2xvciI6ICIjMjU2M2ViIiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiaHR0cHM6Ly9jZG4uaWNvbnNmYW50LmNvbS9pY29ucy9zdmcvNTEyL2hlYXZ5LWFwcGxpYW5jZS1lbGV2YXRvci1maXQtLnN2ZyIsCiAgICAgICJzaXplcyI6ICI1MTJ4NTEyIiwKICAgICAgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKICAgIH0KICBdCn0='>
+    <meta name="theme-color" content="#2563eb">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- مكتبات jsPDF لتصدير التقرير -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- خط Cairo لدعم العربية بشكل جميل -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f3f4f6; }
+        
+        /* تنسيقات شريط التقدم */
+        .step-circle { 
+            transition: all 0.3s ease; 
+            width: 40px; height: 40px; 
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; 
+            z-index: 10; 
+            position: relative;
+        }
+        .step-line { 
+            height: 4px; flex-grow: 1; margin: 0 10px; background: #e5e7eb; border-radius: 2px;
+        }
+        .step-line.active { background: #2563eb; }
+        
+        .step-active { background-color: #2563eb; color: white; border: 2px solid #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2); }
+        .step-completed { background-color: #10b981; color: white; border: 2px solid #10b981; }
+        .step-inactive { background-color: #ffffff; color: #9ca3af; border: 2px solid #e5e7eb; }
+
+        /* أنميشن بسيط */
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* تنسيق الإشعارات (Toasts) */
+        #toast-container { position: fixed; bottom: 20px; left: 20px; z-index: 50; }
+        .toast { padding: 1rem; border-radius: 0.5rem; margin-top: 0.5rem; color: white; min-width: 250px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px; }
+        .toast-success { background-color: #10b981; }
+        .toast-error { background-color: #ef4444; }
+        .toast-warning { background-color: #f59e0b; color: #fff; }
+
+        /* تحسينات للشاشات الصغيرة */
+        @media (max-width: 640px) {
+            .step-text { display: none; }
+            .step-line { display: none; } /* إخفاء الخطوط في الموبايل */
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- الهيدر -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-weight-hanging text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-gray-900 leading-tight">مدير خطط الرفع</h1>
+                    <p class="text-xs text-gray-500">Lift Plan Manager v1.0</p>
+                </div>
+            </div>
+            <button onclick="resetPlan()" class="text-sm text-red-500 hover:text-red-700 transition">
+                <i class="fa-solid fa-rotate-right ml-1"></i> بدء جديد
+            </button>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-4xl mx-auto px-4 py-8">
+        
+        <!-- شريط التقدم -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6 overflow-x-auto">
+            <div class="flex justify-between items-center min-w-[600px]">
+                <!-- Step 1 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-1" class="step-circle step-active">1</div>
+                    <span class="text-xs mt-2 font-semibold step-text">معلومات عامة</span>
+                </div>
+                <div class="step-line" id="line-1"></div>
+
+                <!-- Step 2 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-2" class="step-circle step-inactive">2</div>
+                    <span class="text-xs mt-2 font-semibold step-text">الرافعة والحمل</span>
+                </div>
+                <div class="step-line" id="line-2"></div>
+
+                <!-- Step 3 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-3" class="step-circle step-inactive">3</div>
+                    <span class="text-xs mt-2 font-semibold step-text">الطقس والبيئة</span>
+                </div>
+                <div class="step-line" id="line-3"></div>
+
+                <!-- Step 4 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-4" class="step-circle step-inactive">4</div>
+                    <span class="text-xs mt-2 font-semibold step-text">الموظفين</span>
+                </div>
+                <div class="step-line" id="line-4"></div>
+
+                <!-- Step 5 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-5" class="step-circle step-inactive">5</div>
+                    <span class="text-xs mt-2 font-semibold step-text">المخاطر</span>
+                </div>
+                <div class="step-line" id="line-5"></div>
+
+                <!-- Step 6 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-6" class="step-circle step-inactive">6</div>
+                    <span class="text-xs mt-2 font-semibold step-text">القائمة النهائية</span>
+                </div>
+                <div class="step-line" id="line-6"></div>
+
+                <!-- Step 7 -->
+                <div class="flex flex-col items-center">
+                    <div id="circle-7" class="step-circle step-inactive">7</div>
+                    <span class="text-xs mt-2 font-semibold step-text">اعتماد الخطة</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- بطاقة النموذج -->
+        <div class="bg-white rounded-xl shadow-md p-6 md:p-8 relative overflow-hidden">
+            <form id="liftPlanForm" onsubmit="return false;">
+                
+                <!-- STEP 1: General Info -->
+                <div id="step-1" class="step-content fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">1. المعلومات العامة</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">اسم المشروع / الموقع</label>
+                            <input type="text" id="projectName" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: توسعة المصنع أ">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">رقم خطة الرفع (رقم مرجعي)</label>
+                            <input type="text" id="planNumber" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="LP-2023-001">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">وصف مهمة الرفع</label>
+                            <textarea id="description" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="تفاصيل موجزة عن ما سيتم رفعه..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Crane & Load Details -->
+                <div id="step-2" class="step-content hidden fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">2. الرافعة وبيانات الحمل</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">نوع الرافعة</label>
+                            <select id="craneType" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                <option value="">-- اختر النوع --</option>
+                                <option value="mobile_crane">رافعة متحركة (Mobile Crane)</option>
+                                <option value="tower_crane">رافعة برجية (Tower Crane)</option>
+                                <option value="overhead_crane">رافعة سقفية (Overhead Crane)</option>
+                                <option value="forklift">رافعة شوكية (Forklift)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">الطراز / الموديل</label>
+                            <input type="text" id="craneModel" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: Liebherr LTM 1120">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">السعة القصوى للرافعة (طن)</label>
+                            <input type="number" id="craneCapacity" step="0.1" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">وزن الحمل (طن)</label>
+                            <input type="number" id="loadWeight" step="0.1" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="5.5">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">نصف القطر (Radius) - متر</label>
+                            <input type="number" id="radius" step="0.1" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="20">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ارتفاع الرفع المطلوب - متر</label>
+                            <input type="number" id="liftHeight" step="0.1" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="15">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Weather & Environment -->
+                <div id="step-3" class="step-content hidden fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">3. الطقس والظروف البيئية</h2>
+                    
+                    <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-6">
+                        <div class="flex flex-col md:flex-row gap-4 items-end">
+                            <div class="flex-grow">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">موقع العمل (للطقس)</label>
+                                <input type="text" id="location" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="اسم المدينة، مثال: الرياض">
+                            </div>
+                            <button type="button" onclick="fetchWeatherData()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition w-full md:w-auto">
+                                <i class="fa-solid fa-cloud-sun ml-2"></i> فحص الطقس الآن
+                            </button>
+                        </div>
+                        
+                        <!-- Weather Display -->
+                        <div id="weatherResult" class="mt-4 hidden">
+                            <div class="flex justify-between items-center bg-white p-3 rounded shadow-sm">
+                                <div>
+                                    <span class="block text-gray-500 text-xs">سرعة الرياح الحالية</span>
+                                    <span id="currentWind" class="text-xl font-bold text-gray-800">-- <span class="text-sm font-normal">m/s</span></span>
+                                </div>
+                                <div id="weatherStatus" class="text-sm font-semibold px-3 py-1 rounded-full">
+                                    آمن
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">الحد الأقصى المسموح به للرياح (m/s)</label>
+                            <input type="number" id="windLimit" value="10.0" step="0.1" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" onchange="checkWindSafety()">
+                            <p class="text-xs text-gray-500 mt-1">ملاحظة: عادة 10-12 m/s للرافعات.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">حالة الأرض / التربة</label>
+                            <select id="groundCondition" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                <option value="solid">صلبة ومستقرة (Concrete)</option>
+                                <option value="compacted">مدمكة وسليمة</option>
+                                <option value="soft">رخوة / تتطلب دعامات</option>
+                                <option value="uneven">غير مستوية</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Safety Alert Box -->
+                    <div id="safetyAlert" class="hidden mt-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                        <strong class="font-bold"><i class="fa-solid fa-triangle-exclamation"></i> تحذير أمان!</strong>
+                        <span class="block sm:inline">سرعة الرياح الحالية تتجاوز الحد المسموح به. لا يمكن المتابعة.</span>
+                    </div>
+                </div>
+
+                <!-- STEP 4: Personnel -->
+                <div id="step-4" class="step-content hidden fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">4. طاقم العمل</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-gray-50 p-4 rounded-lg border">
+                            <label class="block text-sm font-bold text-gray-700 mb-2"><i class="fa-solid fa-user-tie text-blue-500"></i> مشرف الرفع</label>
+                            <input type="text" id="supervisorName" class="w-full p-2 border border-gray-300 rounded mb-2" placeholder="الاسم">
+                            <input type="text" id="supervisorId" class="w-full p-2 border border-gray-300 rounded" placeholder="رقم الهوية / الرخصة">
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border">
+                            <label class="block text-sm font-bold text-gray-700 mb-2"><i class="fa-solid fa-truck-monster text-orange-500"></i> مشغل الرافعة</label>
+                            <input type="text" id="operatorName" class="w-full p-2 border border-gray-300 rounded mb-2" placeholder="الاسم">
+                            <input type="text" id="operatorId" class="w-full p-2 border border-gray-300 rounded" placeholder="رقم الرخصة">
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border">
+                            <label class="block text-sm font-bold text-gray-700 mb-2"><i class="fa-solid fa-hands text-green-500"></i> رجل الإشارات / الرافع</label>
+                            <input type="text" id="riggerName" class="w-full p-2 border border-gray-300 rounded mb-2" placeholder="الاسم">
+                            <input type="text" id="riggerId" class="w-full p-2 border border-gray-300 rounded" placeholder="رقم الهوية">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 5: Hazards & Checklist -->
+                <div id="step-5" class="step-content hidden fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">5. تقييم المخاطر (Checklist)</h2>
+                    <p class="mb-4 text-gray-600 text-sm">يرجى التأكد من عدم وجود المخاطر التالية أو توضيحها:</p>
+                    
+                    <div class="space-y-3">
+                        <label class="flex items-center space-x-3 space-x-reverse p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" id="hazard_powerlines" class="w-5 h-5 text-blue-600 rounded">
+                            <span>خطوط كهرباء عالية الجهد في منطقة العمل</span>
+                        </label>
+                        <label class="flex items-center space-x-3 space-x-reverse p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" id="hazard_pedestrians" class="w-5 h-5 text-blue-600 rounded">
+                            <span>حركة مشاة غير محمية بالقرب من منطقة الرفع</span>
+                        </label>
+                        <label class="flex items-center space-x-3 space-x-reverse p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" id="hazard_obstacles" class="w-5 h-5 text-blue-600 rounded">
+                            <span>عوائق في الهواء (جسور، أضواء، لوحات إعلانية)</span>
+                        </label>
+                        <label class="flex items-center space-x-3 space-x-reverse p-3 border rounded hover:bg-gray-50 cursor-pointer">
+                            <input type="checkbox" id="hazard_night" class="w-5 h-5 text-blue-600 rounded">
+                            <span>العمل ليلاً (إضاءة كافية متوفرة؟)</span>
+                        </label>
+                        
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ملاحظات إضافية / تدابير تخفيف المخاطر</label>
+                            <textarea id="hazardNotes" rows="2" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 6: Review Summary -->
+                <div id="step-6" class="step-content hidden fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">6. مراجعة البيانات</h2>
+                    <div id="reviewContainer" class="bg-gray-50 p-4 rounded-lg border text-sm space-y-4">
+                        <!-- سيتم ملء هذا القسم بواسطة JavaScript -->
+                        <div class="text-center text-gray-400">جاري تحميل البيانات...</div>
+                    </div>
+                </div>
+
+                <!-- STEP 7: Final Approval -->
+                <div id="step-7" class="step-content hidden fade-in">
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa-solid fa-check text-3xl"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">اعتماد الخطة والموافقة</h2>
+                        <p class="text-gray-600">بالمضي قدماً، أنت تقر بصحة البيانات وموافقتك على إجراءات السلامة.</p>
+                    </div>
+
+                    <div class="max-w-md mx-auto bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                        <label class="block text-sm font-bold text-gray-800 mb-2">توقيع المشرف المسؤول (اكتب الاسم)</label>
+                        <input type="text" id="approverName" class="w-full p-3 text-lg border-b-2 border-gray-300 focus:border-blue-500 outline-none text-center bg-gray-50" placeholder="الاسم الثلاثي">
+                        <div class="mt-4 text-center text-xs text-gray-400">
+                            التاريخ: <span id="approvalDate"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 text-center">
+                        <button type="button" onclick="generatePDF()" id="downloadBtn" class="bg-gray-800 hover:bg-gray-900 text-white px-8 py-4 rounded-lg shadow-lg transition transform hover:scale-105 w-full md:w-auto">
+                            <i class="fa-solid fa-file-pdf ml-2"></i> تحميل خطة الرفع (PDF)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex justify-between mt-10 pt-6 border-t border-gray-200">
+                    <button type="button" id="prevBtn" onclick="changeStep(-1)" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition hidden">
+                        السابق
+                    </button>
+                    <button type="button" id="nextBtn" onclick="changeStep(1)" class="mr-auto px-8 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md transition">
+                        التالي
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- State Management ---
+        let currentStep = 1;
+        const totalSteps = 7;
+        let isWeatherSafe = true;
+        const API_KEY = "YOUR_OPENWEATHERMAP_API_KEY"; // Placeholder
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            updateUI();
+            document.getElementById('approvalDate').innerText = new Date().toLocaleDateString('ar-EG');
+            
+            // Auto-save on input change
+            document.querySelectorAll('input, select, textarea').forEach(el => {
+                el.addEventListener('input', saveToLocalStorage);
+            });
+        });
+
+        // --- Navigation Logic ---
+        function changeStep(n) {
+            if (n === 1 && !validateStep(currentStep)) return;
+            
+            // Specific Safety Check before leaving Step 3
+            if (currentStep === 3 && n === 1) {
+                if (!checkWindSafety()) return;
+            }
+
+            const nextStep = currentStep + n;
+            if (nextStep >= 1 && nextStep <= totalSteps) {
+                currentStep = nextStep;
+                updateUI();
+                
+                if (currentStep === 6) populateReview();
+            }
+        }
+
+        function updateUI() {
+            // Show/Hide Content
+            for (let i = 1; i <= totalSteps; i++) {
+                const el = document.getElementById(`step-${i}`);
+                if (i === currentStep) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            }
+
+            // Update Circles and Lines
+            for (let i = 1; i <= totalSteps; i++) {
+                const circle = document.getElementById(`circle-${i}`);
+                const line = document.getElementById(`line-${i}`);
+                
+                circle.className = 'step-circle ' + 
+                    (i < currentStep ? 'step-completed' : (i === currentStep ? 'step-active' : 'step-inactive'));
+                
+                // Update inner HTML for completed steps
+                if (i < currentStep) circle.innerHTML = '<i class="fa-solid fa-check"></i>';
+                else circle.innerHTML = i;
+
+                if (line) {
+                    line.className = 'step-line ' + (i < currentStep ? 'active' : '');
+                }
+            }
+
+            // Buttons visibility
+            document.getElementById('prevBtn').classList.toggle('hidden', currentStep === 1);
+            const nextBtn = document.getElementById('nextBtn');
+            if (currentStep === totalSteps) {
+                nextBtn.classList.add('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                nextBtn.innerText = currentStep === totalSteps - 1 ? 'إنهاء واعتماد' : 'التالي';
+            }
+        }
+
+        // --- Validation (Zod-like Logic) ---
+        function validateStep(step) {
+            let isValid = true;
+            let message = "";
+
+            if (step === 1) {
+                if (!document.getElementById('projectName').value) { isValid = false; message = "يرجى إدخال اسم المشروع."; }
+                else if (!document.getElementById('planNumber').value) { isValid = false; message = "يرجى إدخال رقم الخطة."; }
+            } 
+            else if (step === 2) {
+                if (!document.getElementById('craneType').value) { isValid = false; message = "يرجى اختيار نوع الرافعة."; }
+                else if (!document.getElementById('loadWeight').value) { isValid = false; message = "يرجى إدخال وزن الحمل."; }
+                else if (parseFloat(document.getElementById('loadWeight').value) > parseFloat(document.getElementById('craneCapacity').value || 0)) {
+                    isValid = false; message = "خطأ: وزن الحمل يتجاوز سعة الرافعة!";
+                }
+            }
+            else if (step === 3) {
+                if (!document.getElementById('windLimit').value) { isValid = false; message = "يرجى تحديد حد الرياح."; }
+                // Weather Safety check is handled separately via button, but we enforce data entry
+            }
+            else if (step === 4) {
+                if (!document.getElementById('supervisorName').value) { isValid = false; message = "اسم المشرف مطلوب."; }
+            }
+
+            if (!isValid) {
+                showToast(message, 'error');
+            }
+            return isValid;
+        }
+
+        // --- Weather API Integration ---
+        async function fetchWeatherData() {
+            const city = document.getElementById('location').value;
+            const btn = document.querySelector('button[onclick="fetchWeatherData()"]');
+            
+            if (!city) {
+                showToast("الرجاء إدخال الموقع أولاً", "warning");
+                return;
+            }
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الفحص...';
+            btn.disabled = true;
+
+            try {
+                // Simulation Mode if no API Key or API fails
+                if (API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
+                    // Mocking a response for demo
+                    await new Promise(r => setTimeout(r, 1500)); 
+                    const mockWind = (Math.random() * 15).toFixed(1); // Random wind 0-15 m/s
+                    updateWeatherUI(mockWind);
+                    showToast("تم جلب بيانات الطقس (وضع المحاكاة)", "success");
+                } else {
+                    // Real API Call
+                    const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`);
+                    const data = await response.json();
+                    if (data.wind) {
+                        updateWeatherUI(data.wind.speed);
+                    } else {
+                        throw new Error("City not found");
+                    }
+                }
+            } catch (error) {
+                console.error(error);
+                showToast("فشل جلب الطقس. تأكد من الاسم أو المفتاح.", "error");
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-cloud-sun ml-2"></i> فحص الطقس الآن';
+                btn.disabled = false;
+            }
+        }
+
+        function updateWeatherUI(speed) {
+            const resultDiv = document.getElementById('weatherResult');
+            const windSpan = document.getElementById('currentWind');
+            
+            resultDiv.classList.remove('hidden');
+            windSpan.innerHTML = `${speed} <span class="text-sm font-normal">m/s</span>`;
+            
+            checkWindSafety();
+        }
+
+        function checkWindSafety() {
+            const limit = parseFloat(document.getElementById('windLimit').value);
+            const current = parseFloat(document.getElementById('currentWind').innerText);
+            const alertBox = document.getElementById('safetyAlert');
+            const statusBadge = document.getElementById('weatherStatus');
+            
+            if (isNaN(current)) return true; // Not fetched yet, assume ok for validation step
+
+            if (current > limit) {
+                alertBox.classList.remove('hidden');
+                statusBadge.innerText = "غير آمن (STOP)";
+                statusBadge.className = "text-sm font-semibold px-3 py-1 rounded-full bg-red-100 text-red-600";
+                isWeatherSafe = false;
+                return false;
+            } else {
+                alertBox.classList.add('hidden');
+                statusBadge.innerText = "آمن";
+                statusBadge.className = "text-sm font-semibold px-3 py-1 rounded-full bg-green-100 text-green-600";
+                isWeatherSafe = true;
+                return true;
+            }
+        }
+
+        // --- Review & Populate ---
+        function populateReview() {
+            const container = document.getElementById('reviewContainer');
+            const getVal = (id) => document.getElementById(id)?.value || "-";
+
+            const data = [
+                ["المشروع", getVal('projectName')],
+                ["رقم الخطة", getVal('planNumber')],
+                ["نوع الرافعة", getVal('craneType') + " - " + getVal('craneModel')],
+                ["وزن الحمل", getVal('loadWeight') + " طن"],
+                ["الموقع / الطقس", `${getVal('location')} (الرياح: ${document.getElementById('currentWind').innerText || 'N/A'})`],
+                ["المشرف", getVal('supervisorName')]
+            ];
+
+            let html = '<table class="w-full text-right border-collapse">';
+            data.forEach((row, index) => {
+                html += `
+                <tr class="${index % 2 === 0 ? 'bg-white' : 'bg-gray-100'}">
+                    <td class="p-2 border border-gray-200 font-bold text-gray-600 w-1/3">${row[0]}</td>
+                    <td class="p-2 border border-gray-200">${row[1]}</td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        // --- PDF Export ---
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ align: "right", unit: "mm", format: "a4" });
+            
+            // NOTE: Standard jsPDF does not support Arabic characters correctly without a custom font file.
+            // Since this is a single file solution, we will output English headers or structured data.
+            // For a real production app, you must load a Base64 Arabic font .ttf file.
+            
+            doc.setFontSize(18);
+            doc.text("LIFT PLAN REPORT", 105, 20, { align: "center" });
+            
+            doc.setFontSize(12);
+            doc.text(`Project: ${document.getElementById('projectName').value}`, 20, 40);
+            doc.text(`Plan No: ${document.getElementById('planNumber').value}`, 20, 48);
+            doc.text(`Date: ${new Date().toLocaleDateString()}`, 20, 56);
+
+            // Table
+            const getVal = (id) => document.getElementById(id)?.value || "-";
+            const tableData = [
+                ['Crane Type', getVal('craneType')],
+                ['Load Weight (tons)', getVal('loadWeight')],
+                ['Radius (m)', getVal('radius')],
+                ['Wind Limit (m/s)', getVal('windLimit')],
+                ['Supervisor', getVal('supervisorName')],
+                ['Approved By', getVal('approverName') || "Pending"]
+            ];
+
+            doc.autoTable({
+                startY: 70,
+                head: [['Parameter', 'Value']],
+                body: tableData,
+                theme: 'grid',
+                styles: { halign: 'right' }, // For English text. For Arabic, need RTL support logic
+                margin: { top: 10 }
+            });
+
+            doc.text("Safety Checklist Confirmed.", 20, doc.lastAutoTable.finalY + 20);
+            
+            doc.save(`Lift_Plan_${document.getElementById('planNumber').value}.pdf`);
+            showToast("تم تحميل ملف PDF بنجاح", "success");
+        }
+
+        // --- LocalStorage ---
+        function saveToLocalStorage() {
+            const data = {};
+            document.querySelectorAll('input, select, textarea').forEach(el => {
+                if (el.id) data[el.id] = el.value;
+            });
+            localStorage.setItem('liftPlanData', JSON.stringify(data));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('liftPlanData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                Object.keys(data).forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = data[id];
+                });
+            }
+        }
+
+        function resetPlan() {
+            if(confirm("هل أنت متأكد من مسح جميع البيانات؟")) {
+                localStorage.removeItem('liftPlanData');
+                location.reload();
+            }
+        }
+
+        // --- Toast Utility ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let icon = type === 'success' ? 'check-circle' : (type === 'error' ? 'times-circle' : 'exclamation-circle');
+            let colorClass = type === 'success' ? 'toast-success' : (type === 'error' ? 'toast-error' : 'toast-warning');
+            
+            toast.className = `toast ${colorClass}`;
+            toast.innerHTML = `<i class="fa-solid fa-${icon} text-xl"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

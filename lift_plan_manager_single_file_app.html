@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lift Plan Manager Pro</title>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body { font-family: Tahoma, sans-serif; }
+.step { display:none }
+.step.active { display:block }
+.card { background:#1f2937; padding:20px; border-radius:12px }
+.input { width:100%; padding:10px; color:black; border-radius:8px }
+.btn { padding:10px 16px; border-radius:8px }
+</style>
+
+<!-- PWA Manifest Inline -->
+<link rel="manifest" href="data:application/json,{\"name\":\"LiftPlan\",\"short_name\":\"Lift\",\"start_url\":\".\",\"display\":\"standalone\",\"background_color\":\"#111\",\"theme_color\":\"#111\"}">
+
+</head>
+<body class="bg-gray-900 text-white">
+
+<div class="max-w-5xl mx-auto p-4">
+
+<h1 class="text-4xl font-bold text-center mb-6">Lift Plan Manager Pro</h1>
+
+<!-- Progress -->
+<div class="w-full bg-gray-700 rounded-full h-3 mb-6">
+<div id="progress" class="bg-green-500 h-3 rounded-full transition-all" style="width:0%"></div>
+</div>
+
+<form id="form" class="space-y-4">
+
+<!-- STEP 1 -->
+<div class="step active card">
+<h2 class="text-xl mb-3">1. معلومات المشروع</h2>
+<input id="projectName" class="input" placeholder="اسم المشروع">
+</div>
+
+<!-- STEP 2 -->
+<div class="step card">
+<h2 class="text-xl mb-3">2. الموقع والطقس</h2>
+<input id="city" class="input" placeholder="المدينة">
+<button type="button" onclick="getWeather()" class="btn bg-blue-500 mt-2">جلب الطقس</button>
+<div id="weatherBox" class="mt-2"></div>
+</div>
+
+<!-- STEP 3 -->
+<div class="step card">
+<h2 class="text-xl mb-3">3. الحمولة</h2>
+<input id="weight" type="number" class="input" placeholder="الوزن (طن)">
+</div>
+
+<!-- STEP 4 -->
+<div class="step card">
+<h2 class="text-xl mb-3">4. الرافعة</h2>
+<input id="crane" class="input" placeholder="نوع الرافعة">
+</div>
+
+<!-- STEP 5 -->
+<div class="step card">
+<h2 class="text-xl mb-3">5. تحليل المخاطر</h2>
+<textarea id="risk" class="input" placeholder="اكتب المخاطر"></textarea>
+</div>
+
+<!-- STEP 6 -->
+<div class="step card">
+<h2 class="text-xl mb-3">6. السلامة</h2>
+<label class="flex gap-2"><input type="checkbox" id="safety"> تأكيد الفحص</label>
+</div>
+
+<!-- STEP 7 -->
+<div class="step card">
+<h2 class="text-xl mb-3">7. التقرير النهائي</h2>
+<div id="review" class="text-sm whitespace-pre-wrap"></div>
+</div>
+
+</form>
+
+<!-- NAV -->
+<div class="flex justify-between mt-4">
+<button onclick="prev()" class="btn bg-gray-600">السابق</button>
+<button onclick="next()" class="btn bg-green-600">التالي</button>
+</div>
+
+<div class="flex gap-2 mt-4">
+<button onclick="save()" class="btn bg-yellow-600">حفظ</button>
+<button onclick="load()" class="btn bg-purple-600">استرجاع</button>
+<button onclick="pdf()" class="btn bg-red-600">PDF</button>
+</div>
+
+</div>
+
+<script>
+let step=0
+const steps=document.querySelectorAll('.step')
+
+function show(){
+steps.forEach(s=>s.classList.remove('active'))
+steps[step].classList.add('active')
+document.getElementById('progress').style.width=((step+1)/7)*100+'%'
+}
+
+function next(){
+if(!validate()) return
+if(step<6) step++
+if(step===6) build()
+show()
+}
+
+function prev(){ if(step>0) step--; show() }
+
+// VALIDATION ENGINE
+function validate(){
+const name=document.getElementById('projectName').value
+const weight=+document.getElementById('weight').value
+const safety=document.getElementById('safety').checked
+
+if(step===0 && name.length<3){ alert('اسم المشروع قصير'); return false }
+if(step===2 && (weight<=0 || weight>500)){ alert('وزن غير منطقي'); return false }
+if(step===5 && !safety){ alert('يجب تأكيد السلامة'); return false }
+
+// Safety Rule
+if(window.windSpeed && window.windSpeed>12){
+alert('🚫 STOP: رياح عالية')
+return false
+}
+
+return true
+}
+
+// WEATHER
+async function getWeather(){
+const city=document.getElementById('city').value
+const apiKey='YOUR_API_KEY'
+
+try{
+let res=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`)
+let d=await res.json()
+
+window.windSpeed=d.wind.speed
+
+let status=window.windSpeed>12?'🚫 خطر':'✅ آمن'
+
+document.getElementById('weatherBox').innerHTML=
+`🌡 ${d.main.temp}°C | 💨 ${window.windSpeed} m/s <br>${status}`
+
+}catch(e){
+alert('خطأ في الطقس')
+}
+}
+
+// STORAGE
+function save(){
+const data=getData()
+localStorage.setItem('liftPro',JSON.stringify(data))
+alert('تم الحفظ')
+}
+
+function load(){
+const d=JSON.parse(localStorage.getItem('liftPro')||'{}')
+if(!d.project) return
+
+projectName.value=d.project
+city.value=d.city
+weight.value=d.weight
+crane.value=d.crane
+risk.value=d.risk
+safety.checked=d.safety
+
+alert('تم الاسترجاع')
+}
+
+function getData(){
+return{
+project:projectName.value,
+city:city.value,
+weight:weight.value,
+crane:crane.value,
+risk:risk.value,
+safety:safety.checked,
+wind:window.windSpeed||0
+}
+}
+
+// REVIEW
+function build(){
+const d=getData()
+review.innerText=
+`📋 تقرير الرفع\n\n`+
+`المشروع: ${d.project}\n`+
+`الموقع: ${d.city}\n`+
+`الوزن: ${d.weight} طن\n`+
+`الرافعة: ${d.crane}\n`+
+`الرياح: ${d.wind} m/s\n`+
+`المخاطر: ${d.risk}\n`+
+`السلامة: ${d.safety?'✔':'✖'}`
+}
+
+// PDF
+function pdf(){
+const {jsPDF}=window.jspdf
+const doc=new jsPDF()
+const d=getData()
+
+let y=10
+Object.entries(d).forEach(([k,v])=>{
+doc.text(`${k}: ${v}`,10,y)
+y+=10
+})
+
+doc.save('LiftPlan.pdf')
+}
+
+show()
+
+// SERVICE WORKER INLINE (basic)
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register(URL.createObjectURL(new Blob([`
+self.addEventListener('install',e=>self.skipWaiting())
+self.addEventListener('fetch',e=>{})
+`],{type:'text/javascript'})))
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lift Plan Manager - مدير خطة الرفع</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+                        success: { 50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d' },
+                        warning: { 50:'#fefce8',100:'#fef9c3',200:'#fef08a',300:'#fde047',400:'#facc15',500:'#eab308',600:'#ca8a04' },
+                        danger: { 50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',500:'#ef4444',600:'#dc2626',700:'#b91c1c' },
+                        slate: { 750:'#2d3748' }
+                    },
+                    fontFamily: { arabic: ['Tajawal', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- jsPDF CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Zod CDN -->
+    <script src="https://unpkg.com/zod@3.23.8/index.min.js"></script>
+
+    <style>
+        * { font-family: 'Tajawal', sans-serif; scroll-behavior: smooth; }
+        body { background: #0f172a; min-height: 100vh; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 3px; }
+
+        /* Animations */
+        @keyframes slideIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes pulse-glow { 0%,100% { box-shadow:0 0 5px rgba(59,130,246,0.5); } 50% { box-shadow:0 0 20px rgba(59,130,246,0.8); } }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+        @keyframes confetti { 0%{transform:translateY(0) rotate(0);opacity:1} 100%{transform:translateY(-200px) rotate(720deg);opacity:0} }
+
+        .step-content { animation: slideIn 0.4s ease-out; }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        .shake { animation: shake 0.4s ease-in-out; }
+        .pulse-glow { animation: pulse-glow 2s infinite; }
+
+        /* Progress Steps */
+        .progress-line { transition: width 0.5s ease-in-out; }
+        .step-circle { transition: all 0.3s ease; }
+        .step-circle.active { transform: scale(1.2); box-shadow: 0 0 15px rgba(59,130,246,0.6); }
+        .step-circle.completed { background: #22c55e !important; border-color: #22c55e !important; }
+
+        /* Glass Effect */
+        .glass { background: rgba(30,41,59,0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+
+        /* Input Styles */
+        .form-input { transition: all 0.2s ease; }
+        .form-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); outline: none; }
+        .form-input.error { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.2); }
+
+        /* Toggle Switch */
+        .toggle { position: relative; width: 48px; height: 24px; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: #475569; border-radius: 12px; transition: 0.3s; }
+        .toggle-slider:before { content: ''; position: absolute; height: 18px; width: 18px; right: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+        .toggle input:checked + .toggle-slider { background: #3b82f6; }
+        .toggle input:checked + .toggle-slider:before { transform: translateX(-24px); }
+
+        /* Card Hover */
+        .hover-card { transition: all 0.3s ease; }
+        .hover-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+
+        /* Print Styles */
+        @media print { .no-print { display: none !important; } }
+
+        /* Loading Spinner */
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Wind Gauge */
+        .wind-gauge { position: relative; width: 120px; height: 120px; }
+        .wind-gauge svg { transform: rotate(-90deg); }
+
+        /* Tooltip */
+        [data-tooltip] { position: relative; }
+        [data-tooltip]:hover::after { content: attr(data-tooltip); position: absolute; bottom: 100%; right: 50%; transform: translateX(50%); background: #1e293b; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 50; }
+
+        /* Badge Pulse */
+        .badge-pulse { position: relative; }
+        .badge-pulse::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: pulse-glow 1.5s infinite; }
+    </style>
+</head>
+
+<body class="text-white min-h-screen">
+
+    <!-- ==================== PWA MANIFEST (Inline) ==================== -->
+    <script>
+        const manifest = {
+            name: "Lift Plan Manager - مدير خطة الرفع",
+            short_name: "LiftPlan",
+            description: "تطبيق متكامل لإدارة خطط الرفع",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#0f172a",
+            theme_color: "#1e3a8a",
+            orientation: "any",
+            icons: [
+                { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%231e3a8a' width='100' height='100' rx='20'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white'>🏗️</text></svg>", sizes: "192x192", type: "image/svg+xml" },
+                { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%231e3a8a' width='100' height='100' rx='20'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white'>🏗️</text></svg>", sizes: "512x512", type: "image/svg+xml" }
+            ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+    </script>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="glass sticky top-0 z-50 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center text-xl pulse-glow">🏗️</div>
+                <div>
+                    <h1 class="text-lg font-bold bg-gradient-to-l from-primary-300 to-primary-500 bg-clip-text text-transparent">Lift Plan Manager</h1>
+                    <p class="text-xs text-slate-400">مدير خطة الرفع المتكامل</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="app.resetAll()" class="px-3 py-1.5 text-sm bg-danger-600/20 text-danger-400 rounded-lg hover:bg-danger-600/30 transition border border-danger-600/30">
+                    🗑️ إعادة تعيين
+                </button>
+                <button onclick="app.exportPDF()" class="px-3 py-1.5 text-sm bg-success-600/20 text-success-400 rounded-lg hover:bg-success-600/30 transition border border-success-600/30">
+                    📄 تصدير PDF
+                </button>
+                <div id="saveIndicator" class="text-xs text-slate-500 flex items-center gap-1">
+                    <span id="saveDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                    <span id="saveText">غير محفوظ</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="max-w-7xl mx-auto px-4 py-6 no-print">
+
+        <!-- Weather Alert Banner -->
+        <div id="weatherAlert" class="hidden mb-4 p-4 rounded-xl border fade-in" role="alert">
+            <div class="flex items-center gap-3">
+                <span id="weatherIcon" class="text-2xl">⚠️</span>
+                <div class="flex-1">
+                    <h3 id="weatherTitle" class="font-bold"></h3>
+                    <p id="weatherMessage" class="text-sm opacity-80"></p>
+                </div>
+                <button onclick="document.getElementById('weatherAlert').classList.add('hidden')" class="text-lg opacity-50 hover:opacity-100">✕</button>
+            </div>
+        </div>
+
+        <!-- ==================== PROGRESS WIZARD ==================== -->
+        <div class="glass rounded-2xl p-6 mb-6">
+            <!-- Progress Bar -->
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-slate-400" id="stepLabel">الخطوة 1 من 7</span>
+                <span class="text-sm text-primary-400 font-bold" id="stepPercent">0%</span>
+            </div>
+            <div class="w-full bg-slate-700 rounded-full h-2 mb-6">
+                <div id="progressBar" class="progress-line bg-gradient-to-l from-primary-400 to-primary-600 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <!-- Step Circles -->
+            <div class="flex items-center justify-between" id="stepCircles">
+                <!-- Generated by JS -->
+            </div>
+        </div>
+
+        <!-- ==================== STEP CONTENT ==================== -->
+        <div id="stepContainer" class="glass rounded-2xl p-6 min-h-[500px] relative">
+
+            <!-- Step 1: Project Info -->
+            <div id="step1" class="step-content">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-primary-600/20 rounded-xl flex items-center justify-center text-2xl">📋</div>
+                    <div>
+                        <h2 class="text-xl font-bold">معلومات المشروع</h2>
+                        <p class="text-sm text-slate-400">أدخل بيانات المشروع الأساسية</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">اسم المشروع <span class="text-danger-400">*</span></label>
+                        <input type="text" id="projectName" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="مثال: مشروع برج المملكة">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">رقم الخطة <span class="text-danger-400">*</span></label>
+                        <input type="text" id="planNumber" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="LP-2026-001">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الموقع <span class="text-danger-400">*</span></label>
+                        <input type="text" id="projectSite" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="الرياض، المملكة العربية السعودية">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">تاريخ الرفع المخطط <span class="text-danger-400">*</span></label>
+                        <input type="date" id="liftDate" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وقت البدء</label>
+                        <input type="time" id="startTime" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الوقت المتوقع للانتهاء</label>
+                        <input type="time" id="endTime" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وصف عملية الرفع</label>
+                        <textarea id="liftDescription" rows="3" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm resize-none" placeholder="وصف تفصيلي لعملية الرفع..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Crane Info -->
+            <div id="step2" class="step-content hidden">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-warning-600/20 rounded-xl flex items-center justify-center text-2xl">🏗️</div>
+                    <div>
+                        <h2 class="text-xl font-bold">معلومات الرافعة</h2>
+                        <p class="text-sm text-slate-400">بيانات الرافعة المستخدمة</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">نوع الرافعة <span class="text-danger-400">*</span></label>
+                        <select id="craneType" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                            <option value="">اختر نوع الرافعة</option>
+                            <option value="mobile">رافعة متحركة (Mobile Crane)</option>
+                            <option value="tower">رافعة برجية (Tower Crane)</option>
+                            <option value="crawler">رافعة زاحفة (Crawler Crane)</option>
+                            <option value="truck">رافعة شاحنة (Truck Crane)</option>
+                            <option value="allterrain">رافعة كل التضاريس (All Terrain)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">موديل الرافعة <span class="text-danger-400">*</span></label>
+                        <input type="text" id="craneModel" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="مثال: Liebherr LTM 1300">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الرقم التسلسلي</label>
+                        <input type="text" id="craneSerial" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="SN-12345">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">سنة التصنيع</label>
+                        <input type="number" id="craneYear" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="2024" min="1990" max="2030">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الحمولة القصوى (طن) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="craneMaxLoad" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="300" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">طول الذراع (متر) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="boomLength" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="60" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">نصف القطر (متر) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="radius" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="20" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الحمولة عند نصف القطر المحدد (طن) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="loadAtRadius" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="80" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">آخر فحص دوري</label>
+                        <input type="date" id="lastInspection" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">رقم شهادة الفحص</label>
+                        <input type="text" id="certNumber" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="CERT-2026-001">
+                    </div>
+                </div>
+
+                <!-- Crane Load Chart Visual -->
+                <div class="mt-6 p-4 bg-slate-800/30 rounded-xl border border-slate-700">
+                    <h3 class="text-sm font-bold mb-3 text-slate-300">📊 ملخص قدرات الرافعة</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-2xl font-bold text-primary-400" id="summaryMaxLoad">--</div>
+                            <div class="text-xs text-slate-400">الحمولة القصوى (طن)</div>
+                        </div>
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-2xl font-bold text-warning-400" id="summaryRadius">--</div>
+                            <div class="text-xs text-slate-400">نصف القطر (م)</div>
+                        </div>
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-2xl font-bold text-success-400" id="summaryLoadAtRadius">--</div>
+                            <div class="text-xs text-slate-400">حمولة نصف القطر (طن)</div>
+                        </div>
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-2xl font-bold text-purple-400" id="summaryBoom">--</div>
+                            <div class="text-xs text-slate-400">طول الذراع (م)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Load Details -->
+            <div id="step3" class="step-content hidden">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-purple-600/20 rounded-xl flex items-center justify-center text-2xl">📦</div>
+                    <div>
+                        <h2 class="text-xl font-bold">تفاصيل الحمولة</h2>
+                        <p class="text-sm text-slate-400">بيانات الحمولة المراد رفعها</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وصف الحمولة <span class="text-danger-400">*</span></label>
+                        <input type="text" id="loadDescription" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="وحدة تكييف، حديد تسليح، إلخ">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وزن الحمولة (طن) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="loadWeight" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="15" step="0.01" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الطول (متر)</label>
+                        <input type="number" id="loadLength" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="5" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">العرض (متر)</label>
+                        <input type="number" id="loadWidth" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="2" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الارتفاع (متر)</label>
+                        <input type="number" id="loadHeight" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="3" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وزن ملحقات الرفع (طن) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="riggingWeight" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="2" step="0.01" min="0">
+                        <p class="text-xs text-slate-500 mt-1">يشمل الخطافات، السلاسل، الأحزمة</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">ارتفاع الرفع (متر) <span class="text-danger-400">*</span></label>
+                        <input type="number" id="liftHeight" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="25" step="0.1" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">نوع الحمولة</label>
+                        <select id="loadType" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                            <option value="standard">عادية</option>
+                            <option value="oversized">أبعاد كبيرة</option>
+                            <option value="hazardous">خطرة</option>
+                            <option value="fragile">قابلة للكسر</option>
+                            <option value="valuable">ثمينة</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Load Summary Card -->
+                <div id="loadSummary" class="mt-6 p-4 bg-slate-800/30 rounded-xl border border-slate-700 hidden">
+                    <h3 class="text-sm font-bold mb-3 text-slate-300">📊 ملخص الحمولة</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-xl font-bold text-purple-400" id="totalWeight">--</div>
+                            <div class="text-xs text-slate-400">الوزن الإجمالي (طن)</div>
+                        </div>
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-xl font-bold text-primary-400" id="utilizationPercent">--</div>
+                            <div class="text-xs text-slate-400">نسبة استغلال الرافعة</div>
+                        </div>
+                        <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                            <div class="text-xl font-bold" id="safetyStatus">--</div>
+                            <div class="text-xs text-slate-400">حالة السلامة</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: Weather -->
+            <div id="step4" class="step-content hidden">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-cyan-600/20 rounded-xl flex items-center justify-center text-2xl">🌤️</div>
+                    <div>
+                        <h2 class="text-xl font-bold">بيانات الطقس والموقع</h2>
+                        <p class="text-sm text-slate-400">التحقق من ظروف الطقس للرفع الآمن</p>
+                    </div>
+                </div>
+
+                <!-- Weather API Key -->
+                <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 mb-4">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-lg">🔑</span>
+                        <h3 class="text-sm font-bold text-slate-300">مفتاح API للطقس</h3>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="weatherApiKey" class="form-input flex-1 bg-slate-900 border border-slate-600 rounded-lg px-4 py-2 text-sm font-mono" placeholder="أدخل OpenWeatherMap API Key">
+                        <button onclick="app.saveApiKey()" class="px-4 py-2 bg-primary-600 rounded-lg text-sm hover:bg-primary-700 transition">حفظ</button>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">احصل على مفتاح مجاني من: <a href="https://openweathermap.org/api" target="_blank" class="text-primary-400 underline">openweathermap.org/api</a></p>
+                </div>
+
+                <!-- Location Input -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">المدينة <span class="text-danger-400">*</span></label>
+                        <input type="text" id="city" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="الرياض">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">الدولة</label>
+                        <input type="text" id="country" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="SA" maxlength="2">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="app.fetchWeather()" id="weatherBtn" class="w-full px-4 py-2.5 bg-cyan-600 rounded-lg text-sm hover:bg-cyan-700 transition flex items-center justify-center gap-2">
+                            <span id="weatherBtnSpinner" class="spinner hidden"></span>
+                            <span>🌤️ جلب بيانات الطقس</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Weather Results -->
+                <div id="weatherResults" class="hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 text-center">
+                            <div class="text-4xl mb-2" id="weatherEmoji">☀️</div>
+                            <div class="text-sm text-slate-400">الطقس</div>
+                            <div class="text-lg font-bold" id="weatherDesc">--</div>
+                        </div>
+                        <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 text-center">
+                            <div class="text-3xl font-bold text-orange-400 mb-1" id="tempValue">--°C</div>
+                            <div class="text-sm text-slate-400">درجة الحرارة</div>
+                        </div>
+                        <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 text-center">
+                            <div class="text-3xl font-bold text-blue-400 mb-1" id="humidityValue">--%</div>
+                            <div class="text-sm text-slate-400">الرطوبة</div>
+                        </div>
+                        <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 text-center">
+                            <div class="text-3xl font-bold text-teal-400 mb-1" id="windValue">-- km/h</div>
+                            <div class="text-sm text-slate-400">سرعة الرياح</div>
+                        </div>
+                    </div>
+
+                    <!-- Wind Safety Gauge -->
+                    <div id="windSafety" class="mt-4 p-4 rounded-xl border hidden">
+                        <div class="flex items-center gap-4">
+                            <div class="wind-gauge">
+                                <svg width="120" height="120" viewBox="0 0 120 120">
+                                    <circle cx="60" cy="60" r="50" fill="none" stroke="#334155" stroke-width="8"/>
+                                    <circle id="windGaugeCircle" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="8" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"/>
+                                    <text x="60" y="55" text-anchor="middle" fill="white" font-size="18" font-weight="bold" id="windGaugeText">0</text>
+                                    <text x="60" y="72" text-anchor="middle" fill="#94a3b8" font-size="10">km/h</text>
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-bold mb-2">تقييم سلامة الرياح</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold" id="windStatus">--</span>
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold" id="windLimit">الحد الأقصى: 35 km/h</span>
+                                </div>
+                                <p class="text-sm text-slate-400 mt-2" id="windRecommendation"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Weather Input -->
+                <div class="mt-4 p-4 bg-slate-800/30 rounded-xl border border-slate-700">
+                    <h3 class="text-sm font-bold mb-3 text-slate-300">✏️ إدخال يدوي للطقس</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">الرياح (km/h)</label>
+                            <input type="number" id="manualWind" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="15" step="0.1" min="0">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">الحرارة (°C)</label>
+                            <input type="number" id="manualTemp" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="35" step="0.1">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">الرطوبة (%)</label>
+                            <input type="number" id="manualHumidity" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="40" min="0" max="100">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">الرؤية (km)</label>
+                            <input type="number" id="manualVisibility" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="10" step="0.1" min="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Lift Calculations -->
+            <div id="step5" class="step-content hidden">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-green-600/20 rounded-xl flex items-center justify-center text-2xl">🧮</div>
+                    <div>
+                        <h2 class="text-xl font-bold">حسابات الرفع</h2>
+                        <p class="text-sm text-slate-400">التحقق من سلامة الحسابات</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وزن الخطاف (طن)</label>
+                        <input type="number" id="hookWeight" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="1.5" step="0.01" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">وزن المعدات المساعدة (طن)</label>
+                        <input type="number" id="auxWeight" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="0.5" step="0.01" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">عامل الديناميكية</label>
+                        <select id="dynamicFactor" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm">
+                            <option value="1.0">1.0 - رفع ثابت</option>
+                            <option value="1.1" selected>1.1 - رفع عادي</option>
+                            <option value="1.25">1.25 - رفع متحرك</option>
+                            <option value="1.5">1.5 - رفع صعب</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5 text-slate-300">حد الرياح المسموح (km/h)</label>
+                        <input type="number" id="windLimitInput" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm" placeholder="35" min="0" value="35">
+                    </div>
+                </div>
+
+                <!-- Calculation Results -->
+                <div id="calcResults" class="mt-6 space-y-3">
+                    <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <h3 class="text-sm font-bold mb-3 text-slate-300">📐 نتائج الحسابات</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                                <div class="text-lg font-bold text-blue-400" id="calcTotalWeight">--</div>
+                                <div class="text-xs text-slate-400">الوزن الإجمالي (طن)</div>
+                            </div>
+                            <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                                <div class="text-lg font-bold text-orange-400" id="calcDynamicWeight">--</div>
+                                <div class="text-xs text-slate-400">الوزن الديناميكي (طن)</div>
+                            </div>
+                            <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                                <div class="text-lg font-bold text-purple-400" id="calcUtilization">--</div>
+                                <div class="text-xs text-slate-400">نسبة الاستغلال</div>
+                            </div>
+                            <div class="text-center p-3 bg-slate-700/30 rounded-lg">
+                                <div class="text-lg font-bold text-green-400" id="calcSafetyFactor">--</div>
+                                <div class="text-xs text-slate-400">عامل الأمان</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Safety Verdict -->
+                    <div id="safetyVerdict" class="p-4 rounded-xl border hidden">
+                        <div class="flex items-center gap-3">
+                            <span id="verdictIcon" class="text-3xl">✅</span>
+                            <div>
+                                <h4 id="verdictTitle" class="font-bold text-lg"></h4>
+                                <p id="verdictMessage" class="text-sm opacity-80"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6: Team & Safety -->
+            <div id="step6" class="step-content hidden">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-red-600/20 rounded-xl flex items-center justify-center text-2xl">👷</div>
+                    <div>
+                        <h2 class="text-xl font-bold">فريق العمل والسلامة</h2>
+                        <p class="text-sm text-slate-400">بيانات الفريق وفحوصات السلامة</p>
+                    </div>
+                </div>
+
+                <!-- Team Members -->
+                <div class="mb-6">
+                    <h3 class="text-sm font-bold mb-3 text-slate-300">👥 أعضاء الفريق</h3>
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-800/30 rounded-lg">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">مشرف الرفع (Rigger Supervisor) <span class="text-danger-400">*</span></label>
+                                <input type="text" id="riggingSupervisor" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="الاسم الكامل">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">مشغل الرافعة <span class="text-danger-400">*</span></label>
+                                <input type="text" id="craneOperator" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="الاسم الكامل">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">رجل الإشارة (Banksman) <span class="text-danger-400">*</span></label>
+                                <input type="text" id="banksman" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="الاسم الكامل">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-800/30 rounded-lg">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">مدير الموقع</label>
+                                <input type="text" id="siteManager" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="الاسم الكامل">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">مسؤول السلامة (HSE)</label>
+                                <input type="text" id="hseOfficer" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="الاسم الكامل">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">مهندس المشروع</label>
+                                <input type="text" id="projectEngineer" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-3 py-2 text-sm" placeholder="الاسم الكامل">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Safety Checklist -->
+                <div>
+                    <h3 class="text-sm font-bold mb-3 text-slate-300">✅ قائمة فحص السلامة</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2" id="safetyChecklist">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 7: Review & Sign -->
+            <div id="step7" class="step-content hidden">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 bg-emerald-600/20 rounded-xl flex items-center justify-center text-2xl">📝</div>
+                    <div>
+                        <h2 class="text-xl font-bold">المراجعة والتوقيع</h2>
+                        <p class="text-sm text-slate-400">مراجعة الخطة والتوقيع النهائي</p>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div id="reviewSummary" class="space-y-4 mb-6">
+                    <!-- Generated by JS -->
+                </div>
+
+                <!-- Signature Area -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <h3 class="text-sm font-bold mb-3 text-slate-300">✍️ التوقيع الرقمي</h3>
+                        <canvas id="signatureCanvas" class="w-full h-32 bg-white rounded-lg cursor-crosshair border border-slate-600" style="touch-action:none"></canvas>
+                        <div class="flex gap-2 mt-2">
+                            <button onclick="app.clearSignature()" class="px-3 py-1 text-xs bg-slate-700 rounded hover:bg-slate-600 transition">مسح التوقيع</button>
+                            <button onclick="app.saveSignature()" class="px-3 py-1 text-xs bg-primary-600 rounded hover:bg-primary-700 transition">حفظ</button>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <h3 class="text-sm font-bold mb-3 text-slate-300">📌 ملاحظات نهائية</h3>
+                        <textarea id="finalNotes" rows="4" class="form-input w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-2.5 text-sm resize-none" placeholder="أي ملاحظات إضافية..."></textarea>
+                        <div class="mt-3 flex items-center gap-2">
+                            <label class="toggle">
+                                <input type="checkbox" id="approveCheck">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="text-sm text-slate-300">أوافق على خطة الرفع</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Actions -->
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <button onclick="app.finalizePlan()" class="flex-1 px-6 py-3 bg-gradient-to-l from-green-600 to-green-700 rounded-xl font-bold hover:from-green-700 hover:to-green-800 transition text-lg">
+                        ✅ اعتماد الخطة
+                    </button>
+                    <button onclick="app.exportPDF()" class="px-6 py-3 bg-gradient-to-l from-primary-600 to-primary-700 rounded-xl font-bold hover:from-primary-700 hover:to-primary-800 transition text-lg">
+                        📄 تصدير PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex items-center justify-between mt-8 pt-6 border-t border-slate-700">
+                <button onclick="app.prevStep()" id="prevBtn" class="px-6 py-2.5 bg-slate-700 rounded-lg text-sm hover:bg-slate-600 transition disabled:opacity-30 disabled:cursor-not-allowed" disabled>
+                    → السابق
+                </button>
+                <button onclick="app.nextStep()" id="nextBtn" class="px-6 py-2.5 bg-primary-600 rounded-lg text-sm hover:bg-primary-700 transition flex items-center gap-2">
+                    <span>التالي</span>
+                    <span>←</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== FINALIZED MODAL ==================== -->
+        <div id="finalizedModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+            <div class="glass rounded-2xl p-8 max-w-md w-full mx-4 text-center fade-in">
+                <div class="text-6xl mb-4">🎉</div>
+                <h2 class="text-2xl font-bold mb-2">تم اعتماد خطة الرفع بنجاح!</h2>
+                <p class="text-slate-400 mb-6">تم حفظ الخطة واعتمادها. يمكنك تصديرها كملف PDF.</p>
+                <div class="flex gap-3 justify-center">
+                    <button onclick="app.exportPDF()" class="px-6 py-2.5 bg-primary-600 rounded-lg hover:bg-primary-700 transition">📄 تصدير PDF</button>
+                    <button onclick="document.getElementById('finalizedModal').classList.add('hidden')" class="px-6 py-2.5 bg-slate-700 rounded-lg hover:bg-slate-600 transition">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="text-center py-4 text-xs text-slate-600 no-print">
+        Lift Plan Manager v3.0 — جميع الحقوق محفوظة © 2026
+    </footer>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+    // ==========================================
+    // ZOD-LIKE VALIDATION ENGINE
+    // ==========================================
+    const Schema = {
+        string: (label, required = false) => ({
+            type: 'string', label, required,
+            validate: (val) => {
+                if (required && (!val || val.trim() === '')) return `${label} مطلوب`;
+                return null;
+            }
+        }),
+        number: (label, required = false, min = null, max = null) => ({
+            type: 'number', label, required,
+            validate: (val) => {
+                if (required && (val === '' || val === null || val === undefined)) return `${label} مطلوب`;
+                if (val !== '' && val !== null && val !== undefined) {
+                    const n = parseFloat(val);
+                    if (isNaN(n)) return `${label} يجب أن يكون رقماً`;
+                    if (min !== null && n < min) return `${label} يجب أن يكون ≥ ${min}`;
+                    if (max !== null && n > max) return `${label} يجب أن يكون ≤ ${max}`;
+                }
+                return null;
+            }
+        }),
+        select: (label, required = false) => ({
+            type: 'select', label, required,
+            validate: (val) => {
+                if (required && (!val || val === '')) return `${label} مطلوب`;
+                return null;
+            }
+        })
+    };
+
+    // Validation schemas per step
+    const stepSchemas = {
+        1: [
+            Schema.string('اسم المشروع', true),
+            Schema.string('رقم الخطة', true),
+            Schema.string('الموقع', true),
+        ],
+        2: [
+            Schema.select('نوع الرافعة', true),
+            Schema.string('موديل الرافعة', true),
+            Schema.number('الحمولة القصوى', true, 0.1),
+            Schema.number('طول الذراع', true, 0.1),
+            Schema.number('نصف القطر', true, 0.1),
+            Schema.number('الحمولة عند نصف القطر', true, 0.1),
+        ],
+        3: [
+            Schema.string('وصف الحمولة', true),
+            Schema.number('وزن الحمولة', true, 0.01),
+            Schema.number('وزن ملحقات الرفع', true, 0),
+            Schema.number('ارتفاع الرفع', true, 0.1),
+        ],
+        4: [],
+        5: [],
+        6: [
+            Schema.string('مشرف الرفع', true),
+            Schema.string('مشغل الرافعة', true),
+            Schema.string('رجل الإشارة', true),
+        ],
+        7: []
+    };
+
+    // Safety Rules
+    const SafetyRules = {
+        WIND_LIMIT: 35, // km/h
+        MAX_UTILIZATION: 85, // percent
+        MIN_VISIBILITY: 1, // km
+        MAX_TEMP: 50, // °C
+        MIN_SAFETY_FACTOR: 1.25,
+
+        checkWind: (speed, limit) => {
+            if (speed > limit) return { status: 'STOP', message: `⛔ سرعة الرياح ${speed} km/h تتجاوز الحد المسموح ${limit} km/h — إيقاف الرفع!`, color: 'danger' };
+            if (speed > limit * 0.8) return { status: 'WARNING', message: `⚠️ سرعة الرياح ${speed} km/h تقترب من الحد المسموح — توخي الحذر`, color: 'warning' };
+            return { status: 'OK', message: `✅ سرعة الرياح آمنة (${speed} km/h)`, color: 'success' };
+        },
+
+        checkUtilization: (utilization) => {
+            if (utilization > 100) return { status: 'STOP', message: `⛔ نسبة الاستغلال ${utilization}% تتجاوز 100% — الرافعة لا تتحمل!`, color: 'danger' };
+            if (utilization > SafetyRules.MAX_UTILIZATION) return { status: 'WARNING', message: `⚠️ نسبة الاستغلال ${utilization}% تتجاوز ${SafetyRules.MAX_UTILIZATION}% — مراجعة مطلوبة`, color: 'warning' };
+            return { status: 'OK', message: `✅ نسبة الاستغلال آمنة (${utilization}%)`, color: 'success' };
+        },
+
+        checkVisibility: (visibility) => {
+            if (visibility < SafetyRules.MIN_VISIBILITY) return { status: 'STOP', message: `⛔ الرؤية ${visibility} km أقل من الحد الأدنى — إيقاف!`, color: 'danger' };
+            return { status: 'OK', message: `✅ الرؤية جيدة (${visibility} km)`, color: 'success' };
+        },
+
+        checkTemp: (temp) => {
+            if (temp > SafetyRules.MAX_TEMP) return { status: 'WARNING', message: `⚠️ درجة الحرارة ${temp}°C مرتفعة جداً — اتخاذ إجراءات وقائية`, color: 'warning' };
+            if (temp < 0) return { status: 'WARNING', message: `⚠️ درجة الحرارة تحت الصفر — خطر تجمد المعدات`, color: 'warning' };
+            return { status: 'OK', message: `✅ درجة الحرارة مناسبة (${temp}°C)`, color: 'success' };
+        },
+
+        checkSafetyFactor: (factor) => {
+            if (factor < SafetyRules.MIN_SAFETY_FACTOR) return { status: 'STOP', message: `⛔ عامل الأمان ${factor.toFixed(2)} أقل من ${SafetyRules.MIN_SAFETY_FACTOR} — غير آمن!`, color: 'danger' };
+            return { status: 'OK', message: `✅ عامل الأمان كافٍ (${factor.toFixed(2)})`, color: 'success' };
+        }
+    };
+
+    // ==========================================
+    // MAIN APPLICATION
+    // ==========================================
+    const app = {
+        currentStep: 1,
+        totalSteps: 7,
+        data: {},
+        weatherData: null,
+        safetyChecks: {},
+        signatureData: null,
+        apiKey: '',
+        isFinalized: false,
+
+        steps: [
+            { id: 1, icon: '📋', title: 'معلومات المشروع' },
+            { id: 2, icon: '🏗️', title: 'معلومات الرافعة' },
+            { id: 3, icon: '📦', title: 'تفاصيل الحمولة' },
+            { id: 4, icon: '🌤️', title: 'الطقس والموقع' },
+            { id: 5, icon: '🧮', title: 'حسابات الرفع' },
+            { id: 6, icon: '👷', title: 'الفريق والسلامة' },
+            { id: 7, icon: '📝', title: 'المراجعة والتوقيع' }
+        ],
+
+        safetyChecklistItems: [
+            'تم فحص الرافعة قبل التشغيل',
+            'شهادة الفحص سارية المفعول',
+            'منطقة الرفع مؤمنة ومعزولة',
+            'خطوط الكهرباء مفحوصة وآمنة',
+            'الأرضية مستقرة وتتحمل الرافعة',
+            'معدات الرفع (سلاسل/أحزمة) مفحوصة',
+            'حاجز الأمان (Anti Two-Block) يعمل',
+            'مؤشر الحمولة (LMI) يعمل',
+            'خطة الطوارئ جاهزة',
+            'اجتماع ما قبل العمل (Toolbox Talk) تم',
+            'معدات الحماية الشخصية متوفرة',
+            'الاتصالات بين الفريق محددة'
+        ],
+
+        init() {
+            this.loadFromStorage();
+            this.renderStepCircles();
+            this.renderSafetyChecklist();
+            this.updateUI();
+            this.setupAutoSave();
+            this.setupSignatureCanvas();
+            this.setupRealTimeCalculations();
+
+            // Load saved API key
+            this.apiKey = localStorage.getItem('liftplan_apikey') || '';
+            if (this.apiKey) {
+                document.getElementById('weatherApiKey').value = this.apiKey;
+            }
+
+            // Set default date
+            if (!document.getElementById('liftDate').value) {
+                document.getElementById('liftDate').value = new Date().toISOString().split('T')[0];
+            }
+        },
+
+        // ---- UI Updates ----
+        renderStepCircles() {
+            const container = document.getElementById('stepCircles');
+            container.innerHTML = this.steps.map((step, i) => {
+                const isCurrent = step.id === this.currentStep;
+                const isCompleted = step.id < this.currentStep;
+                const isPending = step.id > this.currentStep;
+                let classes = 'step-circle w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 cursor-pointer transition-all ';
+                if (isCurrent) classes += 'active bg-primary-600 border-primary-400 text-white scale-110';
+                else if (isCompleted) classes += 'completed bg-success-500 border-success-400 text-white';
+                else classes += 'bg-slate-800 border-slate-600 text-slate-400 hover:border-slate-400';
+
+                return `
+                    <div class="flex flex-col items-center gap-1" onclick="app.goToStep(${step.id})">
+                        <div class="${classes}" data-tooltip="${step.title}">${step.icon}</div>
+                        <span class="text-[10px] text-slate-400 hidden md:block max-w-[60px] text-center leading-tight">${step.title.split(' ')[0]}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Update progress
+            const progress = ((this.currentStep - 1) / (this.totalSteps - 1)) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('stepLabel').textContent = `الخطوة ${this.currentStep} من ${this.totalSteps}`;
+            document.getElementById('stepPercent').textContent = Math.round(progress) + '%';
+        },
+
+        updateUI() {
+            // Show/hide steps
+            for (let i = 1; i <= this.totalSteps; i++) {
+                document.getElementById('step' + i).classList.toggle('hidden', i !== this.currentStep);
+            }
+
+            // Navigation buttons
+            document.getElementById('prevBtn').disabled = this.currentStep === 1;
+            const nextBtn = document.getElementById('nextBtn');
+            if (this.currentStep === this.totalSteps) {
+                nextBtn.innerHTML = '<span>اعتماد</span> <span>✅</span>';
+                nextBtn.className = 'px-6 py-2.5 bg-gradient-to-l from-green-600 to-green-700 rounded-lg text-sm hover:from-green-700 hover:to-green-800 transition flex items-center gap-2';
+            } else {
+                nextBtn.innerHTML = '<span>التالي</span> <span>←</span>';
+                nextBtn.className = 'px-6 py-2.5 bg-primary-600 rounded-lg text-sm hover:bg-primary-700 transition flex items-center gap-2';
+            }
+
+            this.renderStepCircles();
+            this.updateCalculations();
+            this.updateLoadSummary();
+            this.updateReviewSummary();
+        },
+
+        // ---- Navigation ----
+        nextStep() {
+            if (this.currentStep === this.totalSteps) {
+                this.finalizePlan();
+                return;
+            }
+
+            // Validate current step
+            const errors = this.validateStep(this.currentStep);
+            if (errors.length > 0) {
+                this.showValidationErrors(errors);
+                return;
+            }
+
+            this.collectData();
+            this.currentStep++;
+            this.updateUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        prevStep() {
+            if (this.currentStep > 1) {
+                this.collectData();
+                this.currentStep--;
+                this.updateUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        },
+
+        goToStep(step) {
+            if (step < this.currentStep) {
+                this.collectData();
+                this.currentStep = step;
+                this.updateUI();
+            }
+        },
+
+        // ---- Validation ----
+        validateStep(step) {
+            const schema = stepSchemas[step];
+            if (!schema || schema.length === 0) return [];
+
+            const errors = [];
+            schema.forEach(field => {
+                const el = document.getElementById(this.getFieldId(field.label));
+                const val = el ? el.value : '';
+                const error = field.validate(val);
+                if (error) {
+                    errors.push(error);
+                    if (el) {
+                        el.classList.add('error');
+                        setTimeout(() => el.classList.remove('error'), 2000);
+                    }
+                }
+            });
+            return errors;
+        },
+
+        getFieldId(label) {
+            const map = {
+                'اسم المشروع': 'projectName',
+                'رقم الخطة': 'planNumber',
+                'الموقع': 'projectSite',
+                'نوع الرافعة': 'craneType',
+                'موديل الرافعة': 'craneModel',
+                'الحمولة القصوى': 'craneMaxLoad',
+                'طول الذراع': 'boomLength',
+                'نصف القطر': 'radius',
+                'الحمولة عند نصف القطر': 'loadAtRadius',
+                'وصف الحمولة': 'loadDescription',
+                'وزن الحمولة': 'loadWeight',
+                'وزن ملحقات الرفع': 'riggingWeight',
+                'ارتفاع الرفع': 'liftHeight',
+                'مشرف الرفع': 'riggingSupervisor',
+                'مشغل الرافعة': 'craneOperator',
+                'رجل الإشارة': 'banksman'
+            };
+            return map[label] || '';
+        },
+
+        showValidationErrors(errors) {
+            const container = document.getElementById('weatherAlert');
+            document.getElementById('weatherIcon').textContent = '❌';
+            document.getElementById('weatherTitle').textContent = 'خطأ في التحقق';
+            document.getElementById('weatherMessage').textContent = errors.join(' | ');
+            container.className = 'mb-4 p-4 rounded-xl border border-danger-600/50 bg-danger-600/10 text-danger-300 fade-in';
+            container.classList.remove('hidden');
+
+            // Shake effect
+            const stepContainer = document.getElementById('stepContainer');
+            stepContainer.classList.add('shake');
+            setTimeout(() => stepContainer.classList.remove('shake'), 500);
+        },
+
+        // ---- Data Collection ----
+        collectData() {
+            const fields = [
+                'projectName','planNumber','projectSite','liftDate','startTime','endTime','liftDescription',
+                'craneType','craneModel','craneSerial','craneYear','craneMaxLoad','boomLength','radius','loadAtRadius','lastInspection','certNumber',
+                'loadDescription','loadWeight','loadLength','loadWidth','loadHeight','riggingWeight','liftHeight','loadType',
+                'city','country','hookWeight','auxWeight','dynamicFactor','windLimitInput',
+                'manualWind','manualTemp','manualHumidity','manualVisibility',
+                'riggingSupervisor','craneOperator','banksman','siteManager','hseOfficer','projectEngineer',
+                'finalNotes'
+            ];
+
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) this.data[id] = el.value;
+            });
+
+            // Safety checklist
+            this.safetyChecks = {};
+            this.safetyChecklistItems.forEach((item, i) => {
+                const el = document.getElementById('check_' + i);
+                if (el) this.safetyChecks[item] = el.checked;
+            });
+        },
+
+        // ---- Weather API ----
+        async fetchWeather() {
+            const city = document.getElementById('city').value;
+            const country = document.getElementById('country').value;
+            const apiKey = document.getElementById('weatherApiKey').value;
+
+            if (!city) {
+                this.showValidationErrors(['يرجى إدخال المدينة']);
+                return;
+            }
+
+            if (!apiKey) {
+                this.showValidationErrors(['يرجى إدخال مفتاح API للطقس']);
+                return;
+            }
+
+            this.apiKey = apiKey;
+            localStorage.setItem('liftplan_apikey', apiKey);
+
+            const btn = document.getElementById('weatherBtn');
+            const spinner = document.getElementById('weatherBtnSpinner');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+
+            try {
+                const q = country ? `${city},${country}` : city;
+                const response = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(q)}&appid=${apiKey}&units=metric&lang=ar`
+                );
+
+                if (!response.ok) throw new Error('لم يتم العثور على المدينة');
+
+                const data = await response.json();
+                this.weatherData = data;
+
+                // Display results
+                document.getElementById('weatherResults').classList.remove('hidden');
+                document.getElementById('weatherEmoji').textContent = this.getWeatherEmoji(data.weather[0].main);
+                document.getElementById('weatherDesc').textContent = data.weather[0].description;
+                document.getElementById('tempValue').textContent = Math.round(data.main.temp) + '°C';
+                document.getElementById('humidityValue').textContent = data.main.humidity + '%';
+
+                const windSpeed = (data.wind.speed * 3.6).toFixed(1); // m/s to km/h
+                document.getElementById('windValue').textContent = windSpeed + ' km/h';
+
+                // Update manual inputs
+                document.getElementById('manualWind').value = windSpeed;
+                document.getElementById('manualTemp').value = data.main.temp.toFixed(1);
+                document.getElementById('manualHumidity').value = data.main.humidity;
+                document.getElementById('manualVisibility').value = (data.visibility / 1000).toFixed(1);
+
+                // Wind safety
+                this.checkWindSafety(parseFloat(windSpeed));
+
+                // Weather alert
+                this.showWeatherAlert(data);
+
+                this.collectData();
+                this.saveToStorage();
+
+            } catch (err) {
+                this.showValidationErrors(['خطأ في جلب بيانات الطقس: ' + err.message]);
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        },
+
+        getWeatherEmoji(main) {
+            const map = {
+                'Clear': '☀️', 'Clouds': '☁️', 'Rain': '🌧️', 'Drizzle': '🌦️',
+                'Thunderstorm': '⛈️', 'Snow': '🌨️', 'Mist': '🌫️', 'Fog': '🌫️',
+                'Haze': '🌫️', 'Dust': '🌪️', 'Sand': '🏜️'
+            };
+            return map[main] || '🌤️';
+        },
+
+        checkWindSpeed(speed) {
+            const windLimit = parseFloat(document.getElementById('windLimitInput').value) || SafetyRules.WIND_LIMIT;
+            const result = SafetyRules.checkWind(speed, windLimit);
+
+            const windSafety = document.getElementById('windSafety');
+            windSafety.classList.remove('hidden');
+
+            document.getElementById('windGaugeText').textContent = speed.toFixed(0);
+            const percent = Math.min(speed / (windLimit * 1.5), 1);
+            const offset = 314 - (314 * percent);
+            const circle = document.getElementById('windGaugeCircle');
+            circle.setAttribute('stroke-dashoffset', offset);
+
+            if (result.status === 'STOP') {
+                circle.setAttribute('stroke', '#ef4444');
+                windSafety.className = 'mt-4 p-4 rounded-xl border border-danger-600/50 bg-danger-600/10';
+                document.getElementById('windStatus').className = 'px-3 py-1 rounded-full text-xs font-bold bg-danger-600/20 text-danger-400';
+                document.getElementById('windStatus').textContent = '⛔ إيقاف!';
+            } else if (result.status === 'WARNING') {
+                circle.setAttribute('stroke', '#eab308');
+                windSafety.className = 'mt-4 p-4 rounded-xl border border-warning-600/50 bg-warning-600/10';
+                document.getElementById('windStatus').className = 'px-3 py-1 rounded-full text-xs font-bold bg-warning-600/20 text-warning-400';
+                document.getElementById('windStatus').textContent = '⚠️ تحذير';
+            } else {
+                circle.setAttribute('stroke', '#22c55e');
+                windSafety.className = 'mt-4 p-4 rounded-xl border border-success-600/50 bg-success-600/10';
+                document.getElementById('windStatus').className = 'px-3 py-1 rounded-full text-xs font-bold bg-success-600/20 text-success-400';
+                document.getElementById('windStatus').textContent = '✅ آمن';
+            }
+
+            document.getElementById('windRecommendation').textContent = result.message;
+            document.getElementById('windLimit').textContent = `الحد الأقصى: ${windLimit} km/h`;
+        },
+
+        showWeatherAlert(data) {
+            const alert = document.getElementById('weatherAlert');
+            const windSpeed = (data.wind.speed * 3.6).toFixed(1);
+            const windLimit = parseFloat(document.getElementById('windLimitInput').value) || SafetyRules.WIND_LIMIT;
+
+            let type = 'success';
+            let message = '';
+            let icon = '✅';
+
+            const windCheck = SafetyRules.checkWind(parseFloat(windSpeed), windLimit);
+            if (windCheck.status === 'STOP') {
+                type = 'danger';
+                icon = '⛔';
+                message = windCheck.message;
+            } else if (windCheck.status === 'WARNING') {
+                type = 'warning';
+                icon = '⚠️';
+                message = windCheck.message;
+            }
+
+            if (data.main.temp > SafetyRules.MAX_TEMP) {
+                type = 'warning';
+                icon = '🌡️';
+                message += ` | درجة حرارة عالية ${Math.round(data.main.temp)}°C`;
+            }
+
+            if (data.visibility < 1000) {
+                type = 'danger';
+                icon = '🌫️';
+                message += ' | رؤية ضعيفة جداً!';
+            }
+
+            if (type !== 'success') {
+                document.getElementById('weatherIcon').textContent = icon;
+                document.getElementById('weatherTitle').textContent = 'تنبيه طقس';
+                document.getElementById('weatherMessage').textContent = message;
+                alert.className = `mb-4 p-4 rounded-xl border fade-in border-${type}-600/50 bg-${type}-600/10 text-${type}-300`;
+                alert.classList.remove('hidden');
+            }
+        },
+
+        saveApiKey() {
+            const key = document.getElementById('weatherApiKey').value;
+            if (key) {
+                localStorage.setItem('liftplan_apikey', key);
+                this.apiKey = key;
+                alert('تم حفظ مفتاح API بنجاح ✅');
+            }
+        },
+
+        // ---- Calculations ----
+        updateCalculations() {
+            const loadWeight = parseFloat(this.data.loadWeight) || 0;
+            const riggingWeight = parseFloat(this.data.riggingWeight) || 0;
+            const hookWeight = parseFloat(this.data.hookWeight) || 0;
+            const auxWeight = parseFloat(this.data.auxWeight) || 0;
+            const dynamicFactor = parseFloat(this.data.dynamicFactor) || 1.1;
+            const loadAtRadius = parseFloat(this.data.loadAtRadius) || 0;
+
+            const totalWeight = loadWeight + riggingWeight + hookWeight + auxWeight;
+            const dynamicWeight = totalWeight * dynamicFactor;
+            const utilization = loadAtRadius > 0 ? ((dynamicWeight / loadAtRadius) * 100).toFixed(1) : 0;
+            const safetyFactor = dynamicWeight > 0 ? (loadAtRadius / dynamicWeight).toFixed(2) : '--';
+
+            document.getElementById('calcTotalWeight').textContent = totalWeight.toFixed(2) + ' طن';
+            document.getElementById('calcDynamicWeight').textContent = dynamicWeight.toFixed(2) + ' طن';
+            document.getElementById('calcUtilization').textContent = utilization + '%';
+            document.getElementById('calcSafetyFactor').textContent = safetyFactor;
+
+            // Safety verdict
+            const verdict = document.getElementById('safetyVerdict');
+            if (totalWeight > 0 && loadAtRadius > 0) {
+                verdict.classList.remove('hidden');
+                const checks = [];
+
+                const utilCheck = SafetyRules.checkUtilization(parseFloat(utilization));
+                checks.push(utilCheck);
+
+                const sfCheck = SafetyRules.checkSafetyFactor(parseFloat(safetyFactor));
+                checks.push(sfCheck);
+
+                const windSpeed = parseFloat(this.data.manualWind) || 0;
+                if (windSpeed > 0) {
+                    const windLimit = parseFloat(this.data.windLimitInput) || SafetyRules.WIND_LIMIT;
+                    const windCheck = SafetyRules.checkWind(windSpeed, windLimit);
+                    checks.push(windCheck);
+                }
+
+                const hasStop = checks.some(c => c.status === 'STOP');
+                const hasWarning = checks.some(c => c.status === 'WARNING');
+
+                if (hasStop) {
+                    verdict.className = 'p-4 rounded-xl border border-danger-600/50 bg-danger-600/10';
+                    document.getElementById('verdictIcon').textContent = '⛔';
+                    document.getElementById('verdictTitle').textContent = 'غير آمن — إيقاف الرفع!';
+                    document.getElementById('verdictTitle').className = 'font-bold text-lg text-danger-400';
+                    document.getElementById('verdictMessage').textContent = checks.filter(c => c.status === 'STOP').map(c => c.message).join(' | ');
+                    document.getElementById('verdictMessage').className = 'text-sm text-danger-300';
+                } else if (hasWarning) {
+                    verdict.className = 'p-4 rounded-xl border border-warning-600/50 bg-warning-600/10';
+                    document.getElementById('verdictIcon').textContent = '⚠️';
+                    document.getElementById('verdictTitle').textContent = 'تحذير — مراجعة مطلوبة';
+                    document.getElementById('verdictTitle').className = 'font-bold text-lg text-warning-400';
+                    document.getElementById('verdictMessage').textContent = checks.filter(c => c.status !== 'OK').map(c => c.message).join(' | ');
+                    document.getElementById('verdictMessage').className = 'text-sm text-warning-300';
+                } else {
+                    verdict.className = 'p-4 rounded-xl border border-success-600/50 bg-success-600/10';
+                    document.getElementById('verdictIcon').textContent = '✅';
+                    document.getElementById('verdictTitle').textContent = 'آمن — يمكن المضي في الرفع';
+                    document.getElementById('verdictTitle').className = 'font-bold text-lg text-success-400';
+                    document.getElementById('verdictMessage').textContent = 'جميع معايير السلامة متوافقة';
+                    document.getElementById('verdictMessage').className = 'text-sm text-success-300';
+                }
+            }
+        },
+
+        updateLoadSummary() {
+            const loadWeight = parseFloat(this.data.loadWeight) || 0;
+            const riggingWeight = parseFloat(this.data.riggingWeight) || 0;
+            const loadAtRadius = parseFloat(this.data.loadAtRadius) || 0;
+            const dynamicFactor = parseFloat(this.data.dynamicFactor) || 1.1;
+            const hookWeight = parseFloat(this.data.hookWeight) || 0;
+            const auxWeight = parseFloat(this.data.auxWeight) || 0;
+
+            if (loadWeight > 0) {
+                const total = loadWeight + riggingWeight + hookWeight + auxWeight;
+                const dynWeight = total * dynamicFactor;
+                const util = loadAtRadius > 0 ? ((dynWeight / loadAtRadius) * 100).toFixed(1) : 0;
+
+                document.getElementById('totalWeight').textContent = total.toFixed(2);
+                document.getElementById('utilizationPercent').textContent = util + '%';
+
+                const status = document.getElementById('safetyStatus');
+                if (parseFloat(util) > 100) {
+                    status.textContent = '⛔ خطر';
+                    status.className = 'text-xl font-bold text-danger-400';
+                } else if (parseFloat(util) > SafetyRules.MAX_UTILIZATION) {
+                    status.textContent = '⚠️ تحذير';
+                    status.className = 'text-xl font-bold text-warning-400';
+                } else {
+                    status.textContent = '✅ آمن';
+                    status.className = 'text-xl font-bold text-success-400';
+                }
+
+                document.getElementById('loadSummary').classList.remove('hidden');
+            }
+
+            // Update crane summary
+            document.getElementById('summaryMaxLoad').textContent = this.data.craneMaxLoad || '--';
+            document.getElementById('summaryRadius').textContent = this.data.radius || '--';
+            document.getElementById('summaryLoadAtRadius').textContent = this.data.loadAtRadius || '--';
+            document.getElementById('summaryBoom').textContent = this.data.boomLength || '--';
+        },
+
+        checkWindSafety(speed) {
+            const windLimit = parseFloat(document.getElementById('windLimitInput').value) || SafetyRules.WIND_LIMIT;
+            const result = SafetyRules.checkWind(speed, windLimit);
+
+            const windSafety = document.getElementById('windSafety');
+            windSafety.classList.remove('hidden');
+
+            document.getElementById('windGaugeText').textContent = speed.toFixed(0);
+            const percent = Math.min(speed / (windLimit * 1.5), 1);
+            const offset = 314 - (314 * percent);
+            const circle = document.getElementById('windGaugeCircle');
+            circle.setAttribute('stroke-dashoffset', offset);
+
+            if (result.status === 'STOP') {
+                circle.setAttribute('stroke', '#ef4444');
+                windSafety.className = 'mt-4 p-4 rounded-xl border border-danger-600/50 bg-danger-600/10';
+                document.getElementById('windStatus').className = 'px-3 py-1 rounded-full text-xs font-bold bg-danger-600/20 text-danger-400';
+                document.getElementById('windStatus').textContent = '⛔ إيقاف!';
+            } else if (result.status === 'WARNING') {
+                circle.setAttribute('stroke', '#eab308');
+                windSafety.className = 'mt-4 p-4 rounded-xl border border-warning-600/50 bg-warning-600/10';
+                document.getElementById('windStatus').className = 'px-3 py-1 rounded-full text-xs font-bold bg-warning-600/20 text-warning-400';
+                document.getElementById('windStatus').textContent = '⚠️ تحذير';
+            } else {
+                circle.setAttribute('stroke', '#22c55e');
+                windSafety.className = 'mt-4 p-4 rounded-xl border border-success-600/50 bg-success-600/10';
+                document.getElementById('windStatus').className = 'px-3 py-1 rounded-full text-xs font-bold bg-success-600/20 text-success-400';
+                document.getElementById('windStatus').textContent = '✅ آمن';
+            }
+
+            document.getElementById('windRecommendation').textContent = result.message;
+            document.getElementById('windLimit').textContent = `الحد الأقصى: ${windLimit} km/h`;
+        },
+
+        // ---- Safety Checklist ----
+        renderSafetyChecklist() {
+            const container = document.getElementById('safetyChecklist');
+            container.innerHTML = this.safetyChecklistItems.map((item, i) => `
+                <label class="flex items-center gap-3 p-3 bg-slate-800/30 rounded-lg cursor-pointer hover:bg-slate-700/30 transition">
+                    <input type="checkbox" id="check_${i}" class="w-4 h-4 rounded border-slate-600 text-primary-500 focus:ring-primary-500 bg-slate-800">
+                    <span class="text-sm">${item}</span>
+                </label>
+            `).join('');
+        },
+
+        // ---- Review Summary ----
+        updateReviewSummary() {
+            const container = document.getElementById('reviewSummary');
+            if (!container) return;
+
+            const d = this.data;
+            const loadWeight = parseFloat(d.loadWeight) || 0;
+            const riggingWeight = parseFloat(d.riggingWeight) || 0;
+            const hookWeight = parseFloat(d.hookWeight) || 0;
+            const auxWeight = parseFloat(d.auxWeight) || 0;
+            const dynamicFactor = parseFloat(d.dynamicFactor) || 1.1;
+            const loadAtRadius = parseFloat(d.loadAtRadius) || 0;
+            const totalWeight = loadWeight + riggingWeight + hookWeight + auxWeight;
+            const dynWeight = totalWeight * dynamicFactor;
+            const utilization = loadAtRadius > 0 ? ((dynWeight / loadAtRadius) * 100).toFixed(1) : 0;
+
+            const sections = [
+                {
+                    title: '📋 معلومات المشروع',
+                    fields: [
+                        ['اسم المشروع', d.projectName],
+                        ['رقم الخطة', d.planNumber],
+                        ['الموقع', d.projectSite],
+                        ['التاريخ', d.liftDate],
+                        ['الوقت', d.startTime + ' - ' + d.endTime]
+                    ]
+                },
+                {
+                    title: '🏗️ معلومات الرافعة',
+                    fields: [
+                        ['النوع', this.getCraneTypeName(d.craneType)],
+                        ['الموديل', d.craneModel],
+                        ['الحمولة القصوى', d.craneMaxLoad + ' طن'],
+                        ['طول الذراع', d.boomLength + ' م'],
+                        ['نصف القطر', d.radius + ' م'],
+                        ['الحمولة عند نصف القطر', d.loadAtRadius + ' طن']
+                    ]
+                },
+                {
+                    title: '📦 تفاصيل الحمولة',
+                    fields: [
+                        ['الوصف', d.loadDescription],
+                        ['وزن الحمولة', d.loadWeight + ' طن'],
+                        ['وزن الملحقات', d.riggingWeight + ' طن'],
+                        ['الوزن الإجمالي', totalWeight.toFixed(2) + ' طن'],
+                        ['الوزن الديناميكي', dynWeight.toFixed(2) + ' طن'],
+                        ['نسبة الاستغلال', utilization + '%']
+                    ]
+                },
+                {
+                    title: '👷 فريق العمل',
+                    fields: [
+                        ['مشرف الرفع', d.riggingSupervisor],
+                        ['مشغل الرافعة', d.craneOperator],
+                        ['رجل الإشارة', d.banksman],
+                        ['مدير الموقع', d.siteManager],
+                        ['مسؤول السلامة', d.hseOfficer]
+                    ]
+                }
+            ];
+
+            container.innerHTML = sections.map(section => `
+                <div class="p-4 bg-slate-800/30 rounded-xl border border-slate-700">
+                    <h3 class="text-sm font-bold mb-3 text-slate-300">${section.title}</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        ${section.fields.map(([label, value]) => `
+                            <div class="flex justify-between py-1 border-b border-slate-700/50">
+                                <span class="text-xs text-slate-400">${label}</span>
+                                <span class="text-xs font-medium">${value || '--'}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        },
+
+        getCraneTypeName(type) {
+            const map = {
+                'mobile': 'رافعة متحركة',
+                'tower': 'رافعة برجية',
+                'crawler': 'رافعة زاحفة',
+                'truck': 'رافعة شاحنة',
+                'allterrain': 'كل التضاريس'
+            };
+            return map[type] || type;
+        },
+
+        // ---- Signature Canvas ----
+        setupSignatureCanvas() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            let isDrawing = false;
+            let lastX = 0;
+            let lastY = 0;
+
+            const resizeCanvas = () => {
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+                ctx.strokeStyle = '#1e3a8a';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+            };
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            };
+
+            const startDraw = (e) => {
+                e.preventDefault();
+                isDrawing = true;
+                const pos = getPos(e);
+                lastX = pos.x;
+                lastY = pos.y;
+            };
+
+            const draw = (e) => {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+                lastX = pos.x;
+                lastY = pos.y;
+            };
+
+            const stopDraw = () => { isDrawing = false; };
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('mouseleave', stopDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', stopDraw);
+        },
+
+        clearSignature() {
+            const canvas = document.getElementById('signatureCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            this.signatureData = null;
+        },
+
+        saveSignature() {
+            const canvas = document.getElementById('signatureCanvas');
+            this.signatureData = canvas.toDataURL();
+            alert('تم حفظ التوقيع ✅');
+        },
+
+        // ---- Real-time Calculations ----
+        setupRealTimeCalculations() {
+            const fields = ['loadWeight','riggingWeight','hookWeight','auxWeight','dynamicFactor','loadAtRadius','manualWind','windLimitInput'];
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', () => {
+                        this.data[id] = el.value;
+                        this.updateCalculations();
+                        this.updateLoadSummary();
+                    });
+                }
+            });
+        },
+
+        // ---- Auto Save ----
+        setupAutoSave() {
+            let saveTimeout;
+            document.addEventListener('input', () => {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    this.collectData();
+                    this.saveToStorage();
+                }, 500);
+            });
+        },
+
+        saveToStorage() {
+            try {
+                localStorage.setItem('liftplan_data', JSON.stringify(this.data));
+                localStorage.setItem('liftplan_checks', JSON.stringify(this.safetyChecks));
+                localStorage.setItem('liftplan_step', this.currentStep.toString());
+
+                document.getElementById('saveDot').className = 'w-2 h-2 rounded-full bg-success-500';
+                document.getElementById('saveText').textContent = 'محفوظ';
+                document.getElementById('saveText').className = 'text-xs text-success-500';
+
+                setTimeout(() => {
+                    document.getElementById('saveDot').className = 'w-2 h-2 rounded-full bg-slate-600';
+                    document.getElementById('saveText').textContent = 'غير محفوظ';
+                    document.getElementById('saveText').className = 'text-xs text-slate-500';
+                }, 2000);
+            } catch (e) {
+                console.warn('Storage error:', e);
+            }
+        },
+
+        loadFromStorage() {
+            try {
+                const saved = localStorage.getItem('liftplan_data');
+                if (saved) {
+                    this.data = JSON.parse(saved);
+                    // Populate fields
+                    Object.keys(this.data).forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && this.data[id]) el.value = this.data[id];
+                    });
+                }
+
+                const checks = localStorage.getItem('liftplan_checks');
+                if (checks) {
+                    this.safetyChecks = JSON.parse(checks);
+                }
+
+                const step = localStorage.getItem('liftplan_step');
+                if (step) this.currentStep = parseInt(step);
+
+            } catch (e) {
+                console.warn('Load error:', e);
+            }
+        },
+
+        // ---- Finalize ----
+        finalizePlan() {
+            if (!document.getElementById('approveCheck').checked) {
+                alert('يرجى الموافقة على خطة الرفع أولاً');
+                return;
+            }
+
+            this.collectData();
+            this.isFinalized = true;
+            this.saveToStorage();
+
+            document.getElementById('finalizedModal').classList.remove('hidden');
+        },
+
+        // ---- PDF Export ----
+        exportPDF() {
+            this.collectData();
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+
+            const d = this.data;
+            const loadWeight = parseFloat(d.loadWeight) || 0;
+            const riggingWeight = parseFloat(d.riggingWeight) || 0;
+            const hookWeight = parseFloat(d.hookWeight) || 0;
+            const auxWeight = parseFloat(d.auxWeight) || 0;
+            const dynamicFactor = parseFloat(d.dynamicFactor) || 1.1;
+            const loadAtRadius = parseFloat(d.loadAtRadius) || 0;
+            const totalWeight = loadWeight + riggingWeight + hookWeight + auxWeight;
+            const dynWeight = totalWeight * dynamicFactor;
+            const utilization = loadAtRadius > 0 ? ((dynWeight / loadAtRadius) * 100).toFixed(1) : 0;
+
+            // Header
+            doc.setFillColor(30, 58, 138);
+            doc.rect(0, 0, 210, 35, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(22);
+            doc.text('Lift Plan Manager', 105, 15, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(`خطة الرفع | ${d.planNumber || 'N/A'}`, 105, 25, { align: 'center' });
+
+            // Project Info
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(14);
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, 40, 190, 8, 'F');
+            doc.text('1. Project Information', 15, 46);
+
+            const projectData = [
+                ['Project Name', d.projectName || 'N/A'],
+                ['Plan Number', d.planNumber || 'N/A'],
+                ['Site', d.projectSite || 'N/A'],
+                ['Date', d.liftDate || 'N/A'],
+                ['Time', `${d.startTime || '--'} - ${d.endTime || '--'}`],
+                ['Description', d.liftDescription || 'N/A']
+            ];
+
+            doc.autoTable({
+                startY: 52,
+                head: [['Field', 'Value']],
+                body: projectData,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 3 },
+                headStyles: { fillColor: [30, 58, 138] },
+                margin: { left: 10, right: 10 }
+            });
+
+            // Crane Info
+            let y = doc.lastAutoTable.finalY + 8;
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, y, 190, 8, 'F');
+            doc.text('2. Crane Information', 15, y + 6);
+
+            const craneData = [
+                ['Type', this.getCraneTypeName(d.craneType)],
+                ['Model', d.craneModel || 'N/A'],
+                ['Max Capacity', `${d.craneMaxLoad || 'N/A'} tons`],
+                ['Boom Length', `${d.boomLength || 'N/A'} m`],
+                ['Radius', `${d.radius || 'N/A'} m`],
+                ['Load at Radius', `${d.loadAtRadius || 'N/A'} tons`]
+            ];
+
+            doc.autoTable({
+                startY: y + 10,
+                head: [['Field', 'Value']],
+                body: craneData,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 3 },
+                headStyles: { fillColor: [30, 58, 138] },
+                margin: { left: 10, right: 10 }
+            });
+
+            // Load Details
+            y = doc.lastAutoTable.finalY + 8;
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, y, 190, 8, 'F');
+            doc.text('3. Load Details', 15, y + 6);
+
+            const loadData = [
+                ['Description', d.loadDescription || 'N/A'],
+                ['Load Weight', `${d.loadWeight || 'N/A'} tons`],
+                ['Rigging Weight', `${d.riggingWeight || 'N/A'} tons`],
+                ['Total Weight', `${totalWeight.toFixed(2)} tons`],
+                ['Dynamic Weight', `${dynWeight.toFixed(2)} tons`],
+                ['Utilization', `${utilization}%`],
+                ['Safety Factor', loadAtRadius > 0 ? (loadAtRadius / dynWeight).toFixed(2) : 'N/A']
+            ];
+
+            doc.autoTable({
+                startY: y + 10,
+                head: [['Field', 'Value']],
+                body: loadData,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 3 },
+                headStyles: { fillColor: [30, 58, 138] },
+                margin: { left: 10, right: 10 }
+            });
+
+            // Weather
+            y = doc.lastAutoTable.finalY + 8;
+            if (y > 250) { doc.addPage(); y = 20; }
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, y, 190, 8, 'F');
+            doc.text('4. Weather Conditions', 15, y + 6);
+
+            const weatherData = [
+                ['Wind Speed', `${d.manualWind || 'N/A'} km/h`],
+                ['Temperature', `${d.manualTemp || 'N/A'} °C`],
+                ['Humidity', `${d.manualHumidity || 'N/A'} %`],
+                ['Visibility', `${d.manualVisibility || 'N/A'} km`]
+            ];
+
+            doc.autoTable({
+                startY: y + 10,
+                head: [['Field', 'Value']],
+                body: weatherData,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 3 },
+                headStyles: { fillColor: [30, 58, 138] },
+                margin: { left: 10, right: 10 }
+            });
+
+            // Team
+            y = doc.lastAutoTable.finalY + 8;
+            if (y > 250) { doc.addPage(); y = 20; }
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, y, 190, 8, 'F');
+            doc.text('5. Team Members', 15, y + 6);
+
+            const teamData = [
+                ['Rigging Supervisor', d.riggingSupervisor || 'N/A'],
+                ['Crane Operator', d.craneOperator || 'N/A'],
+                ['Banksman', d.banksman || 'N/A'],
+                ['Site Manager', d.siteManager || 'N/A'],
+                ['HSE Officer', d.hseOfficer || 'N/A'],
+                ['Project Engineer', d.projectEngineer || 'N/A']
+            ];
+
+            doc.autoTable({
+                startY: y + 10,
+                head: [['Role', 'Name']],
+                body: teamData,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 3 },
+                headStyles: { fillColor: [30, 58, 138] },
+                margin: { left: 10, right: 10 }
+            });
+
+            // Safety Checks
+            y = doc.lastAutoTable.finalY + 8;
+            if (y > 250) { doc.addPage(); y = 20; }
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, y, 190, 8, 'F');
+            doc.text('6. Safety Checklist', 15, y + 6);
+
+            const checksData = Object.entries(this.safetyChecks).map(([item, checked]) => [
+                item,
+                checked ? 'YES' : 'NO'
+            ]);
+
+            doc.autoTable({
+                startY: y + 10,
+                head: [['Check Item', 'Status']],
+                body: checksData,
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [30, 58, 138] },
+                margin: { left: 10, right: 10 },
+                didParseCell: function(data) {
+                    if (data.column.index === 1 && data.section === 'body') {
+                        if (data.cell.raw === 'NO') {
+                            data.cell.styles.textColor = [239, 68, 68];
+                            data.cell.styles.fontStyle = 'bold';
+                        }
+                    }
+                }
+            });
+
+            // Signature
+            y = doc.lastAutoTable.finalY + 15;
+            if (y > 250) { doc.addPage(); y = 20; }
+
+            doc.setFillColor(219, 234, 254);
+            doc.rect(10, y, 190, 8, 'F');
+            doc.text('7. Approval & Signature', 15, y + 6);
+
+            doc.setFontSize(10);
+            doc.text(`Approved: ${d.approveCheck === true || document.getElementById('approveCheck')?.checked ? 'YES' : 'NO'}`, 15, y + 18);
+            doc.text(`Notes: ${d.finalNotes || 'N/A'}`, 15, y + 26);
+
+            if (this.signatureData) {
+                try {
+                    doc.addImage(this.signatureData, 'PNG', 15, y + 30, 60, 25);
+                    doc.text('Digital Signature', 15, y + 58);
+                } catch (e) {
+                    console.warn('Signature image error:', e);
+                }
+            }
+
+            // Footer
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(150, 150, 150);
+                doc.text(`Lift Plan Manager | Generated: ${new Date().toLocaleDateString('ar-SA')} | Page ${i}/${pageCount}`, 105, 290, { align: 'center' });
+            }
+
+            doc.save(`LiftPlan_${d.planNumber || 'Draft'}_${new Date().toISOString().split('T')[0]}.pdf`);
+        },
+
+        // ---- Reset ----
+        resetAll() {
+            if (confirm('هل أنت متأكد من إعادة تعيين جميع البيانات؟')) {
+                localStorage.removeItem('liftplan_data');
+                localStorage.removeItem('liftplan_checks');
+                localStorage.removeItem('liftplan_step');
+                location.reload();
+            }
+        }
+    };
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+
+</body>
+</html>

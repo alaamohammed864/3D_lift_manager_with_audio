@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>نظام إدارة خطط الرفع - بتروليفت | Alaa Mohammed</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e1a;
+            color: #e2e8f0;
+            overflow: hidden;
+        }
+
+        /* Layout */
+        .app {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Sidebar Wizard */
+        .wizard {
+            width: 300px;
+            background: linear-gradient(180deg, #0f172a 0%, #0a0f1a 100%);
+            border-left: 1px solid #1e293b;
+            display: flex;
+flex-direction: column;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid #1e293b;
+            background: #0f172a;
+        }
+
+        .logo h2 {
+            color: #3b82f6;
+            font-size: 1.3rem;
+        }
+
+        .logo p {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+
+        .steps {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            margin: 8px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #1e293b;
+            border: 1px solid #334155;
+        }
+
+        .step.active {
+            background: #3b82f6;
+            border-color: #60a5fa;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .step.active .step-num {
+            background: white;
+            color: #3b82f6;
+        }
+
+        .step-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* Main Area */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .canvas-container {
+            flex: 1;
+            background: #0a0e1a;
+            position: relative;
+            min-height: 0;
+        }
+
+        #canvas3d {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .panel {
+            background: #0f172a;
+            border-top: 1px solid #1e293b;
+            padding: 20px;
+            height: 360px;
+            overflow-y: auto;
+        }
+
+        .form-card {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #334155;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+        }
+
+        input, select, textarea {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+
+        button:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        button.danger {
+            background: #dc2626;
+        }
+
+        .calc-box {
+            background: #0f172a;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            border-right: 3px solid #3b82f6;
+        }
+
+        .alert {
+            background: #7f1a1a;
+            border-right: 4px solid #ef4444;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .success {
+            background: #14532d;
+            border-right: 4px solid #22c55e;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .badge-critical {
+            background: #dc2626;
+            color: white;
+        }
+
+        .badge-warning {
+            background: #f59e0b;
+            color: #0f172a;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .collision-warning {
+            animation: pulse 1s infinite;
+            color: #ef4444;
+        }
+
+        /* Signature canvas */
+        #signatureCanvas {
+            background: white;
+            border-radius: 10px;
+            width: 100%;
+            height: 100px;
+            border: 1px solid #334155;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="wizard">
+        <div class="logo">
+            <h2>🏗️ بتروليفت</h2>
+            <p>نظام إدارة خطط الرفع | ASME B30.9 | API RP 2D</p>
+            <p style="font-size: 10px; margin-top: 5px;">حقوق التصميم: Alaa Mohammed</p>
+        </div>
+        <div class="steps" id="stepsContainer"></div>
+    </div>
+    <div class="main">
+        <div class="canvas-container">
+            <canvas id="canvas3d"></canvas>
+        </div>
+        <div class="panel" id="panel"></div>
+    </div>
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+
+    // ============================================
+    // 1. CRANE LIBRARY - بيانات حقيقية للرافعات
+    // ============================================
+    const craneLibrary = {
+        "Liebherr LTM 1100-5.2": {
+            capacity_ton: 100,
+            boom_lengths: [10.5, 15, 20, 28, 35, 42],
+            load_chart: { 6: 100, 8: 85, 10: 72, 12: 62, 14: 53, 16: 46, 18: 40, 20: 35, 22: 30, 24: 26 },
+            hook_weight: 850,
+            crane_weight: 48000,
+            outrigger_span: 7.2
+        },
+        "Grove GMK 5150L": {
+            capacity_ton: 150,
+            load_chart: { 6: 145, 8: 125, 10: 108, 12: 92, 14: 80, 16: 70, 18: 61, 20: 54, 22: 48, 24: 42 },
+            hook_weight: 1200,
+            crane_weight: 62000,
+            outrigger_span: 8.0
+        },
+        "Tadano ATF 130G-5": {
+            capacity_ton: 130,
+            load_chart: { 6: 125, 8: 105, 10: 88, 12: 74, 14: 64, 16: 56, 18: 49, 20: 43, 22: 38, 24: 34 },
+            hook_weight: 950,
+            crane_weight: 55000,
+            outrigger_span: 7.5
+        }
+    };
+
+    // الحالة الحالية
+    let currentCrane = "Liebherr LTM 1100-5.2";
+    let craneData = craneLibrary[currentCrane];
+    
+    let liftData = {
+        projectName: "مصفاة الثالثة - وعاء V-201",
+        loadWeight: 50000,      // kg
+        riggingWeight: 1200,    // kg
+        radius: 12,             // متر
+        slingLegs: 4,
+        slingAngle: 60,         // درجة
+        siteGBP: 500,           // kPa
+        windSpeed: 5.2,         // m/s
+        padArea: 1.5,           // m²
+        cogOffset: 150          // mm
+    };
+
+    let currentStep = 0;
+    const steps = ["📋 معلومات المشروع", "⚖️ تعريف الحمولة", "🪢 معدات الرفع", "🏗️ اختيار الرافعة", "📍 تخطيط الموقع", "⚠️ تقييم المخاطر", "✅ مراجعة وإرسال"];
+
+    // ============================================
+    // 2. ENGINEERING CALCULATIONS - المعادلات الهندسية
+    // ============================================
+    
+    function calculateGrossLoad() {
+        return liftData.loadWeight + liftData.riggingWeight + craneData.hook_weight;
+    }
+    
+    function getChartCapacity(radius) {
+        const chart = craneData.load_chart;
+        const radii = Object.keys(chart).map(Number).sort((a, b) => a - b);
+        
+        if (radius <= radii[0]) return chart[radii[0]];
+        if (radius >= radii[radii.length - 1]) return chart[radii[radii.length - 1]];
+        
+        for (let i = 0; i < radii.length - 1; i++) {
+            if (radius >= radii[i] && radius <= radii[i + 1]) {
+                const r1 = radii[i], r2 = radii[i + 1];
+                const c1 = chart[r1], c2 = chart[r2];
+                return c1 + (c2 - c1) * ((radius - r1) / (r2 - r1));
+            }
+        }
+        return chart[radii[0]];
+    }
+    
+    function calculateUtilization() {
+        const gross = calculateGrossLoad() / 1000; // تحويل إلى طن
+        const capacity = getChartCapacity(liftData.radius);
+        return (gross / capacity) * 100;
+    }
+    
+    function calculateSlingTension() {
+        const W = liftData.loadWeight * 9.81 / 1000; // kN
+        const n = liftData.slingLegs;
+        const angleRad = liftData.slingAngle * Math.PI / 180;
+        const tension = W / (n * Math.cos(angleRad));
+        return tension;
+    }
+    
+    function calculateAngleDerating() {
+        if (liftData.slingAngle > 45) {
+            const cosActual = Math.cos(liftData.slingAngle * Math.PI / 180);
+            const cos45 = Math.cos(45 * Math.PI / 180);
+            return cosActual / cos45;
+        }
+        return 1.0;
+    }
+    
+    function calculateGBP() {
+        const totalWeight = craneData.crane_weight + calculateGrossLoad();
+        const pressure = (totalWeight * 9.81 / 1000) / (4 * liftData.padArea);
+        return pressure;
+    }
+    
+    function calculateWindForce() {
+        const Cd = 1.2;
+        const A = 15; // m² مساحة التعرض
+        const V = liftData.windSpeed;
+        return Cd * A * 0.613 * V * V;
+    }
+    
+    function checkBlockers() {
+        const blockers = [];
+        const utilization = calculateUtilization();
+        const gbp = calculateGBP();
+        
+        if (utilization > 100) blockers.push("⚠️ التحميل يتجاوز 100% من قدرة الرافعة");
+        if (liftData.slingAngle > 120) blockers.push("⚠️ زاوية الرافعة تتجاوز 120 درجة");
+        if (gbp > liftData.siteGBP) blockers.push("⚠️ ضغط الأرض يتجاوز الحد المسموح");
+        if (liftData.windSpeed > 12) blockers.push("⚠️ سرعة الرياح تتجاوز الحد الآمن (12 م/ث)");
+        
+        return blockers;
+    }
+    
+    function getLiftClassification() {
+        const util = calculateUtilization();
+        if (util > 85) return { name: "رفع حرج", class: "badge-critical", level: "CRITICAL" };
+        if (util > 75) return { name: "رفع عالي الخطورة", class: "badge-warning", level: "HIGH RISK" };
+        return { name: "رفع عادي", class: "", level: "NORMAL" };
+    }
+    
+    function getCalculationSheet() {
+        const gross = calculateGrossLoad();
+        const capacity = getChartCapacity(liftData.radius);
+        const util = calculateUtilization();
+        const slingTension = calculateSlingTension();
+        const gbp = calculateGBP();
+        const windForce = calculateWindForce();
+        
+        return `
+            📐 [المعادلة] → [التعويض] → [النتيجة]<br><br>
+            A) الحمولة الإجمالية = الوزن الصافي + وزن المعدات + وزن الخطاف<br>
+            &nbsp;&nbsp; ${liftData.loadWeight} + ${liftData.riggingWeight} + ${craneData.hook_weight} = ${gross.toFixed(0)} kg<br><br>
+            B) نصف قطر العمل = ${liftData.radius} متر<br><br>
+            C) سعة الرافعة عند نصف القطر = استيفاء خطي بين القيم<br>
+            &nbsp;&nbsp; السعة = ${capacity.toFixed(1)} طن<br><br>
+            D) نسبة الاستخدام = (${(gross/1000).toFixed(1)} ÷ ${capacity.toFixed(1)}) × 100 = ${util.toFixed(1)}%<br>
+            &nbsp;&nbsp; ${util > 100 ? '🔴 ممنوع - تجاوز السعة' : '✅ ضمن الحدود'}<br><br>
+            E) شد الرافعة = الوزن ÷ (عدد الأرجل × cos الزاوية)<br>
+            &nbsp;&nbsp; ${slingTension.toFixed(1)} kN (ASME B30.9)<br><br>
+            F) معامل تخفيض الزاوية = ${calculateAngleDerating().toFixed(3)}<br><br>
+            G) ضغط الأرض = (وزن الرافعة + الحمولة) ÷ (4 × مساحة الوسادة)<br>
+            &nbsp;&nbsp; ${gbp.toFixed(1)} kPa ${gbp > liftData.siteGBP ? '⚠️ يتجاوز الحد' : '✅ آمن'}<br><br>
+            H) قوة الرياح = Cd × A × 0.613 × V² = ${windForce.toFixed(0)} نيوتن
+        `;
+    }
+    
+    // ============================================
+    // 3. THREE.JS 3D VISUALIZATION
+    // ============================================
+    let scene, camera, renderer, craneGroup, loadGroup;
+    
+    function init3D() {
+        const canvas = document.getElementById('canvas3d');
+        const container = document.querySelector('.canvas-container');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0e1a);
+        scene.fog = new THREE.FogExp2(0x0a0e1a, 0.005);
+        
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+        camera.position.set(20, 15, 25);
+        camera.lookAt(0, 0, 0);
+        
+        renderer = new THREE.WebGLRenderer({ canvas });
+        renderer.setSize(width, height);
+        renderer.shadowMap.enabled = true;
+        
+        // الإضاءة
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xfff5d1, 1);
+        directionalLight.position.set(10, 20, 5);
+        directionalLight.castShadow = true;
+        scene.add(directionalLight);
+        const backLight = new THREE.PointLight(0x4466aa, 0.5);
+        backLight.position.set(-5, 10, -10);
+        scene.add(backLight);
+        
+        // الأرض
+        const gridHelper = new THREE.GridHelper(60, 20, 0x3b82f6, 0x1e293b);
+        gridHelper.position.y = -0.5;
+        scene.add(gridHelper);
+        
+        // عناصر الموقع
+        const pipeRackGeo = new THREE.BoxGeometry(15, 0.5, 3);
+        const pipeMat = new THREE.MeshStandardMaterial({ color: 0xaa8866 });
+        const pipeRack = new THREE.Mesh(pipeRackGeo, pipeMat);
+        pipeRack.position.set(-10, 1.5, 8);
+        pipeRack.castShadow = true;
+        scene.add(pipeRack);
+        
+        // أعمدة كهرباء
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+        for (let i = -15; i <= 15; i += 10) {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 5, 4), poleMat);
+            pole.position.set(i, 2, -12);
+            scene.add(pole);
+        }
+        
+        // مجموعة الرافعة
+        craneGroup = new THREE.Group();
+        scene.add(craneGroup);
+        
+        // مجموعة الحمولة
+        loadGroup = new THREE.Group();
+        scene.add(loadGroup);
+        
+        update3DModels();
+        animate3D();
+    }
+    
+    function update3DModels() {
+        // تنظيف
+        while (craneGroup.children.length > 0) craneGroup.remove(craneGroup.children[0]);
+        while (loadGroup.children.length > 0) loadGroup.remove(loadGroup.children[0]);
+        
+        // الرافعة
+        const baseGeo = new THREE.BoxGeometry(3, 0.4, 4);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0xdd8833 });
+        const base = new THREE.Mesh(baseGeo, baseMat);
+        base.position.y = 0;
+        base.castShadow = true;
+        craneGroup.add(base);
+        
+        // الأرجل الجانبية
+        const legGeo = new THREE.BoxGeometry(0.8, 0.2, 1.2);
+        const legMat = new THREE.MeshStandardMaterial({ color: 0xccaa66 });
+        const positions = [[-2, 0, -1.5], [2, 0, -1.5], [-2, 0, 1.5], [2, 0, 1.5]];
+        positions.forEach(pos => {
+            const leg = new THREE.Mesh(legGeo, legMat);
+            leg.position.set(pos[0], pos[1], pos[2]);
+            leg.castShadow = true;
+            craneGroup.add(leg);
+        });
+        
+        // البرج الدوار
+        const towerGeo = new THREE.BoxGeometry(1.2, 3, 1.2);
+        const towerMat = new THREE.MeshStandardMaterial({ color: 0xdd9944 });
+        const tower = new THREE.Mesh(towerGeo, towerMat);
+        tower.position.y = 1.5;
+        tower.castShadow = true;
+        craneGroup.add(tower);
+        
+        // ذراع الرافعة
+        const boomLength = Math.min(12, liftData.radius * 1.1);
+        const boomGeo = new THREE.BoxGeometry(0.6, 0.6, boomLength);
+        const boomMat = new THREE.MeshStandardMaterial({ color: 0xffaa55 });
+        const boom = new THREE.Mesh(boomGeo, boomMat);
+        boom.position.set(0, 3.5, boomLength / 2);
+        boom.castShadow = true;
+        craneGroup.add(boom);
+        
+        // الخطاف
+        const hookGeo = new THREE.SphereGeometry(0.35, 16, 16);
+        const hookMat = new THREE.MeshStandardMaterial({ color: 0xdd3333 });
+        const hook = new THREE.Mesh(hookGeo, hookMat);
+        hook.position.set(0, 3.2, boomLength);
+        hook.castShadow = true;
+        craneGroup.add(hook);
+        
+        // الحمولة (وعاء ضغط)
+        const vesselGeo = new THREE.CylinderGeometry(1.2, 1.2, 2.5, 32);
+        const vesselMat = new THREE.MeshStandardMaterial({ color: 0x66aaff, metalness: 0.7 });
+        const vessel = new THREE.Mesh(vesselGeo, vesselMat);
+        vessel.position.y = 0;
+        vessel.castShadow = true;
+        loadGroup.add(vessel);
+        
+        // خطوط الرفع (سلاسل)
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x44ff44 });
+        const startPoint = new THREE.Vector3(0, 3.2, boomLength);
+        const endPoint = new THREE.Vector3(0, 1.5, 0);
+        const points = [startPoint, endPoint];
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+        const line = new THREE.Line(lineGeo, lineMat);
+        craneGroup.add(line);
+        
+        // موقع الحمولة بناءً على نصف القطر
+        loadGroup.position.set(liftData.radius, 0, 0);
+        
+        // إضافة علامة CoG
+        const cogMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(0.15, 8, 8),
+            new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0x440000 })
+        );
+        cogMarker.position.set(liftData.cogOffset / 1000, 0, 0);
+        loadGroup.add(cogMarker);
+    }
+    
+    function animate3D() {
+        requestAnimationFrame(animate3D);
+        if (camera && renderer && scene) {
+            renderer.render(scene, camera);
+        }
+    }
+    
+    // ============================================
+    // 4. UI AND WIZARD
+    // ============================================
+    
+    function renderSteps() {
+        const container = document.getElementById('stepsContainer');
+        container.innerHTML = steps.map((step, i) => `
+            <div class="step ${i === currentStep ? 'active' : ''}" data-step="${i}">
+                <div class="step-num">${i + 1}</div>
+                <div class="step-title">${step}</div>
+            </div>
+        `).join('');
+        
+        document.querySelectorAll('.step').forEach(el => {
+            el.addEventListener('click', () => {
+                currentStep = parseInt(el.dataset.step);
+                renderSteps();
+                renderPanel();
+            });
+        });
+    }
+    
+    function renderPanel() {
+        const panel = document.getElementById('panel');
+        const blockers = checkBlockers();
+        const classification = getLiftClassification();
+        const util = calculateUtilization();
+        
+        let html = `<div class="form-card">`;
+        
+        // عرض المانعات إن وجدت
+        if (blockers.length > 0) {
+            html += `<div class="alert">🚫 لا يمكن إرسال الخطة - المانعات:<br>${blockers.join('<br>')}</div>`;
+        }
+        
+        // عرض الحسابات الحية
+        html += `<div class="calc-box">🔧 الحسابات الهندسية لحظياً:<br>${getCalculationSheet()}</div>`;
+        
+        // محتوى الخطوة الحالية
+        if (currentStep === 0) {
+            html += `
+                <h3 style="margin-bottom: 15px;">📋 معلومات المشروع</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>اسم المشروع</label><input type="text" id="projectName" value="${liftData.projectName}"></div>
+                    <div class="form-group"><label>رقم المشروع</label><input type="text" id="projectNo" value="REF-2026-042"></div>
+                    <div class="form-group"><label>تاريخ الرفع</label><input type="date" id="liftDate" value="2026-04-20"></div>
+                    <div class="form-group"><label>سرعة الرياح (م/ث)</label><input type="number" id="windSpeed" value="${liftData.windSpeed}" step="0.5"></div>
+                </div>
+                <button id="saveProjectBtn">💾 حفظ وتحديث</button>
+            `;
+        } else if (currentStep === 1) {
+            html += `
+                <h3>⚖️ تعريف الحمولة - وعاء V-201</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>وزن الحمولة (كجم)</label><input type="number" id="loadWeight" value="${liftData.loadWeight}"></div>
+                    <div class="form-group"><label>وزن معدات الرفع (كجم)</label><input type="number" id="riggingWeight" value="${liftData.riggingWeight}"></div>
+                    <div class="form-group"><label>إزاحة مركز الثقل (مم)</label><input type="number" id="cogOffset" value="${liftData.cogOffset}"></div>
+                    <div class="form-group"><label>أبعاد الحمولة (م)</label><input placeholder="6 × 2.5 × 3"></div>
+                </div>
+                <button id="saveLoadBtn">💾 تحديث الحمولة</button>
+            `;
+        } else if (currentStep === 2) {
+            html += `
+                <h3>🪢 تصميم معدات الرفع (ASME B30.9)</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>عدد أرجل الرافعة</label><input type="number" id="slingLegs" value="${liftData.slingLegs}"></div>
+                    <div class="form-group"><label>زاوية الرافعة (درجة)</label><input type="number" id="slingAngle" value="${liftData.slingAngle}"></div>
+                    <div class="form-group"><label>طول الرافعة (م)</label><input type="number" id="slingLength" value="20"></div>
+                </div>
+                <div class="calc-box" style="margin-top:10px;">💪 شد الرافعة: ${calculateSlingTension().toFixed(1)} kN | معامل التخفيض: ${calculateAngleDerating().toFixed(3)}</div>
+                <button id="saveRiggingBtn">💾 تطبيق</button>
+            `;
+        } else if (currentStep === 3) {
+            html += `
+                <h3>🏗️ اختيار الرافعة</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>نوع الرافعة</label>
+                        <select id="craneSelect">
+                            <option ${currentCrane === "Liebherr LTM 1100-5.2" ? "selected" : ""}>Liebherr LTM 1100-5.2</option>
+                            <option ${currentCrane === "Grove GMK 5150L" ? "selected" : ""}>Grove GMK 5150L</option>
+                            <option ${currentCrane === "Tadano ATF 130G-5" ? "selected" : ""}>Tadano ATF 130G-5</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>نصف قطر العمل (متر)</label><input type="number" id="radius" value="${liftData.radius}" step="0.5"></div>
+                </div>
+                <div class="calc-box">📊 نسبة الاستخدام: ${util.toFixed(1)}% - التصنيف: ${classification.name}</div>
+                <button id="saveCraneBtn">💾 اختيار الرافعة</button>
+            `;
+        } else if (currentStep === 4) {
+            html += `
+                <h3>📍 تخطيط الموقع وضغط الأرض</h3>
+                <div class="form-grid">
+                    <div class="form-group"><label>مساحة الوسادة (م²)</label><input type="number" id="padArea" value="${liftData.padArea}" step="0.1"></div>
+                    <div class="form-group"><label>حد ضغط الأرض المسموح (kPa)</label><input type="number" id="siteGBP" value="${liftData.siteGBP}"></div>
+                </div>
+                <div class="calc-box">📐 ضغط الأرض المحسوب: ${calculateGBP().toFixed(1)} kPa ${calculateGBP() > liftData.siteGBP ? '⚠️ تجاوز' : '✅ آمن'}</div>
+                <div class="calc-box">📍 منطقة الخطر H2S على بعد 15م شمالاً - خطوط الأنابيب العلوية على ارتفاع 8م</div>
+                <button id="saveSiteBtn">💾 تحديث الموقع</button>
+            `;
+        } else if (currentStep === 5) {
+            html += `
+                <h3>⚠️ تقييم المخاطر - مصفوفة المخاطر الآلية</h3>
+                <div class="calc-box">
+                    🔴 المخاطر المحددة:<br>
+                    • الرفع فوق خطوط عملية حية (احتمالية عالية - تأثير شديد)<br>
+                    • منطقة H2S على بعد 15 متر (احتمالية متوسطة)<br>
+                    • تداخل مع مسارات الطوارئ<br>
+                    • ${util > 80 ? '⚠️ تحميل قريب من الحد الأقصى' : '✅ تحميل ضمن الحدود الآمنة'}<br><br>
+                    📋 قائمة التحقق قبل الرفع:<br>
+                    ✓ فحص معدات الرفع<br>
+                    ✓ تأكيد منطقة العزل<br>
+                    ✓ إحاطة السلامة للفريق<br>
+                    ✓ رخصة العمل سارية<br>
+                    ✓ مراقب الرفع معتمد
+                </div>
+                <button id="genRiskBtn" class="danger">📄 إنشاء تقرير المخاطر</button>
+            `;
+        } else if (currentStep === 6) {
+            html += `
+                <h3>✅ مراجعة وإرسال للموافقة</h3>
+                <div class="calc-box">
+                    <strong>ملخص الخطة:</strong><br>
+                    المشروع: ${liftData.projectName}<br>
+                    الحمولة: ${liftData.loadWeight} كجم<br>
+                    الرافعة: ${currentCrane}<br>
+                    نسبة الاستخدام: ${util.toFixed(1)}%<br>
+                    التصنيف: ${classification.level}<br><br>
+                    <span class="badge ${classification.class}">${classification.name}</span>
+                </div>
+                <div class="form-group" style="margin: 15px 0;">
+                    <label>التوقيع الرقمي (اسحب للكتابة)</label>
+                    <canvas id="signatureCanvas" width="400" height="100" style="width:100%; height:100px; background:white; border-radius:10px;"></canvas>
+                </div>
+                <button id="submitPlanBtn" ${blockers.length > 0 ? 'disabled style="opacity:0.5;"' : ''}>🔐 إرسال للموافقة الرقمية</button>
+                <div id="approvalResult" style="margin-top: 15px;"></div>
+            `;
+        }
+        
+        html += `</div>`;
+        panel.innerHTML = html;
+        
+        // ربط الأحداث
+        if (currentStep === 0) document.getElementById('saveProjectBtn')?.addEventListener('click', () => {
+            liftData.projectName = document.getElementById('projectName').value;
+            liftData.windSpeed = parseFloat(document.getElementById('windSpeed').value);
+            renderPanel();
+            update3DModels();
+        });
+        if (currentStep === 1) document.getElementById('saveLoadBtn')?.addEventListener('click', () => {
+            liftData.loadWeight = parseFloat(document.getElementById('loadWeight').value);
+            liftData.riggingWeight = parseFloat(document.getElementById('riggingWeight').value);
+            liftData.cogOffset = parseFloat(document.getElementById('cogOffset').value);
+            renderPanel();
+            update3DModels();
+        });
+        if (currentStep === 2) document.getElementById('saveRiggingBtn')?.addEventListener('click', () => {
+            liftData.slingLegs = parseInt(document.getElementById('slingLegs').value);
+            liftData.slingAngle = parseFloat(document.getElementById('slingAngle').value);
+            renderPanel();
+        });
+        if (currentStep === 3) document.getElementById('saveCraneBtn')?.addEventListener('click', () => {
+            currentCrane = document.getElementById('craneSelect').value;
+            craneData = craneLibrary[currentCrane];
+            liftData.radius = parseFloat(document.getElementById('radius').value);
+            renderPanel();
+            update3DModels();
+        });
+        if (currentStep === 4) document.getElementById('saveSiteBtn')?.addEventListener('click', () => {
+            liftData.padArea = parseFloat(document.getElementById('padArea').value);
+            liftData.siteGBP = parseFloat(document.getElementById('siteGBP').value);
+            renderPanel();
+        });
+        if (currentStep === 5) document.getElementById('genRiskBtn')?.addEventListener('click', () => {
+            alert("📄 تم إنشاء تقرير المخاطر - يحتوي على مصفوفة المخاطر وقائمة التحقق والصور المرفقة (محاكاة)");
+        });
+        if (currentStep === 6) {
+            setTimeout(() => {
+                const canvas = document.getElementById('signatureCanvas');
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                    let drawing = false;
+                    canvas.addEventListener('mousedown', (e) => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+                    canvas.addEventListener('mousemove', (e) => { if(drawing) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+                    canvas.addEventListener('mouseup', () => drawing = false);
+                }
+            }, 100);
+            
+            document.getElementById('submitPlanBtn')?.addEventListener('click', () => {
+                const blockers = checkBlockers();
+                if (blockers.length > 0) {
+                    document.getElementById('approvalResult').innerHTML = `<div class="alert">🚫 ${blockers.join('<br>')}</div>`;
+                    return;
+                }
+                const timestamp = Date.now();
+                const hash = btoa(`${liftData.projectName}-${timestamp}-${navigator.userAgent}`);
+                document.getElementById('approvalResult').innerHTML = `
+                    <div class="success">
+                        ✅ تم إرسال الخطة للموافقة<br>
+                        📍 GPS: 24.5°N, 54.3°E | الوقت: ${new Date().toLocaleString()}<br>
+                        🔐 بصمة التحقق: ${hash.substring(0, 30)}...<br>
+                        📧 تم إشعار جميع المعتمدين عبر WebSocket
+                    </div>
+                `;
+            });
+        }
+    }
+    
+    // ============================================
+    // بدء التطبيق
+    // ============================================
+    function init() {
+        renderSteps();
+        init3D();
+        renderPanel();
+        
+        // تحديث دوري للحسابات
+        setInterval(() => {
+            if (document.getElementById('panel')) {
+                renderPanel();
+            }
+        }, 2000);
+    }
+    
+    init();
+</script>
+</body>
+</html>

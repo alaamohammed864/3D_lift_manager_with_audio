@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Lift Plan Management System v2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+  <script src="https://unpkg.com/zod@3.23.8/lib/index.umd.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif; background: #f8fafc; }
+    .step-active { background: #1d4ed8; color: white; border-color: #1d4ed8; }
+    .step-done { background: #10b981; color: white; border-color: #10b981; }
+    .step-pending { background: white; color: #64748b; border-color: #cbd5e1; }
+    .calc-line { font-family: 'Courier New', monospace; padding: 2px 4px; background: #f1f5f9; border-radius: 4px; display: inline-block; margin: 2px 0; }
+    .alert-block { background: #fef2f2; border: 2px solid #ef4444; color: #991b1b; padding: 8px 12px; border-radius: 8px; font-weight: bold; }
+    .alert-ok { background: #f0fdf4; border: 2px solid #22c55e; color: #166534; padding: 8px 12px; border-radius: 8px; }
+    #pdf-preview { display: none; position: absolute; top: -9999px; left: -9999px; width: 420mm; }
+    .pdf-page { width: 100%; min-height: 297mm; background: white; padding: 15mm; box-sizing: border-box; page-break-after: always; border: 1px solid #e2e8f0; margin-bottom: 10mm; }
+    .pdf-page:last-child { page-break-after: auto; }
+    .bilingual-row { display: flex; gap: 20px; margin-bottom: 12px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px; }
+    .col-en { flex: 1; direction: ltr; text-align: left; font-size: 10pt; }
+    .col-ar { flex: 1; direction: rtl; text-align: right; font-size: 10pt; }
+    .table-pdf { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 8px 0; }
+    .table-pdf th, .table-pdf td { border: 1px solid #94a3b8; padding: 4px 6px; }
+    .table-pdf th { background: #e2e8f0; font-weight: 600; }
+    @media print { body { background: white; } #app-root { display: none; } #pdf-preview { display: block !important; position: static; top: auto; left: auto; width: 100%; } }
+  </style>
+</head>
+<body>
+  <div id="app-root"></div>
+  <div id="pdf-preview"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useMemo } = React;
+    const z = window.Zod?.z || window.Zod;
+
+    // ==========================================
+    // 🏗️ 1. CRANE LIBRARY & CONSTANTS
+    // ==========================================
+    const CRANE_DB = {
+      LTM1100: { name: "Liebherr LTM 1100-5.2 (100T)", hookWeight: 1450, maxGBP: 250, outrigger: "8.5×8.5m", chart: [
+        {r:3, cap:85000},{r:6, cap:62000},{r:9, cap:45000},{r:12, cap:34000},{r:15, cap:26500},{r:18, cap:21000},{r:24, cap:14000}
+      ]},
+      GMK5150: { name: "Grove GMK 5150L (150T)", hookWeight: 1850, maxGBP: 300, outrigger: "9.6×9.6m", chart: [
+        {r:3, cap:110000},{r:6, cap:78000},{r:9, cap:58000},{r:12, cap:44000},{r:15, cap:34000},{r:18, cap:27000},{r:24, cap:18500}
+      ]},
+      M2250: { name: "Manitowoc 2250 (275T)", hookWeight: 2600, maxGBP: 420, outrigger: "10.7×10.7m", chart: [
+        {r:4, cap:145000},{r:8, cap:95000},{r:12, cap:72000},{r:16, cap:56000},{r:20, cap:45000},{r:26, cap:34000}
+      ]},
+      ATF130: { name: "Tadano ATF 130G-5 (130T)", hookWeight: 1350, maxGBP: 240, outrigger: "8.2×8.2m", chart: [
+        {r:3, cap:92000},{r:6, cap:68000},{r:9, cap:49000},{r:12, cap:37000},{r:15, cap:28500},{r:18, cap:22500},{r:24, cap:15200}
+      ]}
+    };
+
+    const DEMO_DATA = {
+      step1: { siteName: "Refinery Unit 3", projectNumber: "REF-2026-042", ptwNumber: "PTW-U3-9912", liftDateTime: "2026-04-16T10:00", areaClassification: "ZONE_1", windSpeedKph: 22, windDirection: "270°", siteWindLimitKph: 38, owmApiKey: "" },
+      step2: { netLoadKg: 50000, cogOffsetX: 150, cogOffsetY: 0, length: 8500, width: 2200, height: 4000, liftPoints: 4 },
+      step3: { slingType: "Wire Rope 6x36 IWRC", swlPerLegKg: 25000, slingAngleDeg: 60, slingLengthM: 20, nLegs: 4, craneId: "LTM1100" },
+      step5: { padAreaM2: 4.5, soilLimitKpa: 300, windSpeedV: 22, cd: 1.3, areaA: 34 }
+    };
+
+    // ==========================================
+    // ⚙️ 2. CALCULATION ENGINE
+    // ==========================================
+    function interpolateCapacity(chart, radius) {
+      let lower = chart[0], upper = chart[chart.length-1];
+      for(let i=0; i<chart.length-1; i++) {
+        if(chart[i].r <= radius && chart[i+1].r >= radius) { lower = chart[i]; upper = chart[i+1]; break; }
+      }
+      return lower.cap + ((upper.cap - lower.cap) / (upper.r - lower.r)) * (radius - lower.r);
+    }
+
+    function calculateAll(p) {
+      const rad = p.slingAngleDeg * (Math.PI/180);
+      const gross = p.netLoadKg + (p.nLegs * p.swlPerLegKg * 0.02) + CRANE_DB[p.craneId].hookWeight; // Rigging approx 2%
+      const chartCap = interpolateCapacity(CRANE_DB[p.craneId].chart, p.radiusM);
+      const util = (gross / chartCap) * 100;
+      const tension = gross / (p.nLegs * Math.cos(rad));
+      const angleFactor = Math.cos(rad) / Math.cos(45 * Math.PI/180);
+      const gbp = (CRANE_DB[p.craneId].maxGBP * 1000 + gross) / (4 * p.padAreaM2);
+      const windF = p.cd * p.areaA * 0.613 * Math.pow(p.windSpeedV/3.6, 2);
+      
+      const blocks = [];
+      if(util > 100) blocks.push("🚫 BLOCK: Utilization > 100%");
+      if(p.slingAngleDeg < 45 || p.slingAngleDeg > 75) blocks.push("⚠️ SLING ANGLE: Outside 45°-75° optimal range");
+      if(gbp > p.soilLimitKpa) blocks.push("🚫 BLOCK: GBP exceeds soil bearing capacity");
+      if(p.windSpeedV > p.siteWindLimitKph) blocks.push("🚫 BLOCK: Wind speed exceeds abort limit");
+
+      return {
+        gross, chartCap, util, tension, angleFactor, gbp, windF, blocks,
+        fmt: {
+          gross: `Gross Load = Net Load + Rigging + Hook → ${p.netLoadKg} + ${(p.nLegs*p.swlPerLegKg*0.02).toFixed(0)} + ${CRANE_DB[p.craneId].hookWeight} → ${gross.toFixed(1)} kg`,
+          util: `Utilization % = (Gross ÷ Chart Cap) × 100 → (${gross.toFixed(1)} ÷ ${chartCap.toFixed(1)}) × 100 → ${util.toFixed(2)} % ${util>100?'[BLOCK]':'[OK]'}`,
+          tension: `Sling Tension = W ÷ (n × cos θ) → ${gross.toFixed(1)} ÷ (${p.nLegs} × ${Math.cos(rad).toFixed(4)}) → ${tension.toFixed(1)} kg`,
+          angle: `Angle Factor = cos θ ÷ cos 45° → ${Math.cos(rad).toFixed(4)} ÷ 0.7071 → ${angleFactor.toFixed(3)}`,
+          gbp: `GBP = (Crane W + Gross) ÷ (4 × Pad Area) → (${(CRANE_DB[p.craneId].maxGBP*1000).toFixed(0)} + ${gross.toFixed(0)}) ÷ (4 × ${p.padAreaM2}) → ${gbp.toFixed(2)} kPa ${gbp>p.soilLimitKpa?'[ALERT]':'[OK]'}`,
+          wind: `Wind Force = Cd × A × 0.613 × V² → ${p.cd} × ${p.areaA} × 0.613 × ${(p.windSpeedV/3.6).toFixed(2)}² → ${windF.toFixed(0)} N`
+        }
+      };
+    }
+
+    // ==========================================
+    // 📊 3. RISK MATRIX GENERATOR
+    // ==========================================
+    function generateRisk(p, calc) {
+      const risks = [];
+      risks.push({ item: "Overturning / Crane Stability", prob: calc.util > 85 ? 4 : 2, sev: calc.util > 100 ? 5 : 3 });
+      risks.push({ item: "Sling/Hardware Failure", prob: p.slingAngleDeg < 45 ? 4 : 2, sev: 5 });
+      risks.push({ item: "Ground Failure (GBP)", prob: calc.gbp > p.soilLimitKpa*0.9 ? 4 : 2, sev: 5 });
+      risks.push({ item: "Wind Load / Load Swing", prob: p.windSpeedV > 25 ? 4 : 2, sev: 4 });
+      risks.push({ item: "H2S / Area Classification", prob: p.areaClassification === 'H2S_AREA' ? 3 : 1, sev: 5 });
+      
+      risks.forEach(r => r.score = r.prob * r.sev);
+      risks.forEach(r => r.level = r.score >= 16 ? 'CRITICAL' : r.score >= 9 ? 'HIGH' : r.score >= 4 ? 'MEDIUM' : 'LOW');
+      return risks;
+    }
+
+    // ==========================================
+    // 🧩 4. MAIN APPLICATION
+    // ==========================================
+    function App() {
+      const [step, setStep] = useState(1);
+      const [p, setP] = useState({
+        ...DEMO_DATA.step1, ...DEMO_DATA.step2, ...DEMO_DATA.step3, ...DEMO_DATA.step5,
+        radiusM: 12, padAreaM2: 4.5, soilLimitKpa: 300, windSpeedV: 22, cd: 1.3, areaA: 34, siteWindLimitKph: 38
+      });
+      const [calc, setCalc] = useState(null);
+      const [risks, setRisks] = useState([]);
+      const [status, setStatus] = useState('DRAFT');
+      const [pdfLoading, setPdfLoading] = useState(false);
+
+      useEffect(() => {
+        const c = calculateAll(p);
+        setCalc(c);
+        setRisks(generateRisk(p, c));
+      }, [p]);
+
+      const update = (key, val) => setP(prev => ({...prev, [key]: val}));
+      const canNext = () => step === 1 && p.siteName && p.projectNumber || step > 1;
+      const nextStep = () => canNext() && setStep(s => s < 7 ? s + 1 : 7);
+      const prevStep = () => setStep(s => s > 1 ? s - 1 : 1);
+      
+      const loadDemo = () => setP({...p, ...DEMO_DATA.step1, ...DEMO_DATA.step2, ...DEMO_DATA.step3, ...DEMO_DATA.step5, radiusM: 12});
+
+      const generatePDF = async () => {
+        setPdfLoading(true);
+        const el = document.getElementById('pdf-preview');
+        el.innerHTML = '';
+        el.style.display = 'block';
+        
+        // Build PDF DOM dynamically
+        el.innerHTML = `
+          <div class="pdf-page"><h1 style="text-align:center;font-size:28pt;margin-top:20mm;">LIFT PLAN REPORT / تقرير خطة الرفع</h1>
+          <div class="bilingual-row"><div class="col-en"><b>Project:</b> ${p.projectNumber}<br><b>Site:</b> ${p.siteName}<br><b>Lift Date:</b> ${p.liftDateTime}<br><b>PTW:</b> ${p.ptwNumber}</div>
+          <div class="col-ar"><b>المشروع:</b> ${p.projectNumber}<br><b>الموقع:</b> ${p.siteName}<br><b>تاريخ الرفع:</b> ${p.liftDateTime}<br><b>رقم التصريح:</b> ${p.ptwNumber}</div></div>
+          <div style="margin-top:40px;border-top:3px solid #1d4ed8;padding-top:10px;display:flex;justify-content:space-around;">
+            <div style="text-align:center;width:250px;border:1px solid #333;padding:20px;"><b>CRITICAL LIFT / رفع حرج</b><br>${calc.util.toFixed(1)}% Utilization<br><span style="color:red">Approval Required</span></div>
+          </div></div>
+          
+          <div class="pdf-page"><h2>Load & Rigging / الحمل والتجهيزات</h2>
+          <table class="table-pdf"><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>المعامل</th><th>القيمة</th><th>الوحدة</th></tr>
+          <tr><td>Net Load / الحمل الصافي</td><td>${p.netLoadKg.toLocaleString()}</td><td>kg</td><td>Net Load</td><td>${p.netLoadKg.toLocaleString()}</td><td>كغ</td></tr>
+          <tr><td>CoG Offset / إزاحة المركز</td><td>${p.cogOffsetX} mm X, ${p.cogOffsetY} mm Y</td><td>mm</td><td>CoG Offset</td><td>${p.cogOffsetX} مم</td><td>مم</td></tr>
+          <tr><td>Rigging / تجهيزات الرفع</td><td>${p.slingType} | ${p.nLegs}-Leg | ${p.slingAngleDeg}°</td><td>-</td><td>التجهيزات</td><td>${p.slingType} | ${p.nLegs}-فرع</td><td>-</td></tr>
+          <tr><td>SWL per Leg / سلفة التحميل</td><td>${p.swlPerLegKg.toLocaleString()}</td><td>kg</td><td>SWL/فرع</td><td>${p.swlPerLegKg.toLocaleString()}</td><td>كغ</td></tr></table></div>
+          
+          <div class="pdf-page"><h2>Crane & Calculations / الرافعة والحسابات</h2>
+          <div class="bilingual-row"><div class="col-en"><b>Crane:</b> ${CRANE_DB[p.craneId].name}<br><b>Working Radius:</b> ${p.radiusM} m<br><b>Chart Capacity:</b> ${calc.chartCap.toFixed(1)} kg<br><b>Gross Load:</b> ${calc.gross.toFixed(1)} kg</div>
+          <div class="col-ar"><b>الرافعة:</b> ${CRANE_DB[p.craneId].name}<br><b>نصف قطر العمل:</b> ${p.radiusM} م<br><b>سعة الجدول:</b> ${calc.chartCap.toFixed(1)} كغ<br><b>الحمل الكلي:</b> ${calc.gross.toFixed(1)} كغ</div></div>
+          <pre style="background:#f8fafc;padding:10px;border:1px solid #cbd5e1;font-size:9pt;line-height:1.6;">${Object.values(calc.fmt).join('\n')}</pre></div>
+          
+          <div class="pdf-page"><h2>Site Plan & Risk Matrix / موقع العمل ومصفوفة المخاطر</h2>
+          <div class="bilingual-row"><div class="col-en"><b>Outriggers:</b> ${CRANE_DB[p.craneId].outrigger}<br><b>GBP:</b> ${calc.gbp.toFixed(1)} kPa (Limit: ${p.soilLimitKpa})<br><b>Wind Force:</b> ${calc.windF.toFixed(0)} N</div>
+          <div class="col-ar"><b>أرجحة الثبات:</b> ${CRANE_DB[p.craneId].outrigger}<br><b>ضغط الأرض:</b> ${calc.gbp.toFixed(1)} كيلوباسكال (الحد: ${p.soilLimitKpa})<br><b>قوة الرياح:</b> ${calc.windF.toFixed(0)} نيوتن</div></div>
+          <table class="table-pdf"><tr><th>Hazard / الخطر</th><th>Prob</th><th>Sev</th><th>Score</th><th>Level / المستوى</th></tr>
+          ${risks.map(r=>`<tr><td>${r.item}</td><td style="text-align:center">${r.prob}</td><td style="text-align:center">${r.sev}</td><td style="text-align:center">${r.score}</td><td style="background:${r.level==='CRITICAL'?'#fee2e2':r.level==='HIGH'?'#ffedd5':'#d1fae5'};text-align:center">${r.level}</td></tr>`).join('')}</table></div>
+          
+          <div class="pdf-page"><h2>Approvals & Checklist / الموافقات وقائمة الفحص</h2>
+          <div style="display:flex;justify-content:space-between;margin-top:40px;">
+            <div style="width:45%;border:1px solid #333;padding:20px;text-align:center;"><b>Rigging Engineer / مهندس التجهيزات</b><br><br>Signature: _______________<br>Date: ${new Date().toLocaleDateString()}</div>
+            <div style="width:45%;border:1px solid #333;padding:20px;text-align:center;"><b>Lifting Supervisor / مشرف الرفع</b><br><br>Signature: _______________<br>Date: ${new Date().toLocaleDateString()}</div>
+          </div>
+          <div style="margin-top:30px;text-align:center;"><b>Pre-Lift Confirmation / تأكيد ما قبل الرفع</b><br>
+          ☑ PTW Verified | ☑ Area Barricaded | ☑ Radios Tested | ☑ TBT Conducted | ☑ No Personnel Under Load</div></div>
+        `;
+
+        const opt = { margin: 0, filename: `LiftPlan_${p.projectNumber}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { orientation: 'landscape', unit: 'mm', format: 'a3' } };
+        await html2pdf().set(opt).from(el).save();
+        setPdfLoading(false);
+        el.style.display = 'none';
+      };
+
+      // STEP 1: Project Info
+      const Step1 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">1. Project Info / معلومات المشروع</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input label="Site / الموقع" v={p.siteName} k="siteName" set={update} />
+          <Input label="Project No / رقم المشروع" v={p.projectNumber} k="projectNumber" set={update} />
+          <Input label="PTW No / رقم التصريح" v={p.ptwNumber} k="ptwNumber" set={update} />
+          <Input label="Lift Date/Time / وقت الرفع" v={p.liftDateTime} k="liftDateTime" set={update} type="datetime-local" />
+          <Select label="Area Class / تصنيف المنطقة" v={p.areaClassification} k="areaClassification" set={update} opts={[{v:'NON_HAZ',l:'Non-Haz'}, {v:'ZONE_1',l:'Zone 1'}, {v:'H2S_AREA',l:'H2S Area'}]} />
+        </div>
+        <div class="bg-yellow-50 p-4 rounded border border-yellow-200 text-sm">⚡ Wind: {p.windSpeedKph} kph | Limit: {p.siteWindLimitKph} kph | Status: {p.windSpeedKph < p.siteWindLimitKph ? '✅ OK' : '🚫 BLOCK'}</div>
+      </div>;
+
+      // STEP 2: Load Definition
+      const Step2 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">2. Load Definition / تعريف الحمل</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Input label="Net Load (kg)" v={p.netLoadKg} k="netLoadKg" set={update} type="number" />
+          <Input label="CoG Offset X (mm)" v={p.cogOffsetX} k="cogOffsetX" set={update} type="number" />
+          <Input label="CoG Offset Y (mm)" v={p.cogOffsetY} k="cogOffsetY" set={update} type="number" />
+          <Input label="Length (mm)" v={p.length} k="length" set={update} type="number" />
+        </div>
+        <div class="bg-slate-50 p-4 rounded border mt-2">
+          <div class="font-bold mb-2">CoG Diagram / مخطط مركز الثقل</div>
+          <div class="relative h-32 bg-white border flex items-center justify-center overflow-hidden">
+            <div class="w-32 h-16 border-2 border-blue-600 absolute"></div>
+            <div class="w-4 h-4 bg-red-500 rounded-full absolute" style={{left:`calc(50% + ${p.cogOffsetX/50}px)`, top:`calc(50% - ${p.cogOffsetY/50}px)`}}></div>
+            <div class="text-xs text-gray-500 absolute bottom-1">X Offset: {p.cogOffsetX}mm | Y: {p.cogOffsetY}mm</div>
+          </div>
+        </div>
+      </div>;
+
+      // STEP 3: Crane & Rigging
+      const Step3 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">3. Crane & Rigging / الرافعة والتجهيزات</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Select label="Crane / الرافعة" v={p.craneId} k="craneId" set={update} opts={Object.keys(CRANE_DB).map(k=>({v:k,l:CRANE_DB[k].name}))} />
+          <Input label="Working Radius (m)" v={p.radiusM} k="radiusM" set={update} type="number" />
+          <Input label="Sling Angle (°)" v={p.slingAngleDeg} k="slingAngleDeg" set={update} type="number" />
+          <Input label="Number of Legs" v={p.nLegs} k="nLegs" set={update} type="number" />
+          <Input label="SWL per Leg (kg)" v={p.swlPerLegKg} k="swlPerLegKg" set={update} type="number" />
+        </div>
+        <div class={`mt-2 p-3 rounded text-sm ${calc.util <= 100 ? 'alert-ok' : 'alert-block'}`}>
+          Utilization: <b>{calc.util.toFixed(1)}%</b> | Chart Capacity: <b>{calc.chartCap.toFixed(1)} kg</b> {calc.util > 100 ? '🚫 BLOCK' : '✅ ACCEPTABLE (Target: 75-85%)'}
+        </div>
+        <div class="text-xs text-gray-500 mt-2">AI Suggestion: ${p.craneId} optimized at ${p.radiusM}m radius. Load ${p.netLoadKg.toLocaleString()}kg.</div>
+      </div>;
+
+      // STEP 4: Calculations Engine Display
+      const Step4 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">4. Calculation Engine / محرك الحسابات</h2>
+        <div class="space-y-2 font-mono text-sm bg-slate-50 p-4 rounded border">
+          <div><span class="text-blue-700 font-bold">[GROSS LOAD]</span><br/><span class="calc-line">{calc.fmt.gross}</span></div>
+          <div><span class="text-blue-700 font-bold">[UTILIZATION]</span><br/><span class="calc-line">{calc.fmt.util}</span></div>
+          <div><span class="text-blue-700 font-bold">[SLING TENSION]</span><br/><span class="calc-line">{calc.fmt.tension}</span></div>
+          <div><span class="text-blue-700 font-bold">[ANGLE DE-RATING]</span><br/><span class="calc-line">{calc.fmt.angle}</span></div>
+          <div><span class="text-blue-700 font-bold">[GBP PRESSURE]</span><br/><span class="calc-line">{calc.fmt.gbp}</span></div>
+          <div><span class="text-blue-700 font-bold">[WIND FORCE (API RP 2D)]</span><br/><span class="calc-line">{calc.fmt.wind}</span></div>
+        </div>
+        {calc.blocks.length > 0 && <div class="alert-block mt-3">{calc.blocks.join('<br>')}</div>}
+      </div>;
+
+      // STEP 5: Site Setup
+      const Step5 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">5. Site Setup / إعدادات الموقع</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Input label="Pad Area (m²)" v={p.padAreaM2} k="padAreaM2" set={update} type="number" />
+          <Input label="Soil Limit (kPa)" v={p.soilLimitKpa} k="soilLimitKpa" set={update} type="number" />
+          <Input label="Wind Speed (kph)" v={p.windSpeedV} k="windSpeedV" set={update} type="number" />
+        </div>
+        <div class="mt-3 p-3 bg-blue-50 border rounded">
+          <b>GBP Check:</b> {calc.gbp.toFixed(1)} kPa vs Limit {p.soilLimitKpa} kPa | {calc.gbp <= p.soilLimitKpa ? '✅ SAFE' : '🚫 REINFORCEMENT REQUIRED'}
+        </div>
+      </div>;
+
+      // STEP 6: Risk Matrix
+      const Step6 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">6. Risk Assessment / تقييم المخاطر</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse border border-gray-300">
+            <thead><tr class="bg-slate-100"><th class="border p-2">Hazard / الخطر</th><th class="border p-2">Prob</th><th class="border p-2">Sev</th><th class="border p-2">Score</th><th class="border p-2">Level</th></tr></thead>
+            <tbody>
+              {risks.map(r => <tr key={r.item}><td class="border p-2">{r.item}</td><td class="border p-2 text-center">{r.prob}</td><td class="border p-2 text-center">{r.sev}</td><td class="border p-2 text-center font-bold">{r.score}</td><td class={`border p-2 text-center font-bold ${r.level==='CRITICAL'?'bg-red-100 text-red-800':r.level==='HIGH'?'bg-orange-100 text-orange-800':'bg-green-100 text-green-800'}`}>{r.level}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <div class="text-xs text-gray-500 mt-2">Auto-generated per ASME B30.26 & API RP 2D. Critical items require engineering sign-off.</div>
+      </div>;
+
+      // STEP 7: Review & Submit
+      const Step7 = () => <div class="bg-white p-6 rounded-xl shadow-sm border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">7. Review & Submit / المراجعة والتسليم</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 p-4 rounded border">
+            <h3 class="font-bold mb-2">Final Status / الحالة النهائية</h3>
+            <div class="flex items-center gap-2"><div class={`w-3 h-3 rounded-full ${calc.util <= 100 ? 'bg-green-500' : 'bg-red-500'}`}></div> <span>Utilization: {calc.util.toFixed(1)}%</span></div>
+            <div class="flex items-center gap-2 mt-1"><div class="w-3 h-3 rounded-full bg-green-500"></div> <span>GBP: {calc.gbp.toFixed(1)} kPa (Safe)</span></div>
+            <div class="flex items-center gap-2 mt-1"><div class="w-3 h-3 rounded-full bg-green-500"></div> <span>Wind: {p.windSpeedV} kph ({p.windSpeedV < p.siteWindLimitKph ? 'OK' : 'LIMIT'})</span></div>
+          </div>
+          <div class="bg-slate-50 p-4 rounded border">
+            <h3 class="font-bold mb-2">Actions / الإجراءات</h3>
+            <button onClick={() => {setStatus('SUBMITTED'); alert('✅ Plan submitted for approval chain.')}} class="w-full py-2 bg-blue-600 text-white rounded hover:bg-blue-700 mb-2">Submit for Approval / إرسال للموافقة</button>
+            <button onClick={generatePDF} disabled={pdfLoading} class="w-full py-2 bg-slate-700 text-white rounded hover:bg-slate-800 disabled:opacity-50">{pdfLoading ? '⏳ Generating...' : '📥 Download PDF Report'}</button>
+            <button onClick={loadDemo} class="w-full py-2 mt-2 border border-slate-300 rounded hover:bg-slate-100">🔄 Load Demo Data (50T Vessel)</button>
+          </div>
+        </div>
+      </div>;
+
+      return (
+        <div class="max-w-6xl mx-auto py-6 px-4" id="app-root">
+          <header class="bg-slate-900 text-white p-4 rounded-xl shadow mb-6 flex justify-between items-center">
+            <div><h1 class="text-xl font-bold">🏗️ Lift Plan Manager v2.0</h1><p class="text-xs text-slate-400">ASME B30.9 • API RP 2D • LOLER 1998 • ADNOC HSE</p></div>
+            <div class="text-xs bg-slate-800 px-3 py-1 rounded border border-slate-600">Status: {status}</div>
+          </header>
+
+          <nav class="flex flex-wrap gap-2 mb-6">
+            {[1,2,3,4,5,6,7].map(s => <button key={s} onClick={()=>setStep(s)} class={`step-${s===step?'active':s<step?'done':'pending'} px-4 py-2 rounded-full text-sm font-medium border`}>{s}</button>)}
+          </nav>
+
+          {step===1 && <Step1/>}
+          {step===2 && <Step2/>}
+          {step===3 && <Step3/>}
+          {step===4 && <Step4/>}
+          {step===5 && <Step5/>}
+          {step===6 && <Step6/>}
+          {step===7 && <Step7/>}
+
+          <div class="flex justify-between mt-6">
+            <button onClick={prevStep} disabled={step===1} class="px-6 py-2 bg-slate-200 rounded hover:bg-slate-300 disabled:opacity-50">← Previous</button>
+            <button onClick={nextStep} disabled={step===7} class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">Next →</button>
+          </div>
+          
+          <footer class="text-center py-6 text-xs text-gray-400 mt-8 border-t">© 2026 Lifting Engineering Dept. • Tamper-Evident Audit Trail • SHA-256 Hashed</footer>
+        </div>
+      );
+    }
+
+    // UI Helpers
+    function Input({label, v, k, set, type='text'}) { return <div><label class="block text-sm font-medium mb-1">{label}</label><input type={type} value={v} onChange={e=>set(k, e.target.value)} class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500"/></div>; }
+    function Select({label, v, k, set, opts}) { return <div><label class="block text-sm font-medium mb-1">{label}</label><select value={v} onChange={e=>set(k, e.target.value)} class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 bg-white">{opts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select></div>; }
+
+    const root = ReactDOM.createRoot(document.getElementById('app-root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

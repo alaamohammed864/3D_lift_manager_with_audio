@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lift Plan 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+:root{--f:'DM Sans',sans-serif;--t1:#E2E8F0;--t2:#8B9AB5;--t3:#5A6475;--ci:#2EA8A0;--ok:#34C759;--wn:#F5A623;--er:#E54D4D;--b1:#111827;--b2:#1A2234;--b3:#242D3D;--d1:#363D4E;--d2:#2A3345;--d3:#222B3B;--r:6px;--rl:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--f);background:#0C1018;color:var(--t1);background-image:radial-gradient(circle,rgba(46,168,160,.03) 1px,transparent 1px);background-size:24px 24px;min-height:100vh;display:flex;justify-content:center;padding:1rem}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--b1)}::-webkit-scrollbar-thumb{background:var(--d1);border-radius:3px}
+.wiz{max-width:920px;width:100%;background:var(--b2);border:.5px solid var(--d3);border-radius:var(--rl);overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.4)}
+.wh{background:var(--b1);border-bottom:.5px solid var(--d3);padding:1rem 1.5rem;display:flex;align-items:center;gap:12px}
+.wt{font-size:18px;font-weight:700;letter-spacing:-.02em}.ws{font-size:12px;color:var(--t3);margin-top:2px}
+.sb{display:flex;border-bottom:.5px solid var(--d3);overflow-x:auto;background:var(--b1)}
+.st{flex:1;min-width:80px;padding:10px 4px;text-align:center;font-size:10px;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s}
+.st:hover{color:var(--t2)}.st.ac{color:var(--ci);border-bottom-color:var(--ci);font-weight:500}.st.dn{color:var(--ok)}
+.sn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:600;margin-bottom:3px;border:1px solid currentColor}
+.st.ac .sn{background:var(--ci);color:#fff;border-color:var(--ci)}.st.dn .sn{background:var(--ok);color:#fff;border-color:var(--ok)}
+.cb{height:3px;background:var(--b3);overflow:hidden;margin:0 1.5rem .25rem}.cf{height:100%;background:linear-gradient(90deg,var(--ci),#3DD6C8);border-radius:2px;transition:width .4s}.cl{font-size:11px;color:var(--t3);text-align:right;padding:0 1.5rem .75rem}
+.bd{padding:1.25rem 1.5rem;min-height:400px}
+.sp{display:none;animation:fs .3s ease}.sp.ac{display:block}@keyframes fs{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.si{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin:1.5rem 0 .75rem;padding-bottom:6px;border-bottom:.5px solid var(--d3)}.si:first-child{margin-top:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.fd{display:flex;flex-direction:column;gap:4px}.fd label{font-size:12px;color:var(--t2);font-weight:500}.fd .rq{color:var(--er)}
+.fd input,.fd select,.fd textarea{background:var(--b1);border:.5px solid var(--d2);border-radius:var(--r);padding:8px 10px;font-size:13px;color:var(--t1);font-family:var(--f);width:100%;transition:.15s}
+.fd input:focus,.fd select:focus,.fd textarea:focus{outline:none;border-color:var(--ci);box-shadow:0 0 0 2px rgba(46,168,160,.15)}
+.fd input.er{border-color:var(--er);background:rgba(229,77,77,.06)}
+.fd .ht{font-size:11px;color:var(--t3)}.fd .em{font-size:11px;color:var(--er);display:none}
+.cr{background:rgba(46,168,160,.08);border:.5px solid rgba(46,168,160,.3);border-radius:var(--r);padding:8px 10px;font-size:13px;font-family:'JetBrains Mono',monospace;color:var(--ci);font-weight:500;min-height:36px;display:flex;align-items:center}
+.cfl{animation:cf .5s}@keyframes cf{0%{background:rgba(46,168,160,.25)}100%{background:rgba(46,168,160,.08)}}
+.lb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r);font-size:12px;font-weight:600}
+.lb-cr{background:rgba(229,77,77,.1);color:var(--er);border:.5px solid rgba(229,77,77,.3)}.lb-cx{background:rgba(245,166,35,.1);color:var(--wn);border:.5px solid rgba(245,166,35,.3)}.lb-rt{background:rgba(52,199,89,.1);color:var(--ok);border:.5px solid rgba(52,199,89,.3)}.lb-un{background:var(--b3);color:var(--t3);border:.5px solid var(--d3)}
+.pc{background:var(--b1);border:.5px solid var(--d3);border-radius:var(--rl);padding:1rem 1.25rem;margin-top:1rem}
+.pr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:.5px solid var(--d3);font-size:13px}.pr:last-child{border-bottom:none}
+.pl{color:var(--t2);font-size:12px}.pv{font-weight:500;font-size:13px;font-family:'JetBrains Mono',monospace}
+.rg{display:flex;gap:8px;flex-wrap:wrap}
+.ro{display:flex;align-items:center;gap:6px;padding:6px 12px;border:.5px solid var(--d2);border-radius:var(--r);cursor:pointer;font-size:13px;transition:.15s}
+.ro:hover{border-color:var(--ci)}.ro input{width:14px;height:14px;accent-color:var(--ci)}.ro.sel{border-color:var(--ci);background:rgba(46,168,160,.08)}
+.h2w{background:rgba(229,77,77,.08);border:.5px solid rgba(229,77,77,.3);border-radius:var(--r);padding:8px 12px;font-size:12px;color:var(--er);display:none;align-items:center;gap:8px}
+.sbd{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(46,168,160,.08);color:var(--ci);margin:2px}
+.al{background:rgba(245,166,35,.08);border:.5px solid rgba(245,166,35,.3);border-radius:var(--r);padding:8px 12px;font-size:12px;color:var(--wn);display:flex;align-items:center;gap:8px}
+.wb{background:var(--b1);border:.5px solid var(--d2);border-radius:var(--r);padding:.75rem 1rem;display:flex;gap:16px;align-items:flex-start}
+.wg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:.75rem}
+.wst{background:var(--b1);border:.5px solid var(--d3);border-radius:var(--r);padding:8px 10px;text-align:center}
+.wsv{font-size:16px;font-weight:600;font-family:'JetBrains Mono',monospace}.wsl{font-size:11px;color:var(--t2);margin-top:2px}
+.ft{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;border-top:.5px solid var(--d3);gap:12px;background:var(--b1)}
+.bt{padding:8px 18px;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--f);transition:.15s;border:.5px solid var(--d2);background:var(--b2);color:var(--t1);display:inline-flex;align-items:center;gap:6px}
+.bt:hover{background:var(--b3)}.bt.pm{background:var(--ci);color:#fff;border-color:var(--ci)}.bt.pm:hover{opacity:.9;transform:translateY(-1px)}
+.bt.dm{background:rgba(46,168,160,.08);color:var(--ci);border-color:rgba(46,168,160,.3);font-size:12px;padding:6px 14px}
+.s2{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.s-ok{background:rgba(52,199,89,.1);color:var(--ok);border:.5px solid rgba(52,199,89,.3)}.s-fl{background:rgba(229,77,77,.1);color:var(--er);border:.5px solid rgba(229,77,77,.3)}.s-wr{background:rgba(245,166,35,.1);color:var(--wn);border:.5px solid rgba(245,166,35,.3)}
+.htb{width:100%;border-collapse:collapse;font-size:12px;margin-top:.5rem}
+.htb th{background:var(--b3);color:var(--t2);padding:8px 6px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;border-bottom:1px solid var(--d3)}
+.htb td{padding:6px;border-bottom:.5px solid var(--d3);vertical-align:top}
+.htb select,.htb input[type=text],.htb textarea{background:var(--b1);border:.5px solid var(--d2);border-radius:4px;padding:4px 6px;font-size:12px;color:var(--t1);font-family:var(--f);width:100%}.htb textarea{resize:vertical;min-height:32px}
+.rtg{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+.rtg-l{background:rgba(52,199,89,.12);color:#34C759}.rtg-m{background:rgba(245,166,35,.12);color:#F5A623}.rtg-h{background:rgba(234,88,12,.12);color:#EA580C}.rtg-e{background:rgba(229,77,77,.15);color:#E54D4D}
+.hdl{background:none;border:none;color:var(--t3);cursor:pointer;font-size:14px;padding:2px;transition:.15s}.hdl:hover{color:var(--er)}
+.rm{display:grid;grid-template-columns:80px repeat(5,1fr);gap:2px;font-size:10px;margin:1rem 0}
+.rc{padding:6px 3px;text-align:center;border-radius:3px;font-weight:500;transition:.2s}
+.rh{background:var(--b3);color:var(--t2);font-weight:600;font-size:9px;text-transform:uppercase;letter-spacing:.03em}
+.rl{background:var(--b3);color:var(--t2);display:flex;align-items:center;justify-content:center;font-size:9px}
+.r-lo{background:rgba(52,199,89,.12);color:#34C759}.r-me{background:rgba(245,166,35,.12);color:#F5A623}.r-hi{background:rgba(234,88,12,.12);color:#EA580C}.r-ex{background:rgba(229,77,77,.15);color:#E54D4D}
+.rc.hl{outline:2px solid #fff;outline-offset:-1px;transform:scale(1.12);z-index:2;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.sc{background:var(--b1);border:.5px solid var(--d2);border-radius:var(--r);cursor:crosshair;touch-action:none;width:100%;height:120px}
+.sph{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--t3);font-size:13px;pointer-events:none}
+.rs{background:var(--b1);border:.5px solid var(--d3);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:1rem}
+.rst{font-size:13px;font-weight:600;color:var(--ci);margin-bottom:.5rem;display:flex;align-items:center;gap:6px}
+.cki{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}
+.ck-p{color:var(--ok)}.ck-f{color:var(--er)}.ck-w{color:var(--wn)}
+#tc{position:fixed;top:1rem;right:1rem;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.tst{padding:10px 16px;border-radius:var(--r);font-size:13px;font-family:var(--f);transform:translateX(120%);transition:transform .3s;display:flex;align-items:center;gap:8px;max-width:360px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.tst.sh{transform:translateX(0)}
+.ts-s{background:#065F46;color:#6EE7B7;border:.5px solid rgba(52,199,89,.3)}
+.ts-e{background:#7F1D1D;color:#FCA5A5;border:.5px solid rgba(229,77,77,.3)}
+.ts-w{background:#78350F;color:#FDE68A;border:.5px solid rgba(245,166,35,.3)}
+.ts-i{background:#164E63;color:#67E8F9;border:.5px solid rgba(46,168,160,.3)}
+
+/* زر 3D */
+.t3b{position:fixed;bottom:1.5rem;right:1.5rem;z-index:500;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#2EA8A0,#1a7a74);border:2px solid rgba(46,168,160,.4);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(46,168,160,.35);transition:.2s}
+.t3b:hover{transform:scale(1.1);box-shadow:0 6px 32px rgba(46,168,160,.5)}
+.t3b .dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid var(--b2)}
+
+/* لوحة 3D */
+.p3{position:fixed;top:0;left:0;right:0;bottom:0;background:#080c14;z-index:1000;display:none;flex-direction:column}
+.p3.op{display:flex}
+.p3t{height:50px;background:rgba(17,24,39,.95);border-bottom:1px solid var(--d3);display:flex;align-items:center;padding:0 16px;gap:8px;backdrop-filter:blur(12px);flex-shrink:0;z-index:10}
+.p3ti{font-size:14px;font-weight:600;color:var(--ci);margin-right:12px;display:flex;align-items:center;gap:6px}
+.p3b{padding:6px 12px;border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;font-family:var(--f);border:.5px solid var(--d2);background:var(--b3);color:var(--t2);transition:.15s;display:inline-flex;align-items:center;gap:4px}
+.p3b:hover{background:var(--b2);color:var(--t1)}.p3b.av{background:rgba(46,168,160,.08);color:var(--ci);border-color:rgba(46,168,160,.3)}
+.p3s{width:1px;height:24px;background:var(--d3);margin:0 4px}
+.p3x{margin-left:auto;width:36px;height:36px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;background:none;border:.5px solid var(--d2);color:var(--t2);cursor:pointer;font-size:16px;transition:.15s}
+.p3x:hover{background:rgba(229,77,77,.1);color:var(--er);border-color:rgba(229,77,77,.3)}
+.p3c{flex:1;position:relative;overflow:hidden}
+.p3c canvas{display:block}
+.p3i{position:absolute;bottom:16px;left:16px;background:rgba(8,12,20,.9);border:1px solid var(--d3);border-radius:var(--rl);padding:14px 18px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--t2);line-height:2;backdrop-filter:blur(12px);min-width:300px;z-index:5}
+.p3i .r{display:flex;justify-content:space-between;gap:16px}.p3i .v{color:var(--t1);font-weight:500}.p3i .l{color:var(--t3)}
+.p3lg{position:absolute;top:60px;right:16px;background:rgba(8,12,20,.85);border:1px solid var(--d3);border-radius:var(--r);padding:10px 14px;font-size:11px;color:var(--t2);backdrop-filter:blur(8px);line-height:2;z-index:5}
+.lgd{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+/* مؤشر التحميل */
+.p3ld{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--ci);font-size:14px;z-index:20;display:flex;align-items:center;gap:10px}
+.p3ld .spinner{width:24px;height:24px;border:3px solid var(--d3);border-top-color:var(--ci);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:640px){.g2,.g3,.g4{grid-template-columns:1fr}.p3i{font-size:10px;min-width:200px;padding:10px 12px}.p3lg{display:none}.p3t{flex-wrap:wrap;height:auto;padding:8px 12px;gap:4px}}
+@media(prefers-reduced-motion:reduce){.sp{animation:none}.cf{transition:none}.tst{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wiz">
+<div class="wh"><div><div class="wt"><i class="fa-solid fa-helmet-safety" style="color:var(--ci);margin-right:4px"></i> Lift Plan Management</div><div class="ws">Oil & Gas — ASME B30.9 · API RP 2D · OSHA 1926.1400 · Saudi Aramco GI-0002.102</div></div><div style="margin-left:auto;text-align:right"><div id="lB" class="lb lb-un"><i class="fa-regular fa-circle"></i> Unclassified</div><div style="font-size:11px;color:var(--t3);margin-top:3px">Classification</div></div></div>
+<div class="sb" id="sB"><div class="st ac" onclick="goS(1)"><div class="sn">1</div>Project</div><div class="st" onclick="goS(2)"><div class="sn">2</div>Load</div><div class="st" onclick="goS(3)"><div class="sn">3</div>Rigging</div><div class="st" onclick="goS(4)"><div class="sn">4</div>Crane</div><div class="st" onclick="goS(5)"><div class="sn">5</div>Site</div><div class="st" onclick="goS(6)"><div class="sn">6</div>Risk</div><div class="st" onclick="goS(7)"><div class="sn">7</div>Review</div></div>
+<div class="cb"><div class="cf" id="pB" style="width:0%"></div></div><div class="cl" id="pL">0 of 20 fields</div>
+<div class="bd">
+
+<!-- S1 -->
+<div class="sp ac" data-s="1">
+<div class="si">Project identification</div>
+<div class="g3"><div class="fd"><label><span>Lift Plan No.</span> <span class="rq">*</span></label><input id="liftId" type="text" placeholder="LP-2025-0001" oninput="vld('liftId','r');uP();clf()"><span class="em">Required</span></div><div class="fd"><label><span>Project / WO</span> <span class="rq">*</span></label><input id="projNo" type="text" placeholder="WO-2025-U3-047" oninput="vld('projNo','r');uP()"><span class="em">Required</span></div><div class="fd"><label>Revision</label><select id="revision"><option>Rev 00</option><option>Rev 01</option><option>Rev 02</option></select></div></div>
+<div class="si" style="margin-top:1rem">Site & facility</div>
+<div class="g2"><div class="fd"><label><span>Facility</span> <span class="rq">*</span></label><select id="facility" onchange="vld('facility','r');uP();chkH()"><option value="">— Select —</option><option value="refinery_u3">Refinery — Unit 3</option><option value="refinery_u7">Refinery — Unit 7</option><option value="offshore_a">Offshore Platform Alpha</option><option value="offshore_b">Offshore Platform Bravo</option><option value="lng_t1">LNG Terminal</option><option value="pipeline">Pipeline Station</option></select><span class="em">Required</span></div><div class="fd"><label><span>Unit / Area</span> <span class="rq">*</span></label><input id="unit" type="text" placeholder="Unit 3 / Area B" oninput="vld('unit','r');uP()"><span class="em">Required</span></div></div>
+<div class="g3" style="margin-top:10px"><div class="fd"><label>GPS Lat</label><input id="gpsLat" type="number" step="0.00001" placeholder="24.68320"></div><div class="fd"><label>GPS Lon</label><input id="gpsLon" type="number" step="0.00001" placeholder="46.72134"></div><div class="fd"><label><span>Soil Bearing (kPa)</span> <span class="rq">*</span></label><input id="soilGBP" type="number" step="10" placeholder="150" oninput="vld('soilGBP','r');uP()"><span class="em">Required</span></div></div>
+<div id="h2sW" class="h2w" style="margin-top:10px"><i class="fa-solid fa-triangle-exclamation"></i> H2S Hazard Zone — BA & gas monitor required.</div>
+<div class="si" style="margin-top:1rem">Schedule</div>
+<div class="g4"><div class="fd"><label><span>Date</span> <span class="rq">*</span></label><input id="liftDate" type="date" oninput="vld('liftDate','r');uP()"><span class="em">Required</span></div><div class="fd"><label><span>Time</span> <span class="rq">*</span></label><input id="liftTime" type="time" value="08:00" oninput="vld('liftTime','r');uP()"><span class="em">Required</span></div><div class="fd"><label>Duration (hrs)</label><input id="liftDur" type="number" min="0.5" max="24" step="0.5" placeholder="4"></div><div class="fd"><label>Shift</label><select id="shift"><option>Day</option><option>Night</option></select></div></div>
+<div class="si" style="margin-top:1rem">Lift classification</div>
+<div class="g2"><div class="fd"><label><span>Load Description</span> <span class="rq">*</span></label><input id="loadDesc" type="text" placeholder="Vessel V-201..." oninput="vld('loadDesc','r');uP();clf()"><span class="em">Required</span></div><div class="fd"><label><span>Gross Mass (kg)</span> <span class="rq">*</span></label><input id="loadMass" type="number" min="1" step="100" placeholder="50000" oninput="vld('loadMass','n');uP();clf()"><span class="em">&gt; 0</span></div></div>
+<div style="margin-top:10px"><div style="font-size:12px;font-weight:500;color:var(--t2);margin-bottom:6px">Lift type <span class="rq">*</span></div><div class="rg" id="ltG"><label class="ro" onclick="selR('routine',this);clf()"><input type="radio" name="lt" value="routine"> Routine</label><label class="ro" onclick="selR('complex',this);clf()"><input type="radio" name="lt" value="complex"> Complex</label><label class="ro" onclick="selR('critical',this);clf()"><input type="radio" name="lt" value="critical"> Critical</label><label class="ro" onclick="selR('tandem',this);clf()"><input type="radio" name="lt" value="tandem"> Tandem</label></div></div>
+<div class="si" style="margin-top:1rem">Personnel</div>
+<div class="g3"><div class="fd"><label><span>Rigging Engineer</span> <span class="rq">*</span></label><input id="rigEng" type="text" placeholder="Name + cert." oninput="vld('rigEng','r');uP()"><span class="em">Required</span></div><div class="fd"><label>Crane Operator</label><input id="craneOp" type="text" placeholder="Name + cert."></div><div class="fd"><label>Lift Supervisor</label><input id="liftSup" type="text" placeholder="Name"></div></div>
+<div class="g2" style="margin-top:10px"><div class="fd"><label>PTW No.</label><input id="ptwNo" type="text" placeholder="PTW-2025-00342" oninput="uP()"></div><div class="fd"><label>SIMOP No.</label><input id="simopNo" type="text" placeholder="SIMOP-U3-007"></div></div>
+<div class="si" style="margin-top:1rem">Standards</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px;padding:.5rem;background:var(--b1);border-radius:var(--r);border:.5px solid var(--d3)"><span class="sbd">ASME B30.9</span><span class="sbd">API RP 2D</span><span class="sbd">OSHA 1926.1400</span><span class="sbd">EN 13155</span><span class="sbd">LOLER 1998</span><span class="sbd">SA GI-0002.102</span></div>
+<div class="si" style="margin-top:1rem">Preview</div>
+<div class="pc"><div class="pr"><span class="pl">Plan</span><span class="pv" id="p1">—</span></div><div class="pr"><span class="pl">Facility</span><span class="pv" id="p2">—</span></div><div class="pr"><span class="pl">Date</span><span class="pv" id="p3">—</span></div><div class="pr"><span class="pl">Load</span><span class="pv" id="p4">—</span></div><div class="pr"><span class="pl">Mass</span><span class="pv" id="p5">—</span></div><div class="pr"><span class="pl">Engineer</span><span class="pv" id="p6">—</span></div><div class="pr"><span class="pl">PTW</span><span class="pv" id="p7">—</span></div></div>
+</div>
+
+<!-- S2 -->
+<div class="sp" data-s="2">
+<div class="si">Load dimensions</div>
+<div class="g4"><div class="fd"><label><span>Length (m)</span> <span class="rq">*</span></label><input id="loadL" type="number" step="0.1" placeholder="12.0" oninput="vld('loadL','n');uP()"><span class="em">&gt; 0</span></div><div class="fd"><label><span>Width (m)</span> <span class="rq">*</span></label><input id="loadW" type="number" step="0.1" placeholder="3.5" oninput="vld('loadW','n');uP()"><span class="em">&gt; 0</span></div><div class="fd"><label><span>Height (m)</span> <span class="rq">*</span></label><input id="loadH" type="number" step="0.1" placeholder="3.5" oninput="vld('loadH','n');uP()"><span class="em">&gt; 0</span></div><div class="fd"><label>Net Mass (kg)</label><input id="netMass" type="number" step="100" placeholder="48000"></div></div>
+<div class="si" style="margin-top:1rem">Center of Gravity</div>
+<div class="g3"><div class="fd"><label>CoG X (m)</label><input id="cogX" type="number" step="0.01" placeholder="0"></div><div class="fd"><label>CoG Y (m)</label><input id="cogY" type="number" step="0.01" placeholder="0"></div><div class="fd"><label><span>CoG Z (m)</span> <span class="rq">*</span></label><input id="cogZ" type="number" step="0.01" placeholder="1.75" oninput="vld('cogZ','n');uP()"><span class="em">&gt; 0</span></div></div>
+<div class="si" style="margin-top:1rem">Attachments</div>
+<div class="g3"><div class="fd"><label>Lift points</label><input id="liftPts" type="number" min="1" max="8" value="4"></div><div class="fd"><label>Lug type</label><select id="lugType"><option value="trunnion">Trunnions</option><option value="top_lug">Top lugs</option><option value="frame">Lifting frame</option></select></div><div class="fd"><label>Drawing ref.</label><input id="sketchRef" type="text" placeholder="DWG-V201-RIG-001"></div></div>
+<div class="si" style="margin-top:1rem">DAF</div>
+<div class="g2"><div class="fd"><label>DAF</label><div class="cr" id="dafR">1.10 — Routine</div></div><div class="fd"><span class="ht" style="margin-top:14px"><i class="fa-solid fa-circle-info" style="color:var(--ci)"></i> Routine 1.10 · Complex 1.15 · Critical 1.25 · Tandem 1.35</span></div></div>
+<div class="pc" style="margin-top:1rem"><div class="pr"><span class="pl">Dimensions</span><span class="pv" id="pD">—</span></div><div class="pr"><span class="pl">CoG Z</span><span class="pv" id="pC">—</span></div></div>
+</div>
+
+<!-- S3 -->
+<div class="sp" data-s="3">
+<div class="si">Sling configuration</div>
+<div class="g3"><div class="fd"><label><span>Sling type</span> <span class="rq">*</span></label><select id="slingType" onchange="vld('slingType','r');cSL()"><option value="">— Select —</option><option value="wire_rope">Wire rope</option><option value="chain">Chain Grade 80</option><option value="synthetic">Synthetic</option></select><span class="em">Required</span></div><div class="fd"><label><span>SWL each (t)</span> <span class="rq">*</span></label><input id="slingCap" type="number" step="0.5" placeholder="35" oninput="vld('slingCap','n');cSL()"><span class="em">&gt; 0</span></div><div class="fd"><label>Angle vert (deg)</label><input id="slingAng" type="number" min="0" max="90" step="5" value="60" oninput="cSL()"></div></div>
+<div class="si" style="margin-top:1rem">Hardware</div>
+<div class="g4"><div class="fd"><label>Shackle SWL (t)</label><input id="shkSWL" type="number" step="0.5" placeholder="55"></div><div class="fd"><label>Shackle qty</label><input id="shkQty" type="number" min="1" max="20" value="4"></div><div class="fd"><label>Spreader SWL (t)</label><input id="sprSWL" type="number" placeholder="0"></div><div class="fd"><label>Spreader len (m)</label><input id="sprLen" type="number" step="0.1" placeholder="0"></div></div>
+<div class="si" style="margin-top:1rem">Results</div>
+<div class="g3"><div class="fd"><label>Per sling</label><div class="cr" id="rSL">— t</div></div><div class="fd"><label>Utilization</label><div class="cr" id="rSU">— %</div></div><div class="fd"><label>Status</label><div class="cr" id="rSS">—</div></div></div>
+</div>
+
+<!-- S4 -->
+<div class="sp" data-s="4">
+<div class="si">Crane</div>
+<div class="g2"><div class="fd"><label><span>Type</span> <span class="rq">*</span></label><select id="craneType" onchange="vld('craneType','r');cCU()"><option value="">— Select —</option><option value="mobile_rough">Mobile RT</option><option value="mobile_truck">Mobile Truck</option><option value="crawler">Crawler</option><option value="tower">Tower</option></select><span class="em">Required</span></div><div class="fd"><label>Model</label><input id="craneModel" type="text" placeholder="Liebherr LTM 1300-6.2"></div></div>
+<div class="g4" style="margin-top:10px"><div class="fd"><label><span>Capacity (t)</span> <span class="rq">*</span></label><input id="craneCap" type="number" step="10" placeholder="300" oninput="vld('craneCap','n');cCU()"><span class="em">&gt; 0</span></div><div class="fd"><label><span>Boom (m)</span> <span class="rq">*</span></label><input id="boomLen" type="number" step="0.5" placeholder="30" oninput="vld('boomLen','n');cCU()"><span class="em">&gt; 0</span></div><div class="fd"><label><span>Radius (m)</span> <span class="rq">*</span></label><input id="workRad" type="number" step="0.5" placeholder="15" oninput="vld('workRad','n');cCU()"><span class="em">&gt; 0</span></div><div class="fd"><label>Boom angle (deg)</label><input id="boomAng" type="number" step="1" placeholder="72" oninput="cCU()"></div></div>
+<div class="g3" style="margin-top:10px"><div class="fd"><label>Chart cap (t)</label><input id="chartCap" type="number" placeholder="85" oninput="cCU()"></div><div class="fd"><label>Hook block (kg)</label><input id="hookBlk" type="number" placeholder="800"></div><div class="fd"><label>Counterweight</label><input id="cntWt" type="text" placeholder="100t + 40t"></div></div>
+<div class="si" style="margin-top:1rem">Results</div>
+<div class="g3"><div class="fd"><label>Required</label><div class="cr" id="rRC">— t</div></div><div class="fd"><label>Utilization</label><div class="cr" id="rCU">— %</div></div><div class="fd"><label>Status</label><div class="cr" id="rCS">—</div></div></div>
+</div>
+
+<!-- S5 -->
+<div class="sp" data-s="5">
+<div class="si">Ground</div>
+<div class="g2"><div class="fd"><label>Condition</label><select id="grdCnd"><option>Compacted</option><option>Concrete</option><option>Steel mats</option><option>Timber</option></select></div><div class="fd"><label>Status</label><select id="grdSt"><option>Prepared</option><option>Pending</option></select></div></div>
+<div class="g4" style="margin-top:10px"><div class="fd"><label>Pad L (m)</label><input id="padL" type="number" step="0.1" placeholder="2.0"></div><div class="fd"><label>Pad W (m)</label><input id="padW" type="number" step="0.1" placeholder="2.0"></div><div class="fd"><label>Pads</label><input id="padCt" type="number" min="1" max="8" value="4"></div><div class="fd"><label>Exclusion (m)</label><input id="exclZ" type="number" placeholder="20"></div></div>
+<div class="g3" style="margin-top:10px"><div class="fd"><label>Communication</label><select id="commM"><option>Radio</option><option>Hand signals</option><option>Both</option></select></div><div class="fd"><label>Banksman</label><input id="banksman" type="text" placeholder="Name"></div><div class="fd"><label>Night lighting</label><select id="nLt"><option>No</option><option>Portable</option></select></div></div>
+</div>
+
+<!-- S6 -->
+<div class="sp" data-s="6">
+<div class="si">Risk matrix</div>
+<div class="rm"><div class="rc rh"></div><div class="rc rh">Neg.</div><div class="rc rh">Minor</div><div class="rc rh">Mod.</div><div class="rc rh">Major</div><div class="rc rh">Cata.</div>
+<div class="rc rl">Certain</div><div class="rc r-me" data-r="5" data-s="1">5</div><div class="rc r-hi" data-r="5" data-s="2">10</div><div class="rc r-ex" data-r="5" data-s="3">15</div><div class="rc r-ex" data-r="5" data-s="4">20</div><div class="rc r-ex" data-r="5" data-s="5">25</div>
+<div class="rc rl">Likely</div><div class="rc r-lo" data-r="4" data-s="1">4</div><div class="rc r-me" data-r="4" data-s="2">8</div><div class="rc r-hi" data-r="4" data-s="3">12</div><div class="rc r-ex" data-r="4" data-s="4">16</div><div class="rc r-ex" data-r="4" data-s="5">20</div>
+<div class="rc rl">Possible</div><div class="rc r-lo" data-r="3" data-s="1">3</div><div class="rc r-me" data-r="3" data-s="2">6</div><div class="rc r-hi" data-r="3" data-s="3">9</div><div class="rc r-hi" data-r="3" data-s="4">12</div><div class="rc r-ex" data-r="3" data-s="5">15</div>
+<div class="rc rl">Unlikely</div><div class="rc r-lo" data-r="2" data-s="1">2</div><div class="rc r-lo" data-r="2" data-s="2">4</div><div class="rc r-me" data-r="2" data-s="3">6</div><div class="rc r-hi" data-r="2" data-s="4">8</div><div class="rc r-hi" data-r="2" data-s="5">10</div>
+<div class="rc rl">Rare</div><div class="rc r-lo" data-r="1" data-s="1">1</div><div class="rc r-lo" data-r="1" data-s="2">2</div><div class="rc r-lo" data-r="1" data-s="3">3</div><div class="rc r-me" data-r="1" data-s="4">4</div><div class="rc r-hi" data-r="1" data-s="5">5</div></div>
+<div class="si" style="margin-top:1rem">Hazard register <span class="rq">*</span></div>
+<div style="overflow-x:auto"><table class="htb"><thead><tr><th style="width:22%">Hazard</th><th style="width:10%">Like.</th><th style="width:10%">Sev.</th><th style="width:8%">Risk</th><th style="width:35%">Mitigation</th><th style="width:5%"></th></tr></thead><tbody id="hzB"></tbody></table></div>
+<button class="bt dm" style="margin-top:8px" onclick="addHz()"><i class="fa-solid fa-plus"></i> Add</button>
+<div class="si" style="margin-top:1rem">Pre-lift checklist</div>
+<div id="ckC" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px"></div>
+</div>
+
+<!-- S7 -->
+<div class="sp" data-s="7">
+<div class="si">Compliance</div><div class="rs" id="cmpS"></div>
+<div class="si">Summary</div><div class="rs" id="fSum"></div>
+<div class="si">Approvals</div>
+<div class="g2"><div><div style="font-size:12px;font-weight:500;color:var(--t2);margin-bottom:6px">Engineer <span class="rq">*</span></div><div style="position:relative"><canvas id="sc1" class="sc"></canvas><div class="sph" id="sp1"><i class="fa-solid fa-pen-nib"></i> Sign</div></div><button class="bt dm" style="margin-top:4px;font-size:11px" onclick="clrS(1)">Clear</button></div><div><div style="font-size:12px;font-weight:500;color:var(--t2);margin-bottom:6px">Supervisor <span class="rq">*</span></div><div style="position:relative"><canvas id="sc2" class="sc"></canvas><div class="sph" id="sp2"><i class="fa-solid fa-pen-nib"></i> Sign</div></div><button class="bt dm" style="margin-top:4px;font-size:11px" onclick="clrS(2)">Clear</button></div></div>
+</div>
+
+</div>
+<div class="ft">
+<div style="display:flex;gap:8px;align-items:center"><button class="bt dm" id="dmB" onclick="ldDemo()"><i class="fa-solid fa-bolt"></i> Load demo</button><span style="font-size:11px;color:var(--t3)">V-201 50t</span></div>
+<div style="display:flex;gap:8px"><button class="bt" id="bkB" onclick="goS(curS-1)" disabled style="opacity:.4;cursor:not-allowed"><i class="fa-solid fa-arrow-left"></i> Back</button><button class="bt pm" id="nxB" onclick="vldNx()">Next <i class="fa-solid fa-arrow-right"></i></button></div>
+</div>
+</div>
+
+<button class="t3b" id="t3Btn" title="Open 3D Visualization"><i class="fa-solid fa-cube"></i><div class="dot"></div></button>
+
+<div class="p3" id="p3P">
+<div class="p3t">
+<div class="p3ti"><i class="fa-solid fa-cube"></i> 3D Lift Visualization</div>
+<button class="p3b" onclick="window._3d.setCam('iso')"><i class="fa-solid fa-expand"></i> ISO</button>
+<button class="p3b" onclick="window._3d.setCam('front')"><i class="fa-solid fa-square"></i> Front</button>
+<button class="p3b" onclick="window._3d.setCam('side')"><i class="fa-solid fa-caret-right"></i> Side</button>
+<button class="p3b" onclick="window._3d.setCam('top')"><i class="fa-solid fa-arrow-down"></i> Top</button>
+<div class="p3s"></div>
+<button class="p3b" id="bWF" onclick="window._3d.togWF()"><i class="fa-solid fa-border-all"></i> Wire</button>
+<button class="p3b" id="bDM" onclick="window._3d.togDim()"><i class="fa-solid fa-ruler"></i> Dims</button>
+<button class="p3b" id="bZN" onclick="window._3d.togZone()"><i class="fa-solid fa-circle-radiation"></i> Zone</button>
+<button class="p3x" onclick="window._3d.close()"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div class="p3c" id="c3C">
+<div class="p3ld" id="p3Ld"><div class="spinner"></div> Initializing 3D engine...</div>
+<div class="p3i" id="p3I" style="display:none"></div>
+<div class="p3lg">
+<div><span class="lgd" style="background:#E8B730"></span>Crane body</div>
+<div><span class="lgd" style="background:#C8CDD4"></span>Lattice boom</div>
+<div><span class="lgd" style="background:#607880"></span>Load vessel</div>
+<div><span class="lgd" style="background:#FF6B35"></span>Slings</div>
+<div><span class="lgd" style="background:#00E5A0"></span>Dimensions</div>
+<div><span class="lgd" style="background:rgba(229,77,77,.4)"></span>Exclusion zone</div>
+<div><span class="lgd" style="background:#2EA8A0"></span>Working radius</div>
+</div>
+</div>
+</div>
+
+<div id="tc"></div>
+
+<!-- منطق المعالج -->
+<script>
+var curS=1,ltV='',hzId=0,sigD={1:false,2:false},sigCtx={},sigDr={1:false,2:false};
+var sNm=['Project','Load','Rigging','Crane','Site','Risk','Review'];
+var sRq={1:['liftId','projNo','facility','unit','soilGBP','liftDate','liftTime','loadDesc','loadMass','rigEng'],2:['loadL','loadW','loadH','cogZ'],3:['slingType','slingCap'],4:['craneType','craneCap','boomLen','workRad'],5:[],6:[],7:[]};
+var ckIt=['Crane inspected','Load chart verified','Rigging inspected','Pads positioned','Zone barricaded','Ground assessed','Personnel briefed','Comms tested','Weather OK','Emergency reviewed','PTW issued','H2S calibrated','Loose items removed','Path clear','Banksman ready'];
+var dfHz=[{h:'Crane overturn',l:'3',s:'4',m:'Verify GBP. Outrigger pads. Monitor level.'},{h:'Sling failure',l:'2',s:'5',m:'Correct angle. Verify SWL. Inspect. Apply DAF.'},{h:'Dropped object',l:'3',s:'5',m:'Secondary containment. Exclusion zone. Tag lines.'},{h:'Personnel struck',l:'3',s:'4',m:'Barricade zone. Essential personnel only.'},{h:'Live process',l:'2',s:'5',m:'SIMOP approval. Hot work permits. ESD agreed.'},{h:'Adverse weather',l:'3',s:'3',m:'Monitor wind. Abort >20 m/s. No lightning 10km.'},{h:'Ground failure',l:'2',s:'4',m:'Geotech assessment. Adequate mats. Level surface.'}];
+function $(i){return document.getElementById(i)}
+function vl(i){var e=$(i);return e?e.value.trim():''}
+function nm(i){return parseFloat(vl(i))||0}
+function fm(n,d){return n.toFixed(d===undefined?1:d)}
+function toast(m,t){t=t||'i';var ic={s:'fa-circle-check',e:'fa-circle-xmark',w:'fa-triangle-exclamation',i:'fa-circle-info'};var tc={s:'ts-s',e:'ts-e',w:'ts-w',i:'ts-i'};var d=document.createElement('div');d.className='tst '+tc[t];d.innerHTML='<i class="fa-solid '+ic[t]+'"></i> '+m;$('tc').appendChild(d);setTimeout(function(){d.classList.add('sh')},20);setTimeout(function(){d.classList.remove('sh');setTimeout(function(){d.remove()},300)},3500)}
+function flc(i){var e=$(i);if(!e)return;e.classList.remove('cfl');void e.offsetWidth;e.classList.add('cfl')}
+function goS(n){if(n<1||n>7)return;curS=n;document.querySelectorAll('.st').forEach(function(t,i){t.className='st';if(i+1===n)t.className+=' ac';else if(i+1<n)t.className+=' dn'});document.querySelectorAll('.sp').forEach(function(p){p.classList.remove('ac')});var tg=document.querySelector('.sp[data-s="'+n+'"]');if(tg)tg.classList.add('ac');var bb=$('bkB'),nb=$('nxB'),db=$('dmB');bb.disabled=n===1;bb.style.opacity=n===1?'.4':'1';bb.style.cursor=n===1?'not-allowed':'pointer';db.style.display=n===1?'':'none';if(n===7){nb.innerHTML='<i class="fa-solid fa-paper-plane"></i> Submit';nb.onclick=subP}else{nb.innerHTML='Next: '+sNm[n]+' <i class="fa-solid fa-arrow-right"></i>';nb.onclick=vldNx}if(n===3)cSL();if(n===4)cCU();if(n===6&&$('hzB').children.length===0)initHz();if(n===7)genRev();uProg();window.scrollTo({top:0,behavior:'smooth'})}
+function vldNx(){var rq=sRq[curS]||[];var ok=true,fst=null;rq.forEach(function(i){if(!vld(i,'r')&&!fst)fst=$(i);if(!vld(i,'r'))ok=false});if(curS===1&&!ltV){ok=false;$('ltG').style.outline='1px solid var(--er)';setTimeout(function(){$('ltG').style.outline='none'},2000)}if(curS===6&&$('hzB').children.length===0){ok=false;toast('Add at least one hazard','w')}if(ok){toast(sNm[curS-1]+' OK','s');goS(curS+1)}else{toast('Complete required fields','e');if(fst)fst.scrollIntoView({behavior:'smooth',block:'center'})}}
+function vld(i,t){var e=$(i);if(!e)return true;var v=e.value.trim(),o=true;if(t==='r')o=v.length>0;if(t==='n')o=v.length>0&&!isNaN(v)&&Number(v)>0;e.className=o?'':'er';return o}
+function selR(v,el){ltV=v;document.querySelectorAll('.ro').forEach(function(o){o.className='ro'+(o===el?' sel':'')})}
+function clf(){var m=nm('loadMass'),t=ltV,c='un',l='<i class="fa-regular fa-circle"></i> Unclassified';if(t==='critical'||m>=45000){c='cr';l='<i class="fa-solid fa-circle-exclamation"></i> Critical'}else if(t==='complex'||t==='tandem'||m>=10000){c='cx';l='<i class="fa-solid fa-triangle-exclamation"></i> Complex'}else if(t==='routine'&&m>0){c='rt';l='<i class="fa-solid fa-circle-check"></i> Routine'}$('lB').className='lb lb-'+c;$('lB').innerHTML=l;uProg()}
+function chkH(){var f=vl('facility');$('h2sW').style.display=['refinery_u3','refinery_u7','offshore_a','offshore_b'].indexOf(f)>=0?'flex':'none'}
+function uP(){var fO={refinery_u3:'Refinery U3',refinery_u7:'Refinery U7',offshore_a:'Platform Alpha',offshore_b:'Platform Bravo',lng_t1:'LNG',pipeline:'Pipeline'};$('p1').textContent=vl('liftId')||'—';$('p2').textContent=fO[vl('facility')]||'—';$('p3').textContent=(vl('liftDate')&&vl('liftTime'))?vl('liftDate')+' '+vl('liftTime'):'—';$('p4').textContent=vl('loadDesc')||'—';var m=nm('loadMass');$('p5').textContent=m?m.toLocaleString()+' kg':'—';$('p6').textContent=vl('rigEng')||'—';$('p7').textContent=vl('ptwNo')||'—';var l=nm('loadL'),w=nm('loadW'),h=nm('loadH');$('pD').textContent=(l>0&&w>0&&h>0)?l+'x'+w+'x'+h+' m':'—';$('pC').textContent=nm('cogZ')>0?nm('cogZ')+' m':'—';var daf=gDAF();$('dafR').textContent=fm(daf,2)+' — '+({routine:'Routine',complex:'Complex',critical:'Critical',tandem:'Tandem'}[ltV]||'Default');uProg()}
+function gDAF(){var c=vl('dafC');if(c&&parseFloat(c)>=1)return parseFloat(c);return{routine:1.10,complex:1.15,critical:1.25,tandem:1.35}[ltV]||1.10}
+function uProg(){var d=0,all=[];for(var s=1;s<=curS;s++)(sRq[s]||[]).forEach(function(f){all.push(f)});all.forEach(function(i){if(vl(i).length>0)d++});if(ltV)d++;if($('hzB')&&$('hzB').children.length>0)d++;if(sigD[1])d++;if(sigD[2])d++;$('pB').style.width=Math.round(Math.min(100,d/20*100))+'%';$('pL').textContent=d+' of 20 fields'}
+function cSL(){var m=nm('loadMass'),daf=gDAF(),adj=m*daf,sc=nm('slingCap'),ns=Math.max(1,nm('liftPts')||4),ang=Math.max(0,Math.min(89,nm('slingAng')||60)),ca=Math.cos(ang*Math.PI/180);var lps=ca>0.01?(adj/ns/ca)/1000:999,ut=sc>0?lps/sc*100:0;$('rSL').textContent=fm(lps,2)+' t';$('rSU').textContent=fm(ut,1)+' %';if(ut>0&&ut<=100)$('rSS').innerHTML='<span class="s2 s-ok"><i class="fa-solid fa-check"></i> PASS</span>';else if(ut>100)$('rSS').innerHTML='<span class="s2 s-fl"><i class="fa-solid fa-xmark"></i> OVER</span>';else $('rSS').textContent='—';flc('rSL');flc('rSU')}
+function cCU(){var m=nm('loadMass'),daf=gDAF(),hlk=m*daf,hbw=nm('hookBlk')||800,tr=(hlk+hbw)/1000,cc=nm('chartCap')||nm('craneCap'),ut=cc>0?tr/cc*100:0,bl=nm('boomLen'),ba=(nm('boomAng')||72)*Math.PI/180,th=bl>0?bl*Math.sin(ba):0,cl=th-nm('loadH');$('rRC').textContent=fm(tr,2)+' t';$('rCU').textContent=fm(ut,1)+' %';if(ut>0&&ut<=80)$('rCS').innerHTML='<span class="s2 s-ok"><i class="fa-solid fa-check"></i> OK</span>';else if(ut>80&&ut<=100)$('rCS').innerHTML='<span class="s2 s-wr"><i class="fa-solid fa-exclamation"></i> MARGINAL</span>';else if(ut>100)$('rCS').innerHTML='<span class="s2 s-fl"><i class="fa-solid fa-xmark"></i> OVER</span>';else $('rCS').textContent='—';flc('rRC');flc('rCU')}
+function addHz(h,l,s,m){hzId++;var id=hzId,r=parseInt(l||'3')*parseInt(s||'3'),rc=r<=4?'l':r<=9?'m':r<=16?'h':'e',rl=r<=4?'LOW':r<=9?'MED':r<=16?'HIGH':'EXTREME',tr=document.createElement('tr');tr.id='hz-'+id;tr.innerHTML='<td><input type="text" value="'+(h||'')+'"></td><td><select onchange="uHR('+id+')"><option value="1"'+(l==='1'?' selected':'')+'>Rare</option><option value="2"'+(l==='2'?' selected':'')+'>Unlikely</option><option value="3"'+(l==='3'?' selected':'')+'>Possible</option><option value="4"'+(l==='4'?' selected':'')+'>Likely</option><option value="5"'+(l==='5'?' selected':'')+'>Certain</option></select></td><td><select onchange="uHR('+id+')"><option value="1"'+(s==='1'?' selected':'')+'>Neg.</option><option value="2"'+(s==='2'?' selected':'')+'>Minor</option><option value="3"'+(s==='3'?' selected':'')+'>Mod.</option><option value="4"'+(s==='4'?' selected':'')+'>Major</option><option value="5"'+(s==='5'?' selected':'')+'>Cata.</option></select></td><td><span class="rtg rtg-'+rc+'" id="hr-'+id+'">'+rl+' ('+r+')</span></td><td><textarea rows="2">'+(m||'')+'</textarea></td><td><button class="hdl" onclick="rmHz('+id+')"><i class="fa-solid fa-trash-can"></i></button></td>';$('hzB').appendChild(tr);uProg()}
+function uHR(id){var row=$('hz-'+id);if(!row)return;var lk=parseInt(row.querySelector('td:nth-child(2) select').value),sv=parseInt(row.querySelector('td:nth-child(3) select').value),r=lk*sv,rc=r<=4?'l':r<=9?'m':r<=16?'h':'e',rl=r<=4?'LOW':r<=9?'MED':r<=16?'HIGH':'EXTREME',tag=$('hr-'+id);tag.className='rtg rtg-'+rc;tag.textContent=rl+' ('+r+')';document.querySelectorAll('.rc.hl').forEach(function(c){c.classList.remove('hl')});var cl=document.querySelector('.rc[data-r="'+lk+'"][data-s="'+sv+'"]');if(cl)cl.classList.add('hl')}
+function rmHz(id){var r=$('hz-'+id);if(r)r.remove();uProg()}
+function initHz(){dfHz.forEach(function(h){addHz(h.h,h.l,h.s,h.m)});var c=$('ckC');c.innerHTML='';ckIt.forEach(function(it,i){var d=document.createElement('div');d.className='cki';d.innerHTML='<input type="checkbox" id="ck'+i+'" style="accent-color:var(--ci);width:15px;height:15px;cursor:pointer"> <label for="ck'+i+'" style="cursor:pointer;font-size:12px;color:var(--t2)">'+it+'</label>';c.appendChild(d)})}
+function genRev(){var m=nm('loadMass'),daf=gDAF(),sc=nm('slingCap'),ns=Math.max(1,nm('liftPts')||4),ang=Math.max(0,nm('slingAng')||60),ca=Math.cos(ang*Math.PI/180),hl=m*daf,lps=ca>0.01?(hl/ns/ca)/1000:0,sOk=sc>0&&lps<=sc,cc=nm('chartCap')||nm('craneCap'),tr=hl/1000,cOk=cc>0&&tr<=cc*.8;var cks=[{l:'Classified',o:!!ltV,w:!ltV},{l:'Sling OK',o:sOk,w:!sOk},{l:'Crane <80%',o:cOk,w:!cOk},{l:'Hazards set',o:$('hzB').children.length>0},{l:'No EXTREME residual',o:$('hzB').querySelectorAll('.rtg-h,.rtg-e').length===0},{l:'Engineer set',o:vl('rigEng').length>0},{l:'PTW set',o:vl('ptwNo').length>0,w:vl('ptwNo').length===0}];var h='';cks.forEach(function(c){var ic=c.f?'ck-f':c.w?'ck-w':c.o?'ck-p':'ck-f';h+='<div class="cki"><i class="fa-solid '+(c.o?'fa-circle-check ck-p':c.w?'fa-triangle-exclamation ck-w':'fa-circle-xmark ck-f')+'"></i><span style="font-size:13px">'+c.l+'</span></div>'});$('cmpS').innerHTML='<div class="rst"><i class="fa-solid fa-clipboard-check"></i> Compliance</div>'+h;var fO={refinery_u3:'Refinery U3',refinery_u7:'Refinery U7',offshore_a:'Platform Alpha',offshore_b:'Platform Bravo',lng_t1:'LNG',pipeline:'Pipeline'},sTO={wire_rope:'Wire rope',chain:'Chain',synthetic:'Synthetic'},cTO={mobile_rough:'Mobile RT',mobile_truck:'Mobile Truck',crawler:'Crawler',tower:'Tower'};var rows=[['Plan',vl('liftId')],['Facility',fO[vl('facility')]||'—'],['Unit',vl('unit')],['Load',vl('loadDesc')],['Mass',m?m.toLocaleString()+' kg':'—'],['Dims',(nm('loadL')>0?nm('loadL')+'x'+nm('loadW')+'x'+nm('loadH')+' m':'—')],['DAF',fm(daf,2)],['Sling',sTO[vl('slingType')]||'—'],['Per sling',lps>0?fm(lps,2)+' t':'—'],['Hook',fm(tr,2)+' t'],['Crane',cTO[vl('craneType')]||'—'],['Model',vl('craneModel')],['Util.',cc>0?fm(tr/cc*100,1)+'%':'—'],['Engineer',vl('rigEng')]];var sh='<div class="rst"><i class="fa-solid fa-file-lines"></i> Data</div>';rows.forEach(function(r){sh+='<div class="pr"><span class="pl">'+r[0]+'</span><span class="pv">'+r[1]+'</span></div>'});$('fSum').innerHTML=sh}
+function subP(){if(!sigD[1]||!sigD[2]){toast('Both signatures required','e');return}toast('Plan '+vl('liftId')+' submitted','s')}
+function initSig(){[1,2].forEach(function(n){var cv=$('sc'+n);if(!cv)return;var ctx=cv.getContext('2d');sigCtx[n]=ctx;var r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);ctx.strokeStyle='#2EA8A0';ctx.lineWidth=2;ctx.lineCap='round';function gp(e){var r=cv.getBoundingClientRect();var t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top}}function sd(e){e.preventDefault();sigDr[n]=true;var p=gp(e);ctx.beginPath();ctx.moveTo(p.x,p.y);$('sp'+n).style.display='none'}function dr(e){if(!sigDr[n])return;e.preventDefault();var p=gp(e);ctx.lineTo(p.x,p.y);ctx.stroke();sigD[n]=true;uProg()}function st(){sigDr[n]=false}cv.addEventListener('mousedown',sd);cv.addEventListener('mousemove',dr);cv.addEventListener('mouseup',st);cv.addEventListener('mouseleave',st);cv.addEventListener('touchstart',sd,{passive:false});cv.addEventListener('touchmove',dr,{passive:false});cv.addEventListener('touchend',st)})}
+function clrS(n){var cv=$('sc'+n),ctx=sigCtx[n];if(!cv||!ctx)return;ctx.clearRect(0,0,cv.width,cv.height);sigD[n]=false;$('sp'+n).style.display='';uProg()}
+function ldDemo(){$('liftId').value='LP-2025-V201';$('projNo').value='WO-2025-U3-047';$('facility').value='refinery_u3';$('unit').value='Unit 3 / Area B';$('gpsLat').value='24.68320';$('gpsLon').value='46.72134';$('soilGBP').value='150';var d=new Date();$('liftDate').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');$('liftTime').value='08:00';$('liftDur').value='6';$('loadDesc').value='Vessel V-201 Crude Separator';$('loadMass').value='50000';$('rigEng').value='Ahmed Al-Rashidi LEEA #AR-2241';$('craneOp').value='Khalid Al-Sayed NCCCO #KS-9821';$('liftSup').value='Mohammed Al-Harbi';$('ptwNo').value='PTW-2025-00342';$('simopNo').value='SIMOP-U3-007';document.querySelectorAll('.ro').forEach(function(o){o.className='ro'});document.querySelectorAll('.ro')[2].className='ro sel';ltV='critical';$('loadL').value='12';$('loadW').value='3.5';$('loadH').value='3.5';$('netMass').value='48000';$('cogZ').value='1.75';$('liftPts').value='4';$('slingType').value='wire_rope';$('slingCap').value='35';$('slingAng').value='60';$('shkSWL').value='55';$('shkQty').value='4';$('craneType').value='mobile_rough';$('craneModel').value='Liebherr LTM 1300-6.2';$('craneCap').value='300';$('boomLen').value='30';$('workRad').value='15';$('boomAng').value='72';$('chartCap').value='85';$('hookBlk').value='800';$('cntWt').value='100t + 40t superlift';$('padL').value='2';$('padW').value='2';$('padCt').value='4';$('exclZ').value='25';$('banksman').value='Faisal Al-Otaibi';chkH();uP();clf();['liftId','projNo','facility','unit','soilGBP','liftDate','liftTime','loadDesc','loadMass','rigEng','loadL','loadW','loadH','cogZ','slingType','slingCap','craneType','craneCap','boomLen','workRad'].forEach(function(i){var e=$(i);if(e)e.className=''});toast('Demo loaded — V-201 50t','s')}
+document.addEventListener('DOMContentLoaded',function(){initSig();uProg()});
+</script>
+
+<!-- Three.js 3D Scene — منفصل تماماً -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ═══════════════════════════════════════════
+   مدير المشهد ثلاثي الأبعاد
+   ═══════════════════════════════════════════ */
+class LiftScene3D {
+  constructor() {
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+    this.controls = null;
+    this.animId = null;
+    this.isRunning = false;
+    this.wireframe = false;
+    this.showDims = false;
+    this.showZone = false;
+
+    /* مجموعات قابلة للإزالة */
+    this.dynamicObjects = [];
+
+    /* عناصر خاصة */
+    this.dimGroup = null;
+    this.zoneMesh = null;
+    this.zoneEdge = null;
+
+    this.ready = false;
+  }
+
+  /* قراءة قيمة من النموذج */
+  gv(id, def) {
+    const el = document.getElementById(id);
+    if (!el) return def;
+    const v = parseFloat(el.value);
+    return isNaN(v) ? def : v;
+  }
+
+  /* تهيئة المشهد */
+  init() {
+    const container = document.getElementById('c3C');
+    if (!container) { console.error('Container not found'); return false; }
+
+    const W = container.clientWidth;
+    const H = container.clientHeight;
+    if (W < 10 || H < 10) { console.error('Container too small:', W, H); return false; }
+
+    /* المشهد */
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x080c14);
+    this.scene.fog = new THREE.FogExp2(0x080c14, 0.006);
+
+    /* الكاميرا */
+    this.camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 500);
+    this.camera.position.set(38, 28, 38);
+
+    /* المصيّر */
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer.setSize(W, H);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
+    container.appendChild(this.renderer.domElement);
+
+    /* التحكم */
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.target.set(12, 8, 10);
+    this.controls.maxPolarAngle = Math.PI * 0.85;
+    this.controls.minDistance = 8;
+    this.controls.maxDistance = 150;
+
+    /* إضاءة */
+    const amb = new THREE.AmbientLight(0x445566, 0.8);
+    this.scene.add(amb);
+
+    const sun = new THREE.DirectionalLight(0xffeedd, 2.0);
+    sun.position.set(25, 45, 20);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -50;
+    sun.shadow.camera.right = 50;
+    sun.shadow.camera.top = 50;
+    sun.shadow.camera.bottom = -50;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 120;
+    sun.shadow.bias = -0.001;
+    this.scene.add(sun);
+
+    const fill = new THREE.DirectionalLight(0x88aacc, 0.5);
+    fill.position.set(-20, 15, -15);
+    this.scene.add(fill);
+
+    const rim = new THREE.PointLight(0x2ea8a0, 0.4, 60);
+    rim.position.set(0, 20, -10);
+    this.scene.add(rim);
+
+    /* بناء المشهد الثابت */
+    this._buildGround();
+    this._buildBarricades();
+
+    /* مجموعة الأبعاد */
+    this.dimGroup = new THREE.Group();
+    this.dimGroup.visible = false;
+    this.scene.add(this.dimGroup);
+
+    /* بناء المحتوى الديناميكي */
+    this.rebuildDynamic();
+
+    /* تغيير الحجم */
+    this._resizeHandler = () => this._onResize();
+    window.addEventListener('resize', this._resizeHandler);
+
+    this.ready = true;
+    return true;
+  }
+
+  _onResize() {
+    const c = document.getElementById('c3C');
+    if (!c || !this.camera || !this.renderer) return;
+    const W = c.clientWidth;
+    const H = c.clientHeight;
+    if (W < 10 || H < 10) return;
+    this.camera.aspect = W / H;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(W, H);
+  }
+
+  /* إزالة كل العناصر الديناميكية */
+  _clearDynamic() {
+    this.dynamicObjects.forEach(obj => {
+      this.scene.remove(obj);
+      obj.traverse(child => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+          else child.material.dispose();
+        }
+      });
+    });
+    this.dynamicObjects = [];
+    while (this.dimGroup.children.length) {
+      const c = this.dimGroup.children[0];
+      this.dimGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
+        else c.material.dispose();
+      }
+    }
+    if (this.zoneMesh) { this.scene.remove(this.zoneMesh); this.zoneMesh.geometry.dispose(); this.zoneMesh.material.dispose(); this.zoneMesh = null; }
+    if (this.zoneEdge) { this.scene.remove(this.zoneEdge); this.zoneEdge.geometry.dispose(); this.zoneEdge.material.dispose(); this.zoneEdge = null; }
+  }
+
+  /* إعادة بناء المحتوى الديناميكي */
+  rebuildDynamic() {
+    if (!this.scene) return;
+    this._clearDynamic();
+    this._buildCrane();
+    this._buildLoad();
+    this._buildSlings();
+    this._buildZone();
+    this._buildRadiusCircle();
+    this._buildDimensions();
+    this.dimGroup.visible = this.showDims;
+    this._updateInfo();
+  }
+
+  /* ═══ أرضية ═══ */
+  _buildGround() {
+    const gGeo = new THREE.PlaneGeometry(150, 150);
+    const gMat = new THREE.MeshStandardMaterial({ color: 0x151c28, roughness: 0.95 });
+    const g = new THREE.Mesh(gGeo, gMat);
+    g.rotation.x = -Math.PI / 2;
+    g.receiveShadow = true;
+    this.scene.add(g);
+
+    const grid = new THREE.GridHelper(150, 75, 0x252d3d, 0x1c2430);
+    grid.position.y = 0.02;
+    this.scene.add(grid);
+  }
+
+  /* حواجز المنطقة الحرجة */
+  _buildBarricades() {
+    const eR = this.gv('exclZ', 25);
+    const bMat = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.5 });
+    const segs = 48;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const an = ((i + 0.5) / segs) * Math.PI * 2;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.12), bMat);
+      post.position.set(Math.cos(a) * eR, 0.3, Math.sin(a) * eR + 10);
+      post.lookAt(Math.cos(an) * eR, 0.3, Math.sin(an) * eR + 10);
+      this.scene.add(post);
+    }
+    /* شريط أحمر بين الحواجز */
+    const stripPts = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      stripPts.push(new THREE.Vector3(Math.cos(a) * eR, 0.7, Math.sin(a) * eR + 10));
+    }
+    const stripGeo = new THREE.BufferGeometry().setFromPoints(stripPts);
+    const strip = new THREE.Line(stripGeo, new THREE.LineBasicMaterial({ color: 0xe54d4d, linewidth: 2 }));
+    this.scene.add(strip);
+  }
+
+  /* ═══ الرافعة ═══ */
+  _buildCrane() {
+    const grp = new THREE.Group();
+    const bLen = this.gv('boomLen', 30);
+    const bAng = this.gv('boomAng', 72) * Math.PI / 180;
+
+    const bodyM = new THREE.MeshStandardMaterial({ color: 0xe8b730, roughness: 0.35, metalness: 0.3 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 });
+    const boomM = new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.4, metalness: 0.5 });
+
+    /* مركبة */
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.3, 9), bodyM);
+    chassis.position.set(0, 0.65, 0); chassis.castShadow = true;
+    grp.add(chassis);
+
+    /* محاور */
+    for (let z of [-3.5, -1.2, 1.2, 3.5]) {
+      for (let x of [-2, 2]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.7, 12), darkM);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(x, 0.45, z);
+        grp.add(w);
+      }
+    }
+
+    /* كابينة */
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.6, 2.4), bodyM);
+    cab.position.set(0, 2.6, -2.8); cab.castShadow = true;
+    grp.add(cab);
+    const win = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 1.3),
+      new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.5, metalness: 0.9, roughness: 0.1 })
+    );
+    win.position.set(0, 3.0, -1.58);
+    grp.add(win);
+
+    /* برج */
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2, 1.6, 16), bodyM);
+    turret.position.set(0, 4.55, 0); turret.castShadow = true;
+    grp.add(turret);
+
+    /* ماست */
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(0.9, 7, 0.9), bodyM);
+    mast.position.set(0, 8.8, -1); mast.castShadow = true;
+    grp.add(mast);
+
+    /* أذرع دعم الماست */
+    const supM = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.5, roughness: 0.4 });
+    for (let s of [-1, 1]) {
+      const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 5.5, 6), supM);
+      sup.position.set(s * 2.8, 8.5, -1);
+      sup.rotation.z = s * 0.45;
+      grp.add(sup);
+    }
+
+    /* A-frame */
+    for (let s of [-1, 1]) {
+      const af = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5, 6), supM);
+      af.position.set(s * 0.65, 12, -1);
+      af.rotation.z = s * 0.3;
+      grp.add(af);
+    }
+
+    /* ═══ البوم الهيكلي ═══ */
+    const boomGrp = new THREE.Group();
+    boomGrp.rotation.z = bAng - Math.PI / 2;
+
+    const nSeg = 24;
+    const segL = bLen / nSeg;
+    const bW = 1.3;
+
+    /* أوتار رئيسية */
+    const chordMat = new THREE.LineBasicMaterial({ color: 0xc8cdd4 });
+    for (let dx of [-bW/2, bW/2]) {
+      for (let dz of [-bW/2, bW/2]) {
+        const pts = [];
+        for (let i = 0; i <= nSeg; i++) pts.push(new THREE.Vector3(i * segL, dx, dz));
+        boomGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), chordMat));
+      }
+    }
+
+    /* حلقات + عوارض X */
+    const latMat = new THREE.LineBasicMaterial({ color: 0x888888 });
+    for (let i = 0; i <= nSeg; i++) {
+      const x = i * segL;
+      const ring = [
+        new THREE.Vector3(x, -bW/2, -bW/2),
+        new THREE.Vector3(x, -bW/2, bW/2),
+        new THREE.Vector3(x, bW/2, bW/2),
+        new THREE.Vector3(x, bW/2, -bW/2),
+        new THREE.Vector3(x, -bW/2, -bW/2)
+      ];
+      boomGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), latMat));
+
+      if (i < nSeg) {
+        const nx = x + segL;
+        boomGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(x, -bW/2, -bW/2), new THREE.Vector3(nx, bW/2, bW/2)
+        ]), latMat));
+        boomGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(x, bW/2, -bW/2), new THREE.Vector3(nx, -bW/2, bW/2)
+        ]), latMat));
+      }
+    }
+
+    /* أنابيب بوم صلبة (للظل) */
+    const boomSolid = new THREE.Mesh(
+      new THREE.BoxGeometry(bLen, bW * 0.15, bW * 0.15),
+      new THREE.MeshStandardMaterial({ color: 0xc8cdd4, roughness: 0.5, metalness: 0.4, transparent: true, opacity: 0.3 })
+    );
+    boomSolid.position.set(bLen / 2, 0, 0);
+    boomSolid.castShadow = true;
+    boomGrp.add(boomSolid);
+
+    /* كتلة الخطاف */
+    const hblk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.9), darkM);
+    hblk.position.set(bLen, 0, 0); hblk.castShadow = true;
+    boomGrp.add(hblk);
+
+    /* خطاف */
+    const hCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(bLen, -0.7, 0),
+      new THREE.Vector3(bLen, -1.8, 0.35),
+      new THREE.Vector3(bLen, -2.3, 0),
+      new THREE.Vector3(bLen, -1.8, -0.35),
+      new THREE.Vector3(bLen, -0.7, 0)
+    ]);
+    const hMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(hCurve, 20, 0.13, 8, false),
+      new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.7, roughness: 0.3 })
+    );
+    boomGrp.add(hMesh);
+
+    boomGrp.position.set(0, 5.3, 0);
+    grp.add(boomGrp);
+
+    /* أوتار دعم خلفية */
+    const pMat = new THREE.LineBasicMaterial({ color: 0xcccc88 });
+    const tipX = bLen * Math.cos(bAng);
+    const tipY = bLen * Math.sin(bAng) + 5.3;
+    for (let s of [-0.35, 0.35]) {
+      boomGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 13.5 - 5.3, s),
+        new THREE.Vector3(bLen, tipY - 5.3, s)
+      ]), pMat));
+    }
+
+    /* تسمية */
+    grp.add(this._makeLabel('LTM 1300-6.2', new THREE.Vector3(0, 0.65, 4.8), '#ffffff', 1));
+
+    this.scene.add(grp);
+    this.dynamicObjects.push(grp);
+  }
+
+  /* ═══ الحمل ═══ */
+  _buildLoad() {
+    const grp = new THREE.Group();
+    const lL = this.gv('loadL', 12);
+    const lW = this.gv('loadW', 3.5);
+    const lH = this.gv('loadH', 3.5);
+    const bLen = this.gv('boomLen', 30);
+    const bAng = this.gv('boomAng', 72) * Math.PI / 180;
+
+    const vMat = new THREE.MeshStandardMaterial({ color: 0x607880, roughness: 0.3, metalness: 0.65 });
+    const dMat = new THREE.MeshStandardMaterial({ color: 0x556b75, roughness: 0.3, metalness: 0.6 });
+    const tMat = new THREE.MeshStandardMaterial({ color: 0x889999, roughness: 0.4, metalness: 0.5 });
+
+    const cylR = Math.max(0.1, lW / 2);
+    const cylH = Math.max(0.1, lL - lW);
+
+    /* أسطوانة */
+    if (cylH > 0.5) {
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(cylR, cylR, cylH, 28), vMat);
+      cyl.rotation.z = Math.PI / 2;
+      cyl.position.y = 0;
+      cyl.castShadow = true;
+      grp.add(cyl);
+    }
+
+    /* أطباق نهاية */
+    for (let s of [-1, 1]) {
+      const hemi = new THREE.Mesh(new THREE.SphereGeometry(cylR, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), dMat);
+      hemi.rotation.z = s * Math.PI / 2;
+      hemi.position.x = s * cylH / 2;
+      hemi.castShadow = true;
+      grp.add(hemi);
+    }
+
+    /* ترانشيونات */
+    const nPts = this.gv('liftPts', 4);
+    const sp = lL * 0.65;
+    const tH = 1.3;
+    const tR = 0.28;
+    for (let i = 0; i < nPts; i++) {
+      const t = nPts > 1 ? (i / (nPts - 1)) - 0.5 : 0;
+      const xP = t * sp;
+      for (let zs of [-1, 1]) {
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(tR, tR, tH, 12), tMat);
+        tr.position.set(xP, cylR + tH / 2, zs * (cylR + 0.18));
+        tr.castShadow = true;
+        grp.add(tr);
+      }
+    }
+
+    /* فتحة Manway */
+    const man = new THREE.Mesh(
+      new THREE.RingGeometry(0.3, 0.5, 16),
+      new THREE.MeshStandardMaterial({ color: 0x334455, side: THREE.DoubleSide })
+    );
+    man.position.set(0, 0, cylR + 0.02);
+    grp.add(man);
+
+    /* أنابيب Nozzle */
+    for (let y of [-0.5, 0.6]) {
+      const nz = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 8), tMat);
+      nz.rotation.x = Math.PI / 2;
+      nz.position.set(lL * 0.25, y, cylR + 0.6);
+      grp.add(nz);
+    }
+
+    /* موقع الحمل */
+    const loadCX = bLen * Math.cos(bAng);
+    const loadCY = lH / 2 + 2.5;
+
+    grp.position.set(loadCX, loadCY, 10);
+    grp.rotation.z = Math.PI / 2;
+    this.scene.add(grp);
+    this.dynamicObjects.push(grp);
+  }
+
+  /* ═══ حبال الرفع ═══ */
+  _buildSlings() {
+    const grp = new THREE.Group();
+    const bLen = this.gv('boomLen', 30);
+    const bAng = this.gv('boomAng', 72) * Math.PI / 180;
+    const hX = bLen * Math.cos(bAng);
+    const hY = bLen * Math.sin(bAng) + 5.3 - 2.3;
+
+    const lL = this.gv('loadL', 12);
+    const lW = this.gv('loadW', 3.5);
+    const lH = this.gv('loadH', 3.5);
+    const nPts = this.gv('liftPts', 4);
+    const sp = lL * 0.65;
+    const cylR = lW / 2;
+    const trTop = cylR + 1.3;
+    const lCX = hX;
+    const lCY = lH / 2 + 2.5;
+
+    const sMat = new THREE.LineBasicMaterial({ color: 0xff6b35 });
+    const dMat = new THREE.MeshStandardMaterial({ color: 0xff6b35, emissive: 0xff6b35, emissiveIntensity: 0.4 });
+
+    for (let i = 0; i < nPts; i++) {
+      const t = nPts > 1 ? (i / (nPts - 1)) - 0.5 : 0;
+      const lx = t * sp;
+      for (let zs of [-1, 1]) {
+        const az = cylR + 0.18;
+        const from = new THREE.Vector3(hX, hY, 10);
+        const to = new THREE.Vector3(lCX + lx, lCY + trTop, 10 + zs * az);
+
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), sMat));
+
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), dMat);
+        dot.position.copy(to);
+        grp.add(dot);
+      }
+    }
+
+    /* نقطة الخطاف */
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 14), dMat);
+    hd.position.set(hX, hY, 10);
+    grp.add(hd);
+
+    this.scene.add(grp);
+    this.dynamicObjects.push(grp);
+  }
+
+  /* ═══ منطقة الاستبعاد ═══ */
+  _buildZone() {
+    const eR = this.gv('exclZ', 25);
+    const zGeo = new THREE.CylinderGeometry(eR, eR, 0.05, 64);
+    const zMat = new THREE.MeshBasicMaterial({
+      color: 0xe54d4d, transparent: true, opacity: 0.06,
+      side: THREE.DoubleSide, depthWrite: false
+    });
+    this.zoneMesh = new THREE.Mesh(zGeo, zMat);
+    this.zoneMesh.position.set(0, 0.08, 10);
+    this.zoneMesh.visible = this.showZone;
+    this.scene.add(this.zoneMesh);
+
+    const eGeo = new THREE.EdgesGeometry(new THREE.CylinderGeometry(eR, eR, 0.05, 64));
+    this.zoneEdge = new THREE.LineSegments(eGeo, new THREE.LineBasicMaterial({ color: 0xe54d4d, transparent: true, opacity: 0.25 }));
+    this.zoneEdge.position.copy(this.zoneMesh.position);
+    this.zoneEdge.visible = this.showZone;
+    this.scene.add(this.zoneEdge);
+  }
+
+  /* ═══ دائرة نصف القطر ═══ */
+  _buildRadiusCircle() {
+    const wR = this.gv('workRad', 15);
+    const pts = [];
+    for (let i = 0; i <= 80; i++) {
+      const a = (i / 80) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * wR, 0.12, Math.sin(a) * wR + 10));
+    }
+    const grp = new THREE.Group();
+    grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2ea8a0, transparent: true, opacity: 0.5 })));
+
+    /* خط من الرافعة لنقطة الحمل */
+    const bLen = this.gv('boomLen', 30);
+    const bAng = this.gv('boomAng', 72) * Math.PI / 180;
+    const lX = bLen * Math.cos(bAng);
+    grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.15, 10),
+      new THREE.Vector3(lX, 0.15, 10)
+    ]), new THREE.LineBasicMaterial({ color: 0x2ea8a0, transparent: true, opacity: 0.3 })));
+
+    this.scene.add(grp);
+    this.dynamicObjects.push(grp);
+  }
+
+  /* ═══ أبعاد ═══ */
+  _buildDimensions() {
+    const lL = this.gv('loadL', 12);
+    const lW = this.gv('loadW', 3.5);
+    const lH = this.gv('loadH', 3.5);
+    const bLen = this.gv('boomLen', 30);
+    const bAng = this.gv('boomAng', 72) * Math.PI / 180;
+    const wR = this.gv('workRad', 15);
+    const lCX = bLen * Math.cos(bAng);
+    const lCY = lH / 2 + 2.5;
+    const dMat = new THREE.LineBasicMaterial({ color: 0x00e5a0 });
+
+    /* بُعد الطول */
+    this._dimLine(this.dimGroup,
+      new THREE.Vector3(lCX - lL / 2, lCY + lH / 2 + 1.5, 10),
+      new THREE.Vector3(lCX + lL / 2, lCY + lH / 2 + 1.5, 10),
+      lL.toFixed(1) + 'm', dMat
+    );
+
+    /* بُعد الارتفاع */
+    this._dimLine(this.dimGroup,
+      new THREE.Vector3(lCX + lL / 2 + 1.5, 0, 10),
+      new THREE.Vector3(lCX + lL / 2 + 1.5, lCY + lH / 2, 10),
+      lH.toFixed(1) + 'm', dMat
+    );
+
+    /* بُعد نصف القطر */
+    this._dimLine(this.dimGroup,
+      new THREE.Vector3(0, 0.3, 10),
+      new THREE.Vector3(lCX, 0.3, 10),
+      'R ' + wR.toFixed(1) + 'm', dMat
+    );
+
+    /* بُعد البوم */
+    const tipY = bLen * Math.sin(bAng) + 5.3;
+    this._dimLine(this.dimGroup,
+      new THREE.Vector3(0, tipY + 1.5, 0),
+      new THREE.Vector3(bLen * Math.cos(bAng), tipY + 1.5, 0),
+      bLen.toFixed(1) + 'm', dMat
+    );
+  }
+
+  _dimLine(parent, from, to, label, mat) {
+    parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), mat));
+    const dir = new THREE.Vector3().subVectors(to, from).normalize();
+    const perp = new THREE.Vector3(-dir.y, dir.x, 0).normalize().multiplyScalar(0.35);
+    parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3().copy(from).add(perp),
+      new THREE.Vector3().copy(from).sub(perp)
+    ]), mat));
+    parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3().copy(to).add(perp),
+      new THREE.Vector3().copy(to).sub(perp)
+    ]), mat));
+    const mid = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5).add(perp.clone().multiplyScalar(0.6));
+    parent.add(this._makeLabel(label, mid, '#00e5a0', 0.7));
+  }
+
+  _makeLabel(text, pos, color, size) {
+    const cv = document.createElement('canvas');
+    const ctx = cv.getContext('2d');
+    cv.width = 512; cv.height = 64;
+    ctx.font = 'bold 34px DM Sans, sans-serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 32);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.minFilter = THREE.LinearFilter;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sprite.position.copy(pos);
+    sprite.scale.set(size * 9, size * 1.1, 1);
+    return sprite;
+  }
+
+  /* ═══ معلومات ═══ */
+  _updateInfo() {
+    const m = this.gv('loadMass', 50000);
+    const daf = { routine: 1.10, complex: 1.15, critical: 1.25, tandem: 1.35 }[
+      document.querySelector('.ro.sel input')?.value || 'routine'
+    ] || 1.10;
+    const adj = m * daf;
+    const sc = this.gv('slingCap', 35);
+    const ns = this.gv('liftPts', 4);
+    const ca = Math.cos(this.gv('slingAng', 60) * Math.PI / 180);
+    const lps = ca > 0.01 ? (adj / ns / ca) / 1000 : 0;
+    const sut = sc > 0 ? lps / sc * 100 : 0;
+    const cc = this.gv('chartCap', 85) || this.gv('craneCap', 300);
+    const tr = adj / 1000;
+    const cut = cc > 0 ? tr / cc * 100 : 0;
+    const panel = document.getElementById('p3I');
+    if (!panel) return;
+    panel.style.display = '';
+    panel.innerHTML = `
+      <div class="r"><span class="l">Mass</span><span class="v">${m.toLocaleString()} kg</span></div>
+      <div class="r"><span class="l">DAF</span><span class="v">${daf.toFixed(2)}</span></div>
+      <div class="r"><span class="l">Adjusted</span><span class="v">${adj.toLocaleString()} kg</span></div>
+      <div class="r"><span class="l">Per sling</span><span class="v" style="color:${sut<=100?'#34C759':'#E54D4D'}">${lps.toFixed(2)} t</span></div>
+      <div class="r"><span class="l">Sling util.</span><span class="v" style="color:${sut<=100?'#34C759':'#E54D4D'}">${sut.toFixed(1)}%</span></div>
+      <div class="r"><span class="l">Crane util.</span><span class="v" style="color:${cut<=80?'#34C759':cut<=100?'#F5A623':'#E54D4D'}">${cut.toFixed(1)}%</span></div>
+      <div class="r"><span class="l">Boom</span><span class="v">${this.gv('boomLen',30)}m @ ${this.gv('boomAng',72)}°</span></div>
+      <div class="r"><span class="l">Radius</span><span class="v">${this.gv('workRad',15)} m</span></div>
+      <div class="r"><span class="l">Dims</span><span class="v">${this.gv('loadL',12)}×${this.gv('loadW',3.5)}×${this.gv('loadH',3.5)} m</span></div>
+    `;
+  }
+
+  /* ═══ أدوات ═══ */
+  setCam(view) {
+    const tgt = { x: 12, y: 8, z: 10 };
+    let pos;
+    switch (view) {
+      case 'front': pos = { x: 12, y: 15, z: 55 }; break;
+      case 'side': pos = { x: 55, y: 15, z: 10 }; break;
+      case 'top': pos = { x: 12, y: 60, z: 10 }; break;
+      default: pos = { x: 38, y: 28, z: 38 }; break;
+    }
+    this._animCam(pos, tgt, 800);
+  }
+
+  _animCam(toP, toT, dur) {
+    const sP = { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z };
+    const sT = { x: this.controls.target.x, y: this.controls.target.y, z: this.controls.target.z };
+    const t0 = performance.now();
+    const step = () => {
+      const t = Math.min(1, (performance.now() - t0) / dur);
+      const e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+      this.camera.position.set(sP.x + (toP.x - sP.x) * e, sP.y + (toP.y - sP.y) * e, sP.z + (toP.z - sP.z) * e);
+      this.controls.target.set(sT.x + (toT.x - sT.x) * e, sT.y + (toT.y - sT.y) * e, sT.z + (toT.z - sT.z) * e);
+      this.controls.update();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  togWF() {
+    this.wireframe = !this.wireframe;
+    document.getElementById('bWF').classList.toggle('av', this.wireframe);
+    this.scene.traverse(o => {
+      if (o.isMesh && o.material && o.material.wireframe !== undefined) o.material.wireframe = this.wireframe;
+    });
+  }
+
+  togDim() {
+    this.showDims = !this.showDims;
+    document.getElementById('bDM').classList.toggle('av', this.showDims);
+    if (this.dimGroup) this.dimGroup.visible = this.showDims;
+  }
+
+  togZone() {
+    this.showZone = !this.showZone;
+    document.getElementById('bZN').classList.toggle('av', this.showZone);
+    if (this.zoneMesh) this.zoneMesh.visible = this.showZone;
+    if (this.zoneEdge) this.zoneEdge.visible = this.showZone;
+  }
+
+  /* ═══ تشغيل / إيقاف ═══ */
+  start() {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    const loop = () => {
+      if (!this.isRunning) return;
+      this.animId = requestAnimationFrame(loop);
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+    };
+    loop();
+  }
+
+  stop() {
+    this.isRunning = false;
+    if (this.animId) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+    }
+  }
+
+  /* فتح اللوحة */
+  open() {
+    const panel = document.getElementById('p3P');
+    const loader = document.getElementById('p3Ld');
+    panel.classList.add('op');
+    loader.style.display = '';
+
+    /* انتظر حتى يصبح الـ panel مرئياً */
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!this.ready) {
+          const ok = this.init();
+          if (!ok) {
+            loader.innerHTML = '<span style="color:#E54D4D">Error initializing 3D engine. Check console.</span>';
+            return;
+          }
+        } else {
+          this.rebuildDynamic();
+          this._onResize();
+        }
+        loader.style.display = 'none';
+        this.start();
+      });
+    });
+  }
+
+  close() {
+    this.stop();
+    document.getElementById('p3P').classList.remove('op');
+  }
+
+  dispose() {
+    this.stop();
+    window.removeEventListener('resize', this._resizeHandler);
+    if (this.renderer) {
+      this.renderer.dispose();
+      const c = document.getElementById('c3C');
+      if (c && this.renderer.domElement.parentNode === c) c.removeChild(this.renderer.domElement);
+    }
+    this.ready = false;
+  }
+}
+
+/* ═══ إنشاء المثيل وربطه بالنافذة ═══ */
+window._3d = new LiftScene3D();
+
+document.getElementById('t3Btn').addEventListener('click', () => {
+  window._3d.open();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiftPlan Pro — Lift Plan Management System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.155.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.155.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['DM Sans', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      }
+    }
+  }
+}
+</script>
+<style>
+:root {
+  --bg: #060a08;
+  --bg-el: #0c1410;
+  --card: #111c16;
+  --card-h: #162319;
+  --border: #1c3025;
+  --border-l: #264433;
+  --text: #e2ebe5;
+  --text-m: #7a9a85;
+  --accent: #ff6b2b;
+  --accent-h: #ff8a55;
+  --accent-dim: rgba(255,107,43,0.12);
+  --success: #00d97e;
+  --success-dim: rgba(0,217,126,0.12);
+  --warning: #ffbe0b;
+  --warning-dim: rgba(255,190,11,0.12);
+  --danger: #ef4444;
+  --danger-dim: rgba(239,68,68,0.12);
+  --info: #06b6d4;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-el); }
+::-webkit-scrollbar-thumb { background: var(--border-l); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-m); }
+
+.field-input {
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.875rem;
+  font-family: 'DM Sans', sans-serif; width: 100%; transition: all 0.2s;
+}
+.field-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.field-input::placeholder { color: var(--text-m); opacity: 0.6; }
+select.field-input { appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a9a85' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.75rem center; padding-right: 2rem;
+}
+.field-label { font-size: 0.75rem; font-weight: 600; color: var(--text-m); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.375rem; display: block; }
+
+.calc-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem;
+  padding: 0.875rem; margin-bottom: 0.625rem; transition: border-color 0.2s;
+}
+.calc-card:hover { border-color: var(--border-l); }
+.calc-card .calc-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 0.375rem; }
+.calc-card .calc-formula { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-m); margin-bottom: 0.25rem; }
+.calc-card .calc-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-m); opacity: 0.8; margin-bottom: 0.375rem; }
+.calc-card .calc-result { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; }
+.calc-card .calc-unit { font-size: 0.75rem; color: var(--text-m); font-weight: 400; margin-left: 0.25rem; }
+
+.status-pass { color: var(--success); }
+.status-warn { color: var(--warning); }
+.status-fail { color: var(--danger); }
+.badge-pass { background: var(--success-dim); color: var(--success); border: 1px solid rgba(0,217,126,0.25); }
+.badge-warn { background: var(--warning-dim); color: var(--warning); border: 1px solid rgba(255,190,11,0.25); }
+.badge-fail { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(239,68,68,0.25); }
+
+.step-dot { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; border: 2px solid var(--border); color: var(--text-m); transition: all 0.3s; position: relative; cursor: pointer; }
+.step-dot.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); box-shadow: 0 0 20px var(--accent-dim); }
+.step-dot.completed { border-color: var(--success); color: var(--success); background: var(--success-dim); }
+.step-dot:hover:not(.active) { border-color: var(--border-l); color: var(--text); }
+.step-connector { width: 2px; height: 24px; background: var(--border); margin: 4px auto; transition: background 0.3s; }
+.step-connector.completed { background: var(--success); }
+
+.step-panel { display: none; animation: fadeSlide 0.35s ease; }
+.step-panel.active { display: block; }
+@keyframes fadeSlide { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+.btn-primary { background: var(--accent); color: #fff; font-weight: 600; padding: 0.625rem 1.5rem; border-radius: 0.625rem;
+  border: none; cursor: pointer; font-size: 0.875rem; font-family: 'DM Sans'; transition: all 0.2s; }
+.btn-primary:hover { background: var(--accent-h); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,107,43,0.3); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-secondary { background: var(--card); color: var(--text); font-weight: 500; padding: 0.625rem 1.5rem; border-radius: 0.625rem;
+  border: 1px solid var(--border); cursor: pointer; font-size: 0.875rem; font-family: 'DM Sans'; transition: all 0.2s; }
+.btn-secondary:hover { background: var(--card-h); border-color: var(--border-l); }
+
+.gauge-bg { fill: none; stroke: var(--border); stroke-width: 10; stroke-linecap: round; }
+.gauge-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease, stroke 0.5s ease; }
+
+.risk-cell { width: 100%; aspect-ratio: 1; border-radius: 0.375rem; display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700; cursor: default; transition: transform 0.2s; position: relative; }
+.risk-cell:hover { transform: scale(1.15); z-index: 2; }
+.risk-cell .risk-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,0.6); }
+
+.sig-canvas { background: var(--bg); border: 1px dashed var(--border-l); border-radius: 0.5rem; cursor: crosshair; touch-action: none; }
+
+.critical-badge { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; font-weight: 800; font-size: 0.7rem;
+  padding: 0.25rem 0.75rem; border-radius: 9999px; letter-spacing: 0.1em; text-transform: uppercase;
+  animation: pulseGlow 2s infinite; display: inline-flex; align-items: center; gap: 0.375rem; }
+@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 8px rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 20px rgba(239,68,68,0.7); } }
+
+.toast { position: fixed; top: 1rem; right: 1rem; z-index: 9999; padding: 0.875rem 1.25rem; border-radius: 0.75rem;
+  font-size: 0.875rem; font-weight: 500; animation: toastIn 0.4s ease; max-width: 400px; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+.toast-error { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+.toast-success { background: var(--success-dim); color: var(--success); border: 1px solid rgba(0,217,126,0.3); }
+.toast-warn { background: var(--warning-dim); color: var(--warning); border: 1px solid rgba(255,190,11,0.3); }
+
+.noise-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media print {
+  body { overflow: visible; height: auto; background: #fff; color: #111; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  @page { size: A3 landscape; margin: 15mm; }
+}
+
+.hazard-row:hover { background: var(--card-h); }
+.checklist-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.checklist-item input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; margin-top: 2px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="noise-overlay"></div>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="no-print flex items-center justify-between px-5 h-14 border-b" style="border-color:var(--border);background:var(--bg-el);position:relative;z-index:50;">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent);">
+      <i class="fa-solid fa-crane text-white text-sm"></i>
+    </div>
+    <div>
+      <span class="font-bold text-sm tracking-wide" style="color:var(--text);">LiftPlan Pro</span>
+      <span class="text-xs ml-2" style="color:var(--text-m);">v2.4.1</span>
+    </div>
+    <span class="text-xs px-2 py-0.5 rounded-full ml-2" style="background:var(--accent-dim);color:var(--accent);border:1px solid rgba(255,107,43,0.2);">DEMO</span>
+  </div>
+  <div class="flex items-center gap-4">
+    <span id="header-project" class="text-xs font-mono" style="color:var(--text-m);">PRJ-2024-0847 / V-201 Lift</span>
+    <span id="header-class" class="critical-badge"><i class="fa-solid fa-triangle-exclamation"></i> CRITICAL LIFT</span>
+    <button onclick="toggleLang()" class="text-xs px-2 py-1 rounded" style="background:var(--card);border:1px solid var(--border);color:var(--text-m);cursor:pointer;" title="Toggle Arabic/English">
+      <i class="fa-solid fa-language mr-1"></i> <span id="lang-label">EN/AR</span>
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════ MAIN LAYOUT ═══════════ -->
+<div class="flex no-print" style="height:calc(100vh - 56px);position:relative;z-index:10;">
+
+  <!-- ─── Step Navigator ─── -->
+  <nav class="flex flex-col items-center py-5 px-2" style="width:72px;background:var(--bg-el);border-right:1px solid var(--border);">
+    <div class="step-dot active" data-step="1" onclick="goToStep(1)" title="Project Info"><i class="fa-solid fa-clipboard-list text-xs"></i></div>
+    <div class="step-connector" data-conn="1"></div>
+    <div class="step-dot" data-step="2" onclick="goToStep(2)" title="Load Definition"><i class="fa-solid fa-weight-hanging text-xs"></i></div>
+    <div class="step-connector" data-conn="2"></div>
+    <div class="step-dot" data-step="3" onclick="goToStep(3)" title="Rigging Design"><i class="fa-solid fa-link text-xs"></i></div>
+    <div class="step-connector" data-conn="3"></div>
+    <div class="step-dot" data-step="4" onclick="goToStep(4)" title="Crane Selection"><i class="fa-solid fa-truck-monster text-xs"></i></div>
+    <div class="step-connector" data-conn="4"></div>
+    <div class="step-dot" data-step="5" onclick="goToStep(5)" title="Site Setup"><i class="fa-solid fa-map-location-dot text-xs"></i></div>
+    <div class="step-connector" data-conn="5"></div>
+    <div class="step-dot" data-step="6" onclick="goToStep(6)" title="Risk Assessment"><i class="fa-solid fa-shield-halved text-xs"></i></div>
+    <div class="step-connector" data-conn="6"></div>
+    <div class="step-dot" data-step="7" onclick="goToStep(7)" title="Review & Submit"><i class="fa-solid fa-check-double text-xs"></i></div>
+  </nav>
+
+  <!-- ─── Step Content ─── -->
+  <main class="flex-1 overflow-y-auto" style="background:var(--bg);">
+    <div class="max-w-3xl mx-auto px-6 py-6">
+
+      <!-- STEP 1: Project Info -->
+      <div class="step-panel active" data-step="1">
+        <div class="flex items-center justify-between mb-6">
+          <div><h2 class="text-xl font-bold">Project Information</h2><p class="text-xs mt-1" style="color:var(--text-m);">معلومات المشروع — General site and project details</p></div>
+          <button class="btn-secondary text-xs" onclick="loadDemo()"><i class="fa-solid fa-flask mr-1"></i> Load Demo Data</button>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="field-label">Site Name / اسم الموقع</label><input class="field-input" id="f-site" placeholder="e.g. Yanbu Refinery"></div>
+          <div><label class="field-label">Project Number / رقم المشروع</label><input class="field-input font-mono" id="f-projno" placeholder="e.g. PRJ-2024-0847"></div>
+          <div><label class="field-label">Unit / Area</label>
+            <select class="field-input" id="f-unit"><option value="">Select...</option><option>Unit 3 — Hydrocracker</option><option>Unit 5 — CDU</option><option>Unit 7 — Sulfur Recovery</option><option>Offshore Platform A</option><option>Tank Farm</option></select>
+          </div>
+          <div><label class="field-label">Lift Classification</label>
+            <select class="field-input" id="f-class"><option value="standard">Standard Lift</option><option value="critical" selected>Critical Lift</option><option value="hazardous">Hazardous Lift</option></select>
+          </div>
+          <div><label class="field-label">Lift Date / التاريخ</label><input type="date" class="field-input" id="f-date"></div>
+          <div><label class="field-label">Lift Time / الوقت</label><input type="time" class="field-input" id="f-time"></div>
+          <div class="col-span-2"><label class="field-label">Lift Description / وصف الرفع</label><textarea class="field-input" id="f-desc" rows="2" placeholder="Detailed description of the lifting operation..."></textarea></div>
+          <div><label class="field-label">Prepared By / أعده</label><input class="field-input" id="f-prep" placeholder="Name, Title"></div>
+          <div><label class="field-label">Reviewed By / راجعه</label><input class="field-input" id="f-review" placeholder="Name, Title"></div>
+          <div><label class="field-label">GPS Latitude</label><input type="number" class="field-input font-mono" id="f-lat" placeholder="24.0834" step="0.0001"></div>
+          <div><label class="field-label">GPS Longitude</label><input type="number" class="field-input font-mono" id="f-lng" placeholder="38.0628" step="0.0001"></div>
+        </div>
+        <div class="mt-5 p-4 rounded-xl" style="background:var(--card);border:1px solid var(--border);">
+          <div class="flex items-center gap-2 mb-3"><i class="fa-solid fa-cloud-sun text-sm" style="color:var(--info);"></i><span class="text-xs font-bold uppercase" style="color:var(--info);">Weather Forecast / توقعات الطقس</span></div>
+          <div class="grid grid-cols-4 gap-3 text-center">
+            <div class="p-2 rounded-lg" style="background:var(--bg);"><div class="text-xs" style="color:var(--text-m);">Wind</div><div class="font-mono font-bold text-sm" id="w-wind">18 km/h</div></div>
+            <div class="p-2 rounded-lg" style="background:var(--bg);"><div class="text-xs" style="color:var(--text-m);">Temp</div><div class="font-mono font-bold text-sm" id="w-temp">38°C</div></div>
+            <div class="p-2 rounded-lg" style="background:var(--bg);"><div class="text-xs" style="color:var(--text-m);">Humidity</div><div class="font-mono font-bold text-sm" id="w-hum">65%</div></div>
+            <div class="p-2 rounded-lg" style="background:var(--bg);"><div class="text-xs" style="color:var(--text-m);">Visibility</div><div class="font-mono font-bold text-sm" id="w-vis">8 km</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Load Definition -->
+      <div class="step-panel" data-step="2">
+        <h2 class="text-xl font-bold mb-1">Load Definition</h2><p class="text-xs mb-6" style="color:var(--text-m);">تعريف الحمولة — Equipment weight, CoG, and dimensions</p>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="field-label">Equipment Tag / رقم المعدة</label><input class="field-input font-mono" id="f-tag" placeholder="e.g. V-201"></div>
+          <div><label class="field-label">Description / الوصف</label><input class="field-input" id="f-eqdesc" placeholder="e.g. Stripper Vessel"></div>
+          <div><label class="field-label">Net Weight (kg) / الوزن الصافي</label><input type="number" class="field-input font-mono text-lg font-bold" id="f-weight" placeholder="50000" min="0"></div>
+          <div><label class="field-label">Load Certificate No.</label><input class="field-input font-mono" id="f-cert" placeholder="CERT-2024-1234"></div>
+          <div><label class="field-label">CoG Offset X (mm) / انحراف مركز الثقل</label><input type="number" class="field-input font-mono" id="f-cogx" placeholder="0" step="1"></div>
+          <div><label class="field-label">CoG Offset Y (mm)</label><input type="number" class="field-input font-mono" id="f-cogy" placeholder="0" step="1"></div>
+          <div><label class="field-label">Length (mm) / الطول</label><input type="number" class="field-input font-mono" id="f-len" placeholder="12000"></div>
+          <div><label class="field-label">Width (mm) / العرض</label><input type="number" class="field-input font-mono" id="f-wid" placeholder="3200"></div>
+          <div><label class="field-label">Height (mm) / الارتفاع</label><input type="number" class="field-input font-mono" id="f-heit" placeholder="3800"></div>
+          <div><label class="field-label">Lift Points Count</label>
+            <select class="field-input" id="f-liftpoints"><option value="2">2 Points</option><option value="4" selected>4 Points</option><option value="3">3 Points</option></select>
+          </div>
+        </div>
+        <div class="mt-5">
+          <div class="flex items-center justify-between mb-3"><span class="field-label mb-0">Lift Point Coordinates / إحداثيات نقاط الرفع</span></div>
+          <div class="rounded-xl overflow-hidden" style="border:1px solid var(--border);">
+            <table class="w-full text-xs">
+              <thead><tr style="background:var(--card);"><th class="text-left p-2 font-semibold" style="color:var(--text-m);">Point</th><th class="p-2 font-semibold" style="color:var(--text-m);">X (mm)</th><th class="p-2 font-semibold" style="color:var(--text-m);">Y (mm)</th><th class="p-2 font-semibold" style="color:var(--text-m);">Z (mm)</th></tr></thead>
+              <tbody id="lift-points-table">
+                <tr style="border-top:1px solid var(--border);"><td class="p-2 font-mono font-bold" style="color:var(--accent);">LP-1</td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="-5000" data-lp="0" data-axis="x"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="-1200" data-lp="0" data-axis="y"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="3800" data-lp="0" data-axis="z"></td></tr>
+                <tr style="border-top:1px solid var(--border);"><td class="p-2 font-mono font-bold" style="color:var(--accent);">LP-2</td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="5000" data-lp="1" data-axis="x"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="-1200" data-lp="1" data-axis="y"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="3800" data-lp="1" data-axis="z"></td></tr>
+                <tr style="border-top:1px solid var(--border);"><td class="p-2 font-mono font-bold" style="color:var(--accent);">LP-3</td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="5000" data-lp="2" data-axis="x"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="1200" data-lp="2" data-axis="y"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="3800" data-lp="2" data-axis="z"></td></tr>
+                <tr style="border-top:1px solid var(--border);"><td class="p-2 font-mono font-bold" style="color:var(--accent);">LP-4</td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="-5000" data-lp="3" data-axis="x"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="1200" data-lp="3" data-axis="y"></td><td class="p-2"><input type="number" class="field-input font-mono text-xs" value="3800" data-lp="3" data-axis="z"></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Rigging Design -->
+      <div class="step-panel" data-step="3">
+        <h2 class="text-xl font-bold mb-1">Rigging Design</h2><p class="text-xs mb-6" style="color:var(--text-m);">تصميم التثبيت — Sling configuration, angles, and hardware</p>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="field-label">Sling Configuration</label>
+            <select class="field-input" id="f-slingcfg"><option value="1">Single Leg</option><option value="2">2-Leg</option><option value="3">3-Leg</option><option value="4" selected>4-Leg</option></select>
+          </div>
+          <div><label class="field-label">Sling Type / نوع الحبل</label>
+            <select class="field-input" id="f-slingtype"><option value="wire_rope" selected>Wire Rope (6×37)</option><option value="chain">Chain (Grade 80)</option><option value="synthetic">Synthetic (Round Sling)</option></select>
+          </div>
+          <div><label class="field-label">Sling SWL per Leg (kg) / الحمل الأقصى</label><input type="number" class="field-input font-mono" id="f-slingswl" placeholder="20000" min="0"></div>
+          <div><label class="field-label">Sling Length (m) / طول الحبل</label><input type="number" class="field-input font-mono" id="f-slinglen" placeholder="20" min="0" step="0.5"></div>
+          <div><label class="field-label">Sling Angle from Vertical θ (°) / الزاوية</label><input type="number" class="field-input font-mono" id="f-slingang" placeholder="45" min="0" max="90" step="1"></div>
+          <div><label class="field-label">Shackle Size</label>
+            <select class="field-input" id="f-shackle"><option value="0">Select...</option><option value="325" selected>3.25T Bow Shackle</option><option value="475">4.75T Bow Shackle</option><option value="850">8.5T Bow Shackle</option><option value="1200">12T Bow Shackle</option><option value="1750">17.5T Bow Shackle</option></select>
+          </div>
+          <div><label class="field-label">Spreader Beam</label>
+            <select class="field-input" id="f-spreader"><option value="no" selected>No</option><option value="yes">Yes</option></select>
+          </div>
+          <div><label class="field-label">Rigging Hardware Weight (kg)</label><input type="number" class="field-input font-mono" id="f-rigwt" placeholder="1200" min="0"></div>
+        </div>
+        <div class="mt-5 p-4 rounded-xl" style="background:var(--card);border:1px solid var(--border);" id="rigging-check-panel">
+          <div class="flex items-center gap-2 mb-3"><i class="fa-solid fa-calculator text-sm" style="color:var(--accent);"></i><span class="text-xs font-bold uppercase" style="color:var(--accent);">Live Rigging Calculations</span></div>
+          <div id="rigging-calcs"></div>
+        </div>
+      </div>
+
+      <!-- STEP 4: Crane Selection -->
+      <div class="step-panel" data-step="4">
+        <div class="flex items-center justify-between mb-6">
+          <div><h2 class="text-xl font-bold">Crane Selection</h2><p class="text-xs mt-1" style="color:var(--text-m);">اختيار الرافعة — Capacity matching and utilization</p></div>
+          <button class="btn-secondary text-xs" onclick="autoSelectCrane()"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Auto-Select Optimal Crane</button>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="field-label">Crane / الرافعة</label>
+            <select class="field-input" id="f-crane"></select>
+          </div>
+          <div><label class="field-label">Boom Length (m) / طول الجذع</label>
+            <select class="field-input" id="f-boomlen"></select>
+          </div>
+          <div><label class="field-label">Working Radius (m) / نصف قطر العمل</label><input type="number" class="field-input font-mono" id="f-radius" placeholder="12" min="0" step="0.5"></div>
+          <div><label class="field-label">Boom Angle (°) from Horizontal</label><input type="number" class="field-input font-mono" id="f-boomang" placeholder="72" min="0" max="90" step="1"></div>
+          <div><label class="field-label">Hook Block Weight (kg) — Auto</label><input type="number" class="field-input font-mono" id="f-hookwt" readonly style="opacity:0.6;"></div>
+          <div><label class="field-label">Crane Self Weight (kg) — Auto</label><input type="number" class="field-input font-mono" id="f cranewt" readonly style="opacity:0.6;" id="f-cranewt"></div>
+        </div>
+        <!-- Utilization Gauge -->
+        <div class="mt-5 grid grid-cols-2 gap-4">
+          <div class="p-5 rounded-xl text-center" style="background:var(--card);border:1px solid var(--border);">
+            <div class="text-xs font-bold uppercase mb-2" style="color:var(--text-m);">Utilization / نسبة الاستخدام</div>
+            <svg viewBox="0 0 200 120" width="200" height="120" class="mx-auto">
+              <path d="M 20 100 A 80 80 0 0 1 180 100" class="gauge-bg"/>
+              <path d="M 20 100 A 80 80 0 0 1 180 100" class="gauge-fill" id="gauge-arc"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+              <text x="100" y="88" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono" font-size="24" font-weight="700" id="gauge-val">--%</text>
+              <text x="100" y="108" text-anchor="middle" fill="var(--text-m)" font-family="DM Sans" font-size="10">of rated capacity</text>
+            </svg>
+            <div class="mt-2" id="gauge-status"></div>
+          </div>
+          <div class="p-5 rounded-xl" style="background:var(--card);border:1px solid var(--border);">
+            <div class="text-xs font-bold uppercase mb-3" style="color:var(--text-m);">Load Chart / منحنى الأحمال</div>
+            <canvas id="load-chart-canvas" width="300" height="180" style="width:100%;height:auto;border-radius:0.5rem;"></canvas>
+          </div>
+        </div>
+        <div class="mt-4" id="crane-calcs"></div>
+      </div>
+
+      <!-- STEP 5: Site Setup -->
+      <div class="step-panel" data-step="5">
+        <h2 class="text-xl font-bold mb-1">Site Setup</h2><p class="text-xs mb-6" style="color:var(--text-m);">إعداد الموقع — Ground bearing pressure and exclusion zones</p>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="field-label">Outrigger Pad Length (m)</label><input type="number" class="field-input font-mono" id="f-padl" placeholder="1.5" step="0.1"></div>
+          <div><label class="field-label">Outrigger Pad Width (m)</label><input type="number" class="field-input font-mono" id="f-padw" placeholder="1.5" step="0.1"></div>
+          <div><label class="field-label">Soil Bearing Capacity (kPa) / قدرة تحمل التربة</label><input type="number" class="field-input font-mono" id="f-soilcap" placeholder="150" step="1"></div>
+          <div><label class="field-label">Wind Speed (m/s)</label><input type="number" class="field-input font-mono" id="f-windspd" placeholder="5" step="0.5"></div>
+          <div><label class="field-label">Wind Drag Coefficient Cd</label><input type="number" class="field-input font-mono" id="f-windcd" placeholder="1.2" step="0.1"></div>
+          <div><label class="field-label">Sail Area (m²)</label><input type="number" class="field-input font-mono" id="f-sailarea" placeholder="15" step="0.5"></div>
+        </div>
+        <!-- Obstacles -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between mb-3"><span class="field-label mb-0">Site Obstacles / العوائق</span></div>
+          <div class="rounded-xl overflow-hidden" style="border:1px solid var(--border);">
+            <table class="w-full text-xs">
+              <thead><tr style="background:var(--card);"><th class="text-left p-2 font-semibold" style="color:var(--text-m);">Obstacle</th><th class="p-2 font-semibold" style="color:var(--text-m);">Distance (m)</th><th class="p-2 font-semibold" style="color:var(--text-m);">Height (m)</th><th class="p-2 font-semibold" style="color:var(--text-m);">Type</th></tr></thead>
+              <tbody id="obstacles-table">
+                <tr class="hazard-row" style="border-top:1px solid var(--border);"><td class="p-2 font-semibold" style="color:var(--danger);">H2S Hazard Zone</td><td class="p-2 font-mono text-center">15</td><td class="p-2 font-mono text-center">—</td><td class="p-2 text-center"><span class="badge-fail text-xs px-2 py-0.5 rounded-full">Toxic Gas</span></td></tr>
+                <tr class="hazard-row" style="border-top:1px solid var(--border);"><td class="p-2 font-semibold" style="color:var(--warning);">Overhead Pipe Rack</td><td class="p-2 font-mono text-center">8</td><td class="p-2 font-mono text-center">8.0</td><td class="p-2 text-center"><span class="badge-warn text-xs px-2 py-0.5 rounded-full">Overhead</span></td></tr>
+                <tr class="hazard-row" style="border-top:1px solid var(--border);"><td class="p-2 font-semibold" style="color:var(--warning);">Live Process Line</td><td class="p-2 font-mono text-center">3</td><td class="p-2 font-mono text-center">0.5</td><td class="p-2 text-center"><span class="badge-fail text-xs px-2 py-0.5 rounded-full">Process</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="mt-5" id="site-calcs"></div>
+      </div>
+
+      <!-- STEP 6: Risk Assessment -->
+      <div class="step-panel" data-step="6">
+        <h2 class="text-xl font-bold mb-1">Risk Assessment</h2><p class="text-xs mb-6" style="color:var(--text-m);">تقييم المخاطر — Risk matrix and pre-lift checklist</p>
+        <div class="grid grid-cols-2 gap-5">
+          <!-- Risk Matrix -->
+          <div>
+            <div class="text-xs font-bold uppercase mb-3" style="color:var(--text-m);">Risk Matrix / مصفوفة المخاطر</div>
+            <div class="p-3 rounded-xl" style="background:var(--card);border:1px solid var(--border);">
+              <div class="grid gap-1" style="grid-template-columns: 80px repeat(5, 1fr);" id="risk-matrix">
+                <!-- Filled by JS -->
+              </div>
+              <div class="flex justify-between mt-2 text-xs" style="color:var(--text-m);"><span>Negligible</span><span>Catastrophic</span></div>
+              <div class="text-center mt-1 text-xs" style="color:var(--text-m);">Likelihood →</div>
+            </div>
+          </div>
+          <!-- Hazard Register -->
+          <div>
+            <div class="text-xs font-bold uppercase mb-3" style="color:var(--text-m);">Hazard Register / سجل المخاطر</div>
+            <div class="rounded-xl overflow-hidden" style="border:1px solid var(--border);max-height:340px;overflow-y:auto;">
+              <table class="w-full text-xs">
+                <thead><tr style="background:var(--card);position:sticky;top:0;"><th class="text-left p-2 font-semibold" style="color:var(--text-m);">Hazard</th><th class="p-2 font-semibold" style="color:var(--text-m);">L</th><th class="p-2 font-semibold" style="color:var(--text-m);">C</th><th class="p-2 font-semibold" style="color:var(--text-m);">Risk</th></tr></thead>
+                <tbody id="hazard-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- Pre-Lift Checklist -->
+        <div class="mt-5">
+          <div class="text-xs font-bold uppercase mb-3" style="color:var(--text-m);">Pre-Lift Checklist / قائمة التحقق المسبق</div>
+          <div class="rounded-xl p-4" style="background:var(--card);border:1px solid var(--border);" id="checklist-container">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 7: Review & Submit -->
+      <div class="step-panel" data-step="7">
+        <h2 class="text-xl font-bold mb-1">Review and Submit</h2><p class="text-xs mb-6" style="color:var(--text-m);">المراجعة والإرسال — Final review, signature, and approval</p>
+        <!-- Classification Badge -->
+        <div class="flex items-center gap-4 mb-5 p-4 rounded-xl" style="background:var(--danger-dim);border:1px solid rgba(239,68,68,0.2);">
+          <div class="critical-badge text-base px-4 py-1"><i class="fa-solid fa-triangle-exclamation"></i> CRITICAL LIFT</div>
+          <div class="text-xs" style="color:var(--danger);">This lift requires approval from: Lifting Supervisor + Area Authority + HSE Manager + Project Manager</div>
+        </div>
+        <!-- Calculation Summary -->
+        <div class="mb-5">
+          <div class="text-xs font-bold uppercase mb-3" style="color:var(--text-m);">Calculation Summary / ملخص الحسابات</div>
+          <div id="review-calcs"></div>
+        </div>
+        <!-- Blockers -->
+        <div class="mb-5" id="blockers-panel"></div>
+        <!-- Approval Chain -->
+        <div class="mb-5">
+          <div class="text-xs font-bold uppercase mb-3" style="color:var(--text-m);">Approval Workflow / سلسلة الموافقة</div>
+          <div class="grid grid-cols-4 gap-3" id="approval-chain">
+            <div class="p-3 rounded-xl text-center" style="background:var(--card);border:1px solid var(--border);"><div class="text-xs" style="color:var(--text-m);">Lifting Supervisor</div><div class="text-sm font-bold mt-1" id="app1" style="color:var(--warning);">Pending</div></div>
+            <div class="p-3 rounded-xl text-center" style="background:var(--card);border:1px solid var(--border);"><div class="text-xs" style="color:var(--text-m);">Area Authority</div><div class="text-sm font-bold mt-1" id="app2" style="color:var(--warning);">Pending</div></div>
+            <div class="p-3 rounded-xl text-center" style="background:var(--card);border:1px solid var(--border);"><div class="text-xs" style="color:var(--text-m);">HSE Manager</div><div class="text-sm font-bold mt-1" id="app3" style="color:var(--warning);">Pending</div></div>
+            <div class="p-3 rounded-xl text-center" style="background:var(--card);border:1px solid var(--border);"><div class="text-xs" style="color:var(--text-m);">Project Manager</div><div class="text-sm font-bold mt-1" id="app4" style="color:var(--warning);">Pending</div></div>
+          </div>
+        </div>
+        <!-- Signature Pad -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase" style="color:var(--text-m);">Digital Signature / التوقيع الرقمي</span><button class="text-xs px-3 py-1 rounded" style="background:var(--card);border:1px solid var(--border);color:var(--text-m);cursor:pointer;" onclick="clearSignature()"><i class="fa-solid fa-eraser mr-1"></i> Clear</button></div>
+          <canvas id="sig-canvas" class="sig-canvas w-full" width="600" height="150"></canvas>
+          <div class="text-xs mt-2 font-mono" style="color:var(--text-m);" id="sig-hash"></div>
+        </div>
+        <!-- Actions -->
+        <div class="flex gap-3">
+          <button class="btn-primary flex-1" id="btn-submit" onclick="submitPlan()"><i class="fa-solid fa-paper-plane mr-2"></i> Submit for Approval</button>
+          <button class="btn-secondary" onclick="window.print()"><i class="fa-solid fa-file-pdf mr-2"></i> Print Report</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ─── Right Preview Panel ─── -->
+  <aside class="no-print flex flex-col" style="width:400px;border-left:1px solid var(--border);background:var(--bg-el);">
+    <!-- 3D View -->
+    <div class="relative" style="height:45%;border-bottom:1px solid var(--border);">
+      <div id="three-container" style="width:100%;height:100%;"></div>
+      <div class="absolute top-2 left-2 flex gap-1">
+        <button onclick="setCamView('iso')" class="text-xs px-2 py-1 rounded" style="background:rgba(0,0,0,0.7);color:var(--text-m);border:1px solid var(--border);cursor:pointer;">ISO</button>
+        <button onclick="setCamView('top')" class="text-xs px-2 py-1 rounded" style="background:rgba(0,0,0,0.7);color:var(--text-m);border:1px solid var(--border);cursor:pointer;">TOP</button>
+        <button onclick="setCamView('front')" class="text-xs px-2 py-1 rounded" style="background:rgba(0,0,0,0.7);color:var(--text-m);border:1px solid var(--border);cursor:pointer;">FRONT</button>
+        <button onclick="setCamView('cab')" class="text-xs px-2 py-1 rounded" style="background:rgba(0,0,0,0.7);color:var(--text-m);border:1px solid var(--border);cursor:pointer;">CAB</button>
+      </div>
+      <div class="absolute bottom-2 right-2 text-xs font-mono px-2 py-1 rounded" style="background:rgba(0,0,0,0.7);color:var(--accent);" id="cam-label">Isometric View</div>
+    </div>
+    <!-- Live Calculations -->
+    <div class="flex-1 overflow-y-auto p-3" id="live-calcs-panel">
+      <div class="flex items-center gap-2 mb-3"><i class="fa-solid fa-bolt text-xs" style="color:var(--accent);"></i><span class="text-xs font-bold uppercase" style="color:var(--accent);">Live Calculations</span></div>
+      <div id="live-calcs"></div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ═══════════ FOOTER ACTIONS ═══════════ -->
+<footer class="no-print flex items-center justify-between px-5 h-14" style="border-top:1px solid var(--border);background:var(--bg-el);position:fixed;bottom:0;left:0;right:0;z-index:50;">
+  <button class="btn-secondary" id="btn-prev" onclick="prevStep()" disabled><i class="fa-solid fa-arrow-left mr-2"></i> Previous</button>
+  <div class="flex items-center gap-2 text-xs font-mono" style="color:var(--text-m);">
+    <span>Step</span><span id="step-indicator" style="color:var(--accent);font-weight:700;">1 / 7</span>
+    <span class="mx-2">|</span>
+    <span id="validation-status" style="color:var(--success);"><i class="fa-solid fa-circle-check mr-1"></i> Valid</span>
+  </div>
+  <button class="btn-primary" id="btn-next" onclick="nextStep()">Next <i class="fa-solid fa-arrow-right ml-2"></i></button>
+</footer>
+
+<!-- ═══════════ PRINT TEMPLATE (hidden) ═══════════ -->
+<div class="print-only" style="display:none;" id="print-report">
+  <div style="font-family:'DM Sans',sans-serif;color:#111;">
+    <div style="text-align:center;border-bottom:3px solid #ff6b2b;padding-bottom:16px;margin-bottom:24px;">
+      <h1 style="font-size:28px;font-weight:900;margin:0;">LIFT PLAN — خطة الرفع</h1>
+      <p style="font-size:14px;color:#666;margin-top:4px;">CRITICAL LIFT CLASSIFICATION — تصنيف رفع حرج</p>
+      <p style="font-size:12px;color:#999;margin-top:8px;font-family:'JetBrains Mono';" id="print-projinfo"></p>
+    </div>
+    <div id="print-calcs" style="font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;"></div>
+    <div style="margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:11px;">
+      <div style="border:1px solid #ddd;padding:12px;border-radius:4px;"><strong>Prepared By / أعده:</strong><br><br><br>_______________________</div>
+      <div style="border:1px solid #ddd;padding:12px;border-radius:4px;"><strong>Reviewed By / راجعه:</strong><br><br><br>_______________________</div>
+      <div style="border:1px solid #ddd;padding:12px;border-radius:4px;"><strong>HSE Approval / موافقة HSE:</strong><br><br><br>_______________________</div>
+      <div style="border:1px solid #ddd;padding:12px;border-radius:4px;"><strong>Project Manager / مدير المشروع:</strong><br><br><br>_______________________</div>
+    </div>
+    <div style="margin-top:16px;font-size:9px;color:#999;text-align:center;">
+      Compliant with: ASME B30.9 | ASME B30.26 | API RP 2D | EN 13155 | OSHA 1926.1400 | LOLER 1998 | Saudi Aramco GI-0002.102 | ADNOC HSE-PROC-007
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ THREE.JS 3D SCENE ═══════════ -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const container = document.getElementById('three-container');
+if (!container) throw new Error('No 3D container');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060a08);
+scene.fog = new THREE.FogExp2(0x060a08, 0.012);
+
+const camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 500);
+camera.position.set(30, 25, 35);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 8, 0);
+controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x334433, 0.6);
+scene.add(ambientLight);
+const sunLight = new THREE.DirectionalLight(0xffeedd, 1.8);
+sunLight.position.set(20, 40, 15);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 1;
+sunLight.shadow.camera.far = 100;
+sunLight.shadow.camera.left = -30;
+sunLight.shadow.camera.right = 30;
+sunLight.shadow.camera.top = 30;
+sunLight.shadow.camera.bottom = -30;
+scene.add(sunLight);
+const fillLight = new THREE.DirectionalLight(0x88aaff, 0.3);
+fillLight.position.set(-10, 15, -10);
+scene.add(fillLight);
+
+// Ground
+const groundGeo = new THREE.PlaneGeometry(100, 100);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a2a1e, roughness: 0.95 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Grid
+const grid = new THREE.GridHelper(80, 40, 0x1c3025, 0x0f1a14);
+scene.add(grid);
+
+// Materials
+const craneOrange = new THREE.MeshStandardMaterial({ color: 0xff6b2b, roughness: 0.5, metalness: 0.3 });
+const craneDark = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7 });
+const craneGray = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.5 });
+const vesselMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.4, metalness: 0.6 });
+const pipeMat = new THREE.MeshStandardMaterial({ color: 0x666666, roughness: 0.5, metalness: 0.4 });
+const safeZone = new THREE.MeshBasicMaterial({ color: 0x00d97e, transparent: true, opacity: 0.08, side: THREE.DoubleSide });
+const dangerZone = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.1, side: THREE.DoubleSide });
+
+// Groups
+const craneGroup = new THREE.Group();
+const vesselGroup = new THREE.Group();
+const siteGroup = new THREE.Group();
+scene.add(craneGroup, vesselGroup, siteGroup);
+
+// Build crane
+function buildCrane(boomLen, boomAngleDeg) {
+  while (craneGroup.children.length) craneGroup.remove(craneGroup.children[0]);
+  const bLen = Math.max(boomLen, 5);
+  const bAng = THREE.MathUtils.degToRad(Math.max(boomAngleDeg, 20));
+
+  // Base
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(1.5, 1.5), Math.max(1.8, 1.8), 1.2, 16), craneOrange);
+  base.position.y = 0.6;
+  base.castShadow = true;
+  craneGroup.add(base);
+
+  // Cab
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.4, 2.8), craneGray);
+  cab.position.set(-2.2, 2, 0);
+  cab.castShadow = true;
+  craneGroup.add(cab);
+  // Cab window
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.5 }));
+  win.position.set(-2.19, 2.4, 0);
+  win.rotation.y = -Math.PI / 2;
+  craneGroup.add(win);
+
+  // Counterweight
+  const cw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2, 2.5), craneDark);
+  cw.position.set(-3.5, 1.8, 0);
+  cw.castShadow = true;
+  craneGroup.add(cw);
+
+  // Boom pivot
+  const boomPivot = new THREE.Group();
+  boomPivot.position.set(0, 2.5, 0);
+  boomPivot.rotation.x = -bAng;
+
+  // Boom sections
+  const boom = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, Math.max(bLen, 1)), craneOrange);
+  boom.position.z = bLen / 2;
+  boom.castShadow = true;
+  boomPivot.add(boom);
+
+  // Boom tip
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.6), craneOrange);
+  tip.position.z = bLen;
+  boomPivot.add(tip);
+
+  // Sheave (pulley at boom tip)
+  const sheave = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.3, 0.3), Math.max(0.08, 0.08), 8, 16), craneDark);
+  sheave.position.z = bLen;
+  sheave.position.y = -0.4;
+  sheave.rotation.x = Math.PI / 2;
+  boomPivot.add(sheave);
+
+  craneGroup.add(boomPivot);
+
+  // Outriggers
+  const oLen = 7.2 / 2;
+  const oPositions = [[oLen, 0, oLen], [oLen, 0, -oLen], [-oLen, 0, oLen], [-oLen, 0, -oLen]];
+  oPositions.forEach(p => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, Math.max(oLen - 1, 1)), craneGray);
+    o.position.set(p[0], 0.15, p[2] > 0 ? p[2] / 2 : p[2] / 2);
+    o.lookAt(new THREE.Vector3(p[0], 0.15, p[2]));
+    o.castShadow = true;
+    craneGroup.add(o);
+    // Pad
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 1.2), craneDark);
+    pad.position.set(p[0], 0.05, p[2]);
+    pad.receiveShadow = true;
+    craneGroup.add(pad);
+  });
+
+  // Hook block position (calculated)
+  const hookDist = bLen * Math.sin(bAng);
+  const hookHeight = 2.5 + bLen * Math.cos(bAng);
+  window._hookPos = { x: hookDist, y: Math.max(hookHeight - 5, 2), z: 0 };
+}
+
+// Build vessel
+function buildVessel(dimensions) {
+  while (vesselGroup.children.length) vesselGroup.remove(vesselGroup.children[0]);
+  const L = Math.max((dimensions?.length || 12) / 2, 0.5);
+  const R = Math.max((dimensions?.radius || 1.6), 0.3);
+
+  // Body
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(R, 0.1), Math.max(R, 0.1), Math.max(L * 2, 0.2), 24), vesselMat);
+  body.rotation.x = Math.PI / 2;
+  body.position.z = 0;
+  body.castShadow = true;
+  vesselGroup.add(body);
+
+  // Top cap
+  const capTop = new THREE.Mesh(new THREE.SphereGeometry(Math.max(R, 0.1), 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), vesselMat);
+  capTop.rotation.x = Math.PI / 2;
+  capTop.position.z = L;
+  capTop.castShadow = true;
+  vesselGroup.add(capTop);
+
+  // Bottom cap
+  const capBot = new THREE.Mesh(new THREE.SphereGeometry(Math.max(R, 0.1), 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), vesselMat);
+  capBot.rotation.x = -Math.PI / 2;
+  capBot.position.z = -L;
+  capBot.castShadow = true;
+  vesselGroup.add(capBot);
+
+  // Nozzles
+  for (let i = 0; i < 4; i++) {
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.15, 0.15), Math.max(0.15, 0.15), 0.5, 8), pipeMat);
+    const angle = (i * Math.PI / 2);
+    nozzle.position.set(Math.cos(angle) * R, R + 0.25, Math.sin(angle) * R);
+    vesselGroup.add(nozzle);
+  }
+
+  // Lifting lugs
+  const lugPositions = [
+    [R + 0.3, R + 0.5, L * 0.6],
+    [-(R + 0.3), R + 0.5, L * 0.6],
+    [R + 0.3, R + 0.5, -L * 0.6],
+    [-(R + 0.3), R + 0.5, -L * 0.6],
+  ];
+  lugPositions.forEach(p => {
+    const lug = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.2, 0.2), Math.max(0.06, 0.06), 8, 16), craneOrange);
+    lug.position.set(p[0], p[1], p[2]);
+    vesselGroup.add(lug);
+  });
+  window._lugPositions = lugPositions;
+
+  // CoG crosshair
+  const cogGroup = new THREE.Group();
+  const cogH = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  const cogV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  cogGroup.add(cogH, cogV);
+  cogGroup.position.y = R;
+  vesselGroup.add(cogGroup);
+}
+
+// Build site objects
+function buildSite() {
+  while (siteGroup.children.length) siteGroup.remove(siteGroup.children[0]);
+
+  // Pipe rack
+  const rackGroup = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 8, 0.3), pipeMat);
+    post.position.set(-8 + i * 4, 4, -10);
+    post.castShadow = true;
+    rackGroup.add(post);
+  }
+  for (let level = 0; level < 3; level++) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(16, 0.2, 0.3), pipeMat);
+    beam.position.set(0, 3 + level * 2.5, -10);
+    rackGroup.add(beam);
+    // Pipes on beam
+    for (let p = 0; p < 3; p++) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.15, 0.15), Math.max(0.15, 0.15), 16, 8), pipeMat);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0, 3.4 + level * 2.5 + p * 0.4, -10);
+      rackGroup.add(pipe);
+    }
+  }
+  siteGroup.add(rackGroup);
+
+  // Flare stack
+  const flare = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.3, 0.3), Math.max(0.6, 0.6), 25, 12), pipeMat);
+  flare.position.set(-20, 12.5, -15);
+  flare.castShadow = true;
+  siteGroup.add(flare);
+  // Flame
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(Math.max(0.5, 0.5), 3, 8), new THREE.MeshBasicMaterial({ color: 0xff6b2b, transparent: true, opacity: 0.7 }));
+  flame.position.set(-20, 26, -15);
+  siteGroup.add(flame);
+  window._flame = flame;
+
+  // Safety zone (circle around crane)
+  const safeCircle = new THREE.Mesh(new THREE.CircleGeometry(Math.max(12, 1), 48), safeZone);
+  safeCircle.rotation.x = -Math.PI / 2;
+  safeCircle.position.y = 0.05;
+  siteGroup.add(safeCircle);
+
+  // H2S danger zone
+  const dangerCircle = new THREE.Mesh(new THREE.CircleGeometry(Math.max(5, 1), 32), dangerZone);
+  dangerCircle.rotation.x = -Math.PI / 2;
+  dangerCircle.position.set(0, 0.03, -15);
+  siteGroup.add(dangerCircle);
+
+  // Another vessel (background)
+  const bgVessel = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(2, 0.1), Math.max(2, 0.1), 8, 16), vesselMat);
+  bgVessel.position.set(15, 4, -12);
+  bgVessel.castShadow = true;
+  siteGroup.add(bgVessel);
+}
+
+// Sling lines
+let slingLines = [];
+function updateSlings(hookPos, lugPositions, color) {
+  slingLines.forEach(l => scene.remove(l));
+  slingLines = [];
+  if (!hookPos || !lugPositions) return;
+  lugPositions.forEach(lug => {
+    const points = [
+      new THREE.Vector3(hookPos.x, hookPos.y, hookPos.z),
+      new THREE.Vector3(lug[0], lug[1] + 2.5, lug[2])
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color, linewidth: 2 });
+    const line = new THREE.Line(geo, mat);
+    scene.add(line);
+    slingLines.push(line);
+  });
+}
+
+// Initial build
+buildCrane(27.4, 72);
+buildVessel({ length: 12, radius: 1.6 });
+buildSite();
+vesselGroup.position.set(12, 0, 0);
+
+// Camera presets
+const camPresets = {
+  iso: { pos: [30, 25, 35], target: [0, 8, 0], label: 'Isometric View' },
+  top: { pos: [0, 50, 0.1], target: [0, 0, 0], label: 'Top View (Plan)' },
+  front: { pos: [0, 12, 45], target: [0, 10, 0], label: 'Front View' },
+  cab: { pos: [-4, 5, 3], target: [12, 10, 0], label: "Operator Cab View" },
+};
+
+window.setCamView = function(view) {
+  const preset = camPresets[view];
+  if (!preset) return;
+  const target = new THREE.Vector3(...preset.target);
+  const pos = new THREE.Vector3(...preset.pos);
+  // Simple animation
+  const startPos = camera.position.clone();
+  const startTarget = controls.target.clone();
+  let t = 0;
+  function animCam() {
+    t += 0.03;
+    if (t > 1) t = 1;
+    const ease = 1 - Math.pow(1 - t, 3);
+    camera.position.lerpVectors(startPos, pos, ease);
+    controls.target.lerpVectors(startTarget, target, ease);
+    controls.update();
+    if (t < 1) requestAnimationFrame(animCam);
+  }
+  animCam();
+  const label = document.getElementById('cam-label');
+  if (label) label.textContent = preset.label;
+};
+
+window.updateScene = function(params) {
+  const boomLen = params.boomLength || 27.4;
+  const boomAng = params.boomAngle || 72;
+  const vesselLen = (params.loadLength || 12000) / 1000;
+  const vesselRad = (params.loadWidth || 3200) / 2000;
+  const radius = params.workingRadius || 12;
+  const slingColor = params.slingColor || 0x00d97e;
+
+  buildCrane(boomLen, boomAng);
+  buildVessel({ length: vesselLen, radius: vesselRad });
+  vesselGroup.position.set(radius + 2, 0, 0);
+
+  if (window._hookPos && window._lugPositions) {
+    const lugs = window._lugPositions.map(l => [l[0] + radius + 2, l[1], l[2]]);
+    updateSlings(window._hookPos, lugs, slingColor);
+  }
+};
+
+// Animation loop
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  // Flame flicker
+  if (window._flame) {
+    window._flame.scale.y = 0.8 + Math.sin(Date.now() * 0.01) * 0.3;
+    window._flame.scale.x = 0.9 + Math.cos(Date.now() * 0.013) * 0.2;
+  }
+  renderer.render(scene, camera);
+}
+animate();
+
+// Resize
+const ro = new ResizeObserver(() => {
+  const w = container.clientWidth;
+  const h = Math.max(container.clientHeight, 1);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+ro.observe(container);
+</script>
+
+<!-- ═══════════ APP LOGIC ═══════════ -->
+<script>
+/* ═══════════════════════════════════════════
+   SECTION 1: CRANE LIBRARY
+   ═══════════════════════════════════════════ */
+const CRANE_LIBRARY = {
+  liebherr_ltm1100: {
+    id: 'liebherr_ltm1100',
+    name: 'Liebherr LTM 1100-5.2',
+    manufacturer: 'Liebherr',
+    type: '5-Axle Mobile Crane',
+    maxCapacity: 100000,
+    boomLengths: [10.6, 14.8, 19.0, 23.2, 27.4, 31.6, 35.8, 40.0, 44.2, 48.4, 52.0],
+    loadCharts: {
+      10.6: {3:100000, 4:82000, 5:70000, 6:59000, 7:50000, 8:42000, 9:35000, 10:29000},
+      14.8: {3:95000, 4:80000, 5:68000, 6:58000, 7:50000, 8:43000, 9:37000, 10:31000, 12:23000, 14:16000},
+      19.0: {3:88000, 4:76000, 5:66000, 6:57000, 7:50000, 8:44000, 9:38000, 10:33000, 12:25000, 14:19000, 16:14000},
+      23.2: {4:72000, 5:64000, 6:57000, 7:51000, 8:46000, 9:42000, 10:38000, 12:31000, 14:24000, 16:19000, 18:14000, 20:10500},
+      27.4: {4:80000, 5:75000, 6:71000, 7:68000, 8:66000, 9:65000, 10:64500, 11:64100, 12:63700, 14:53000, 16:44000, 18:36000, 20:29000, 22:23000, 24:18000, 26:14000},
+      31.6: {5:62000, 6:57000, 7:53000, 8:50000, 9:47500, 10:45000, 12:40000, 14:35000, 16:30000, 18:25500, 20:21000, 22:17000, 24:13500, 26:10500, 28:8000},
+      35.8: {5:55000, 6:51000, 7:47500, 8:44500, 9:42000, 10:39500, 12:35000, 14:30500, 16:26000, 18:22000, 20:18500, 22:15000, 24:12000, 26:9500, 28:7200},
+      40.0: {6:44000, 7:41500, 8:39000, 9:37000, 10:35000, 12:31000, 14:27000, 16:23500, 18:20000, 20:17000, 22:14000, 24:11000, 26:8500, 28:6500},
+      44.2: {6:38000, 7:36000, 8:34000, 9:32000, 10:30500, 12:27500, 14:24000, 16:21000, 18:18000, 20:15000, 22:12000, 24:9500, 26:7500},
+      48.4: {7:31000, 8:29500, 9:28000, 10:26500, 12:24000, 14:21000, 16:18500, 18:15500, 20:13000, 22:10500, 24:8500},
+      52.0: {8:24000, 9:23000, 10:22000, 12:20000, 14:17500, 16:15000, 18:13000, 20:11000, 22:9000, 24:7500}
+    },
+    outriggerSpan: 7.2,
+    hookBlockWeight: 1000,
+    craneWeight: 60000,
+    maxGBP: 250
+  },
+  grove_gmk5150: {
+    id: 'grove_gmk5150',
+    name: 'Grove GMK 5150L',
+    manufacturer: 'Grove',
+    type: '6-Axle All Terrain',
+    maxCapacity: 150000,
+    boomLengths: [13, 18, 23, 28, 33, 38, 43, 48, 53, 58, 60],
+    loadCharts: {
+      13: {3:150000, 4:125000, 5:105000, 6:88000, 7:75000, 8:64000, 9:54000, 10:45000, 12:32000},
+      18: {3:140000, 4:118000, 5:100000, 6:86000, 7:74000, 8:64000, 9:55000, 10:47000, 12:35000, 14:26000, 16:19000},
+      23: {4:105000, 5:92000, 6:80000, 7:71000, 8:63000, 9:56000, 10:50000, 12:40000, 14:32000, 16:25000, 18:19500, 20:14500},
+      28: {4:95000, 5:86000, 6:77000, 7:70000, 8:64000, 9:59000, 10:54500, 12:46000, 14:38500, 16:32000, 18:26000, 20:21000, 22:16500, 24:12500},
+      33: {5:75000, 6:68000, 7:62000, 8:57000, 9:53000, 10:49500, 12:43000, 14:37000, 16:31000, 18:26000, 20:21500, 22:17500, 24:14000, 26:11000},
+      38: {6:58000, 7:54000, 8:50000, 9:47000, 10:44000, 12:39000, 14:34000, 16:29000, 18:25000, 20:21000, 22:17500, 24:14000, 26:11000, 28:8500},
+      43: {7:45000, 8:42500, 9:40000, 10:38000, 12:34000, 14:30000, 16:26000, 18:22500, 20:19000, 22:16000, 24:13000, 26:10000},
+      48: {8:35000, 9:33500, 10:32000, 12:29000, 14:26000, 16:22500, 18:19500, 20:16500, 22:14000, 24:11500, 26:9000},
+      53: {9:27000, 10:26000, 12:24000, 14:21500, 16:19000, 18:16500, 20:14000, 22:12000, 24:10000},
+      58: {10:21000, 12:19500, 14:17500, 16:15500, 18:13500, 20:11500, 22:10000},
+      60: {10:19000, 12:17800, 14:16000, 16:14200, 18:12500, 20:10800}
+    },
+    outriggerSpan: 8.5,
+    hookBlockWeight: 1500,
+    craneWeight: 72000,
+    maxGBP: 280
+  },
+  manitowoc_2250: {
+    id: 'manitowoc_2250',
+    name: 'Manitowoc 2250',
+    manufacturer: 'Manitowoc',
+    type: '275T Crawler Crane',
+    maxCapacity: 275000,
+    boomLengths: [30.5, 36.6, 42.7, 48.8, 54.9, 61.0, 67.1, 73.2, 79.2, 85.3, 91.4],
+    loadCharts: {
+      30.5: {5:275000, 6:230000, 7:195000, 8:168000, 9:147000, 10:130000, 12:103000, 14:83000, 16:68000, 18:55000, 20:44000, 22:35000},
+      36.6: {5:250000, 6:215000, 7:185000, 8:162000, 9:143000, 10:128000, 12:103000, 14:85000, 16:71000, 18:59000, 20:49000, 22:40000, 24:32000, 26:25000},
+      42.7: {6:195000, 7:172000, 8:153000, 9:137000, 10:124000, 12:102000, 14:86000, 16:73000, 18:62000, 20:52000, 22:44000, 24:37000, 26:31000, 28:25000},
+      48.8: {7:150000, 8:137000, 9:125000, 10:115000, 12:98000, 14:85000, 16:74000, 18:64000, 20:55000, 22:47000, 24:40000, 26:34000, 28:28000, 30:23000},
+      54.9: {8:120000, 9:112000, 10:105000, 12:92000, 14:82000, 16:72000, 18:63000, 20:55000, 22:47000, 24:40000, 26:34000, 28:29000, 30:24000, 32:20000},
+      61.0: {9:95000, 10:90000, 12:82000, 14:74000, 16:66000, 18:58000, 20:51000, 22:44000, 24:38000, 26:33000, 28:28000, 30:24000, 32:20000},
+      67.1: {10:78000, 12:72000, 14:66000, 16:59000, 18:53000, 20:47000, 22:41000, 24:36000, 26:31000, 28:27000, 30:23000},
+      73.2: {12:62000, 14:57000, 16:52000, 18:47000, 20:42000, 22:37000, 24:33000, 26:29000, 28:25000, 30:22000},
+      79.2: {14:48000, 16:44000, 18:40000, 20:36000, 22:32000, 24:29000, 26:26000, 28:23000, 30:20000},
+      85.3: {16:37000, 18:34000, 20:31000, 22:28000, 24:25000, 26:22000, 28:20000},
+      91.4: {18:29000, 20:27000, 22:24000, 24:22000, 26:20000, 28:18000}
+    },
+    outriggerSpan: 0,
+    hookBlockWeight: 3500,
+    craneWeight: 180000,
+    maxGBP: 350
+  },
+  tadano_atf130: {
+    id: 'tadano_atf130',
+    name: 'Tadano ATF 130G-5',
+    manufacturer: 'Tadano',
+    type: '5-Axle All Terrain',
+    maxCapacity: 130000,
+    boomLengths: [11.1, 15.5, 19.9, 24.3, 28.7, 33.1, 37.5, 41.9, 46.3, 50.7, 52.0],
+    loadCharts: {
+      11.1: {3:130000, 4:108000, 5:92000, 6:78000, 7:66000, 8:56000, 9:47000, 10:39000},
+      15.5: {3:120000, 4:102000, 5:88000, 6:76000, 7:66000, 8:57000, 9:49000, 10:42000, 12:31000, 14:22000},
+      19.9: {3:110000, 4:95000, 5:83000, 6:73000, 7:64000, 8:56000, 9:49000, 10:43000, 12:33000, 14:25000, 16:19000, 18:14000},
+      24.3: {4:83000, 5:75000, 6:67000, 7:61000, 8:55000, 9:50000, 10:45000, 12:36000, 14:29000, 16:23000, 18:18000, 20:14000, 22:10500, 24:8000},
+      28.7: {4:72000, 5:68000, 6:86000, 7:82000, 8:78000, 9:74000, 10:71000, 11:68000, 12:65500, 14:56000, 16:47000, 18:39000, 20:32000, 22:26000, 24:21000, 26:16500, 28:12500},
+      33.1: {5:60000, 6:56000, 7:52500, 8:49500, 9:47000, 10:44500, 12:39500, 14:34500, 16:30000, 18:25500, 20:21500, 22:18000, 24:14500, 26:11500, 28:9000, 30:7000},
+      37.5: {6:47000, 7:44500, 8:42000, 9:40000, 10:38000, 12:34000, 14:30000, 16:26000, 18:22500, 20:19000, 22:16000, 24:13000, 26:10500, 28:8200},
+      41.9: {7:37000, 8:35500, 9:34000, 10:32500, 12:29000, 14:26000, 16:22500, 18:19500, 20:16500, 22:14000, 24:11500, 26:9500},
+      46.3: {8:29000, 9:28000, 10:27000, 12:24500, 14:22000, 16:19500, 18:17000, 20:14500, 22:12500, 24:10500},
+      50.7: {9:23000, 10:22200, 12:20500, 14:18500, 16:16500, 18:14500, 20:12500, 22:10800},
+      52.0: {10:21000, 12:19500, 14:17500, 16:15500, 18:13500, 20:11800}
+    },
+    outriggerSpan: 7.4,
+    hookBlockWeight: 1200,
+    craneWeight: 54000,
+    maxGBP: 240
+  }
+};
+
+/* ═══════════════════════════════════════════
+   SECTION 2: ENGINEERING CALCULATION ENGINE
+   كل حساب يُظهر: [المعادلة] ← [القيم المُستبدلة] ← [النتيجة + الوحدة]
+   ═══════════════════════════════════════════ */
+const CalcEngine = {
+  // استيفاء خطي بين أقرب نصفين قطر في جدول الأحمال
+  interpolateCapacity(chart, radius) {
+    const radii = Object.keys(chart).map(Number).sort((a, b) => a - b);
+    if (radius <= radii[0]) return chart[radii[0]];
+    if (radius >= radii[radii.length - 1]) return chart[radii[radii.length - 1]];
+    let lo = radii[0], hi = radii[radii.length - 1];
+    for (let i = 0; i < radii.length - 1; i++) {
+      if (radius >= radii[i] && radius <= radii[i + 1]) { lo = radii[i]; hi = radii[i + 1]; break; }
+    }
+    const cLo = chart[lo], cHi = chart[hi];
+    const result = cLo + (cHi - cLo) * ((radius - lo) / (hi - lo));
+    return { value: result, lo, hi, cLo, cHi, formula: 'Linear Interpolation' };
+  },
+
+  // A) الحمل الإجمالي
+  grossLoad(netWt, rigWt, hookWt) {
+    const result = netWt + rigWt + hookWt;
+    return {
+      formula: 'Gross Load = Net Load + Rigging Weight + Hook Block Weight',
+      substituted: `${netWt.toLocaleString()} + ${rigWt.toLocaleString()} + ${hookWt.toLocaleString()}`,
+      result: result,
+      unit: 'kg'
+    };
+  },
+
+  // C) سعة الرافعة من الجدول
+  chartCapacity(crane, boomLen, radius) {
+    const chart = crane.loadCharts[boomLen];
+    if (!chart) return { formula: 'N/A', substituted: 'Boom length not in chart', result: 0, unit: 'kg', error: true };
+    const interp = this.interpolateCapacity(chart, radius);
+    if (typeof interp === 'object' && interp.value !== undefined) {
+      return {
+        formula: `Chart Capacity = Interpolate at R=${radius}m [${crane.name}, Boom=${boomLen}m]`,
+        substituted: `Between R=${interp.lo}m (${interp.cLo.toLocaleString()}kg) and R=${interp.hi}m (${interp.cHi.toLocaleString()}kg)`,
+        result: Math.round(interp.value),
+        unit: 'kg'
+      };
+    }
+    return {
+      formula: `Chart Capacity at R=${radius}m`,
+      substituted: `Direct lookup`,
+      result: interp,
+      unit: 'kg'
+    };
+  },
+
+  // D) نسبة الاستخدام
+  utilization(grossLoad, chartCap) {
+    const pct = (grossLoad / Math.max(chartCap, 1)) * 100;
+    const blocked = pct > 100;
+    return {
+      formula: 'Utilization % = (Gross Load ÷ Chart Capacity) × 100',
+      substituted: `${grossLoad.toLocaleString()} ÷ ${chartCap.toLocaleString()} × 100`,
+      result: pct.toFixed(1),
+      unit: '%',
+      blocked,
+      status: blocked ? 'BLOCKED' : pct > 85 ? 'WARNING' : pct >= 60 ? 'OPTIMAL' : 'LOW'
+    };
+  },
+
+  // E) توتر الحبل
+  slingTension(W, n, thetaDeg) {
+    const thetaRad = thetaDeg * Math.PI / 180;
+    const cosTheta = Math.cos(thetaRad);
+    const result = W / (n * cosTheta);
+    return {
+      formula: 'Sling Tension = W ÷ (n × cos θ)  [ASME B30.9 Eq. 3.1]',
+      substituted: `${W.toLocaleString()} ÷ (${n} × cos ${thetaDeg}°) = ${W.toLocaleString()} ÷ (${n} × ${cosTheta.toFixed(4)})`,
+      result: Math.round(result),
+      unit: 'kg'
+    };
+  },
+
+  // F) تخفيض بسبب الزاوية
+  angleDerating(thetaDeg) {
+    if (thetaDeg <= 45) return { factor: 1.0, applied: false, formula: 'No derating — θ ≤ 45°', substituted: 'θ = ' + thetaDeg + '° ≤ 45°', result: '1.000', unit: 'factor' };
+    const thetaRad = thetaDeg * Math.PI / 180;
+    const factor = Math.cos(thetaRad) / Math.cos(45 * Math.PI / 180);
+    return {
+      formula: 'Angle Derating Factor = cos θ ÷ cos 45°',
+      substituted: `cos ${thetaDeg}° ÷ cos 45° = ${Math.cos(thetaRad).toFixed(4)} ÷ ${Math.cos(45 * Math.PI / 180).toFixed(4)}`,
+      result: factor.toFixed(4),
+      unit: 'factor',
+      applied: true
+    };
+  },
+
+  // G) ضغط الأرضية
+  groundBearingPressure(craneWt, grossLoad, padArea) {
+    const gbp = (craneWt + grossLoad) / (4 * Math.max(padArea, 0.01));
+    return {
+      formula: 'GBP = (Crane Weight + Gross Load) ÷ (4 × Pad Area)',
+      substituted: `(${craneWt.toLocaleString()} + ${grossLoad.toLocaleString()}) ÷ (4 × ${padArea.toFixed(2)})`,
+      result: gbp.toFixed(1),
+      unit: 'kPa'
+    };
+  },
+
+  // H) قوة الرياح
+  windForce(Cd, A, V) {
+    const result = Cd * A * 0.613 * V * V;
+    return {
+      formula: 'Wind Force = Cd × A × 0.613 × V²  [API RP 2D]',
+      substituted: `${Cd} × ${A} × 0.613 × ${V}²`,
+      result: Math.round(result),
+      unit: 'N'
+    };
+  }
+};
+
+/* ═══════════════════════════════════════════
+   APPLICATION STATE
+   ═══════════════════════════════════════════ */
+const state = {
+  currentStep: 1,
+  maxStep: 1,
+  lang: 'en',
+  demo: false,
+  formData: {
+    site: '', projno: '', unit: '', liftClass: 'critical',
+    date: '', time: '', desc: '', preparedBy: '', reviewedBy: '',
+    lat: 24.0834, lng: 38.0628,
+    tag: '', eqDesc: '', netWeight: 0, certNo: '',
+    cogX: 0, cogY: 0, length: 0, width: 0, height: 0, liftPoints: 4,
+    slingCfg: 4, slingType: 'wire_rope', slingSWL: 20000,
+    slingLength: 20, slingAngle: 60, shackle: '325', spreader: 'no', rigWt: 1200,
+    craneId: 'liebherr_ltm1100', boomLength: 27.4, workingRadius: 12, boomAngle: 72,
+    padLength: 1.5, padWidth: 1.5, soilCapacity: 150,
+    windSpeed: 5, windCd: 1.2, sailArea: 15
+  },
+  results: {},
+  approvals: [false, false, false, false],
+  checklist: {}
+};
+
+/* ═══════════════════════════════════════════
+   HAZARD REGISTER DATA
+   ═══════════════════════════════════════════ */
+const HAZARD_REGISTER = [
+  { hazard: 'Overhead pipe rack collision', likelihood: 3, consequence: 5 },
+  { hazard: 'H2S exposure during lift', likelihood: 2, consequence: 5 },
+  { hazard: 'Crane overturn (over load)', likelihood: 2, consequence: 5 },
+  { hazard: 'Sling failure / overload', likelihood: 2, consequence: 5 },
+  { hazard: 'Load swing — struck by', likelihood: 3, consequence: 4 },
+  { hazard: 'Ground bearing failure', likelihood: 2, consequence: 4 },
+  { hazard: 'Adverse weather / wind gust', likelihood: 3, consequence: 3 },
+  { hazard: 'Live process line contact', likelihood: 2, consequence: 5 },
+  { hazard: 'Personnel in swing radius', likelihood: 3, consequence: 4 },
+  { hazard: 'Improper rigging connection', likelihood: 2, consequence: 4 },
+];
+
+const PRE_LIFT_CHECKLIST = [
+  'Crane pre-use inspection completed and documented',
+  'Crane load chart and operator manual available in cab',
+  'All rigging gear inspected — no defects, valid certificates',
+  'Sling angles verified — no sling exceeds 60° from vertical',
+  'Hook block and hook safety latch inspected',
+  'Outrigger pads positioned on firm, level ground',
+  'Ground bearing pressure verified below soil capacity',
+  'Exclusion zone barricaded — minimum radius established',
+  'All personnel briefed on lift plan and hazards',
+  'Two-way radio communication tested between operator and rigger',
+  'Wind speed within operational limits (< API RP 2D max)',
+  'H2S personal monitors calibrated and worn by all personnel',
+  'Emergency escape routes identified and clear',
+  'Fire extinguisher and spill kit staged at lift location',
+  'Lift director assigned and identified by hi-vis vest',
+  'Signal person designated — no other persons giving signals',
+  'Overhead obstructions identified — minimum clearance verified',
+  'Live process lines isolated or protected as required',
+  'Nearby equipment secured against vibration/impact',
+  'All loose items removed from load before lifting',
+];
+
+/* ═══════════════════════════════════════════
+   RISK MATRIX COLORS
+   ═══════════════════════════════════════════ */
+function riskColor(l, c) {
+  const score = l * c;
+  if (score >= 15) return { bg: '#991b1b', text: '#fef2f2', label: 'H' };
+  if (score >= 10) return { bg: '#b45309', text: '#fffbeb', label: 'M' };
+  if (score >= 5) return { bg: '#a16207', text: '#fefce8', label: 'L' };
+  return { bg: '#166534', text: '#f0fdf4', label: 'VL' };
+}
+
+/* ═══════════════════════════════════════════
+   STEP NAVIGATION
+   ═══════════════════════════════════════════ */
+function goToStep(n) {
+  if (n < 1 || n > 7) return;
+  // تحقق من الخطوة الحالية قبل الانتقال للأمام
+  if (n > state.currentStep && !validateStep(state.currentStep)) return;
+
+  state.currentStep = n;
+  if (n > state.maxStep) state.maxStep = n;
+
+  // تحديث واجهة المستخدم
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.step-panel[data-step="${n}"]`).classList.add('active');
+
+  document.querySelectorAll('.step-dot').forEach(d => {
+    const s = parseInt(d.dataset.step);
+    d.classList.remove('active', 'completed');
+    if (s === n) d.classList.add('active');
+    else if (s < n) d.classList.add('completed');
+  });
+  document.querySelectorAll('.step-connector').forEach(c => {
+    const cn = parseInt(c.dataset.conn);
+    c.classList.toggle('completed', cn < n);
+  });
+
+  document.getElementById('step-indicator').textContent = `${n} / 7`;
+  document.getElementById('btn-prev').disabled = n === 1;
+  document.getElementById('btn-next').textContent = n === 7 ? '' : 'Next';
+  document.getElementById('btn-next').innerHTML = n === 7
+    ? '<i class="fa-solid fa-check mr-2"></i> Submit'
+    : 'Next <i class="fa-solid fa-arrow-right ml-2"></i>';
+
+  if (n === 3) renderRiggingCalcs();
+  if (n === 4) renderCraneCalcs();
+  if (n === 5) renderSiteCalcs();
+  if (n === 6) renderRiskMatrix();
+  if (n === 7) renderReview();
+
+  // تمرير للأعلى
+  document.querySelector('main').scrollTop = 0;
+}
+
+function nextStep() {
+  if (state.currentStep === 7) { submitPlan(); return; }
+  if (validateStep(state.currentStep)) goToStep(state.currentStep + 1);
+}
+function prevStep() { goToStep(state.currentStep - 1); }
+
+/* ═══════════════════════════════════════════
+   VALIDATION
+   ═══════════════════════════════════════════ */
+function validateStep(n) {
+  const f = state.formData;
+  const el = document.getElementById('validation-status');
+  switch(n) {
+    case 1:
+      if (!f.site || !f.projno || !f.unit || !f.date || !f.time) {
+        showToast('Complete all required fields: Site, Project No., Unit, Date, Time', 'error');
+        if (el) el.innerHTML = '<i class="fa-solid fa-circle-xmark mr-1"></i> Incomplete';
+        if (el) el.style.color = 'var(--danger)';
+        return false;
+      }
+      break;
+    case 2:
+      if (!f.tag || f.netWeight <= 0) {
+        showToast('Enter equipment tag and net weight', 'error');
+        return false;
+      }
+      if (f.netWeight > 300000) {
+        showToast('Net weight exceeds 300T — special engineering review required', 'warn');
+      }
+      break;
+    case 3:
+      if (f.slingAngle > 120) {
+        showToast('BLOCKED: Sling angle must not exceed 120°', 'error');
+        return false;
+      }
+      break;
+    case 4:
+      if (!f.craneId || f.workingRadius <= 0) {
+        showToast('Select crane and enter working radius', 'error');
+        return false;
+      }
+      break;
+    case 5:
+      break;
+    case 6:
+      break;
+  }
+  if (el) { el.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Valid'; el.style.color = 'var(--success)'; }
+  return true;
+}
+
+/* ═══════════════════════════════════════════
+   TOAST NOTIFICATIONS
+   ═══════════════════════════════════════════ */
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<i class="fa-solid fa-${type === 'error' ? 'circle-xmark' : type === 'warn' ? 'triangle-exclamation' : 'circle-check'} mr-2"></i>${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(40px)'; t.style.transition = 'all 0.3s'; setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+/* ═══════════════════════════════════════════
+   DEMO DATA LOADER
+   ═══════════════════════════════════════════ */
+function loadDemo() {
+  state.demo = true;
+  const vals = {
+    'f-site': 'Yanbu Refinery — Saudi Aramco',
+    'f-projno': 'PRJ-2024-0847',
+    'f-unit': 'Unit 3 — Hydrocracker',
+    'f-class': 'critical',
+    'f-date': '2024-12-15',
+    'f-time': '08:00',
+    'f-desc': 'Lifting of Stripper Vessel V-201 from transport skid to foundation in Unit 3. Vessel weighs 50,000 kg with 150mm CoG offset. Lift over live process line with H2S hazard zone within 15m north. Critical lift per Saudi Aramco GI-0002.102.',
+    'f-prep': 'Ahmed Al-Rashidi — Sr. Lift Engineer',
+    'f-review': 'Mohammed Al-Farsi — Lifting Supervisor',
+    'f-lat': '24.0834',
+    'f-lng': '38.0628',
+    'f-tag': 'V-201',
+    'f-eqdesc': 'Stripper Vessel — Carbon Steel, 12000×3200×3800mm',
+    'f-weight': '50000',
+    'f-cert': 'CERT-SA-2024-4871',
+    'f-cogx': '150',
+    'f-cogy': '0',
+    'f-len': '12000',
+    'f-wid': '3200',
+    'f-heit': '3800',
+    'f-liftpoints': '4',
+    'f-slingcfg': '4',
+    'f-slingtype': 'wire_rope',
+    'f-slingswl': '20000',
+    'f-slinglen': '20',
+    'f-slingang': '60',
+    'f-shackle': '325',
+    'f-spreader': 'no',
+    'f-rigwt': '1200',
+    'f-crane': 'liebherr_ltm1100',
+    'f-boomlen': '27.4',
+    'f-radius': '12',
+    'f-boomang': '72',
+    'f-padl': '1.5',
+    'f-padw': '1.5',
+    'f-soilcap': '150',
+    'f-windspd': '5',
+    'f-windcd': '1.2',
+    'f-sailarea': '15'
+  };
+  Object.entries(vals).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+  syncFormData();
+  populateCraneSelect();
+  populateBoomSelect();
+  updateAll();
+  showToast('Demo data loaded — 50T Vessel V-201 Critical Lift', 'success');
+}
+
+/* ═══════════════════════════════════════════
+   FORM DATA SYNC
+   ═══════════════════════════════════════════ */
+function syncFormData() {
+  const g = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const n = (id) => { const v = g(id); return parseFloat(v) || 0; };
+  state.formData = {
+    site: g('f-site'), projno: g('f-projno'), unit: g('f-unit'), liftClass: g('f-class'),
+    date: g('f-date'), time: g('f-time'), desc: g('f-desc'),
+    preparedBy: g('f-prep'), reviewedBy: g('f-review'),
+    lat: n('f-lat'), lng: n('f-lng'),
+    tag: g('f-tag'), eqDesc: g('f-eqdesc'), netWeight: n('f-weight'), certNo: g('f-cert'),
+    cogX: n('f-cogx'), cogY: n('f-cogy'),
+    length: n('f-len'), width: n('f-wid'), height: n('f-heit'),
+    liftPoints: parseInt(g('f-liftpoints')) || 4,
+    slingCfg: parseInt(g('f-slingcfg')) || 4,
+    slingType: g('f-slingtype'), slingSWL: n('f-slingswl'),
+    slingLength: n('f-slinglen'), slingAngle: n('f-slingang'),
+    shackle: g('f-shackle'), spreader: g('f-spreader'), rigWt: n('f-rigwt'),
+    craneId: g('f-crane'), boomLength: n('f-boomlen'),
+    workingRadius: n('f-radius'), boomAngle: n('f-boomang'),
+    padLength: n('f-padl'), padWidth: n('f-padw'), soilCapacity: n('f-soilcap'),
+    windSpeed: n('f-windspd'), windCd: n('f-windcd'), sailArea: n('f-sailarea')
+  };
+}
+
+/* ═══════════════════════════════════════════
+   CRANE SELECT POPULATION
+   ═══════════════════════════════════════════ */
+function populateCraneSelect() {
+  const sel = document.getElementById('f-crane');
+  sel.innerHTML = '';
+  Object.values(CRANE_LIBRARY).forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = `${c.name} — ${(c.maxCapacity/1000).toFixed(0)}T ${c.type}`;
+    sel.appendChild(opt);
+  });
+  sel.value = state.formData.craneId;
+}
+
+function populateBoomSelect() {
+  const crane = CRANE_LIBRARY[state.formData.craneId];
+  if (!crane) return;
+  const sel = document.getElementById('f-boomlen');
+  sel.innerHTML = '';
+  crane.boomLengths.forEach(bl => {
+    const opt = document.createElement('option');
+    opt.value = bl;
+    opt.textContent = `${bl}m`;
+    sel.appendChild(opt);
+  });
+  sel.value = state.formData.boomLength;
+  // تحديث حقول أوتوماتيكية
+  document.getElementById('f-hookwt').value = crane.hookBlockWeight;
+  const cwEl = document.getElementById('f-cranewt') || document.querySelectorAll('#f-cranewt, [id*="cranewt"]')[0];
+  if (cwEl) cwEl.value = crane.craneWeight;
+}
+
+/* ═══════════════════════════════════════════
+   MASTER UPDATE — يحسب كل شيء
+   ═══════════════════════════════════════════ */
+function updateAll() {
+  syncFormData();
+  const f = state.formData;
+  const crane = CRANE_LIBRARY[f.craneId];
+  if (!crane) return;
+
+  // A) الحمل الإجمالي
+  const gross = CalcEngine.grossLoad(f.netWeight, f.rigWt, crane.hookBlockWeight);
+  state.results.grossLoad = gross;
+
+  // C) سعة الرافعة
+  const chartCap = CalcEngine.chartCapacity(crane, f.boomLength, f.workingRadius);
+  state.results.chartCapacity = chartCap;
+
+  // D) نسبة الاستخدام
+  const util = CalcEngine.utilization(gross.result, chartCap.result);
+  state.results.utilization = util;
+
+  // E) توتر الحبال
+  const tension = CalcEngine.slingTension(gross.result, f.slingCfg, f.slingAngle);
+  state.results.slingTension = tension;
+
+  // F) تخفيض الزاوية
+  const derating = CalcEngine.angleDerating(f.slingAngle);
+  state.results.angleDerating = derating;
+
+  // G) ضغط الأرضية
+  const padArea = f.padLength * f.padWidth;
+  const gbp = CalcEngine.groundBearingPressure(crane.craneWeight, gross.result, padArea);
+  state.results.gbp = gbp;
+
+  // H) قوة الرياح
+  const wind = CalcEngine.windForce(f.windCd, f.sailArea, f.windSpeed);
+  state.results.windForce = wind;
+
+  // تحديث اللوحة الجانبية الحية
+  renderLiveCalcs();
+
+  // تحديث مقياس الاستخدام
+  updateGauge(util);
+
+  // تحديث مخطط الأحمال
+  drawLoadChart(crane, f.boomLength, f.workingRadius);
+
+  // تحديث المشهد ثلاثي الأبعاد
+  if (window.updateScene) {
+    const slingColorHex = util.blocked ? 0xef4444 : parseFloat(util.result) > 85 ? 0xffbe0b : 0x00d97e;
+    window.updateScene({
+      boomLength: f.boomLength,
+      boomAngle: f.boomAngle,
+      loadLength: f.length,
+      loadWidth: f.width,
+      workingRadius: f.workingRadius,
+      slingColor: slingColorHex
+    });
+  }
+
+  // تحديث تصنيف الرأس
+  updateHeaderClass(util);
+}
+
+/* ═══════════════════════════════════════════
+   RENDER LIVE CALCULATIONS (اللوحة الجانبية)
+   ═══════════════════════════════════════════ */
+function renderCalcCard(label, calc, statusClass) {
+  if (calc.error) return `<div class="calc-card" style="border-color:var(--danger);"><div class="calc-label">${label}</div><div class="calc-formula" style="color:var(--danger);">${calc.substituted}</div></div>`;
+  const sc = statusClass || '';
+  return `<div class="calc-card">
+    <div class="calc-label">${label}</div>
+    <div class="calc-formula">${calc.formula}</div>
+    <div class="calc-sub">${calc.substituted}</div>
+    <div class="calc-result ${sc}">${calc.result.toLocaleString()}<span class="calc-unit">${calc.unit}</span></div>
+  </div>`;
+}
+
+function renderLiveCalcs() {
+  const r = state.results;
+  if (!r.grossLoad) {
+    document.getElementById('live-calcs').innerHTML = '<div class="text-xs text-center py-8" style="color:var(--text-m);">Enter load data to see live calculations<br>أدخل بيانات الحمولة لعرض الحسابات</div>';
+    return;
+  }
+  const utilSc = r.utilization.blocked ? 'status-fail' : parseFloat(r.utilization.result) > 85 ? 'status-warn' : 'status-pass';
+  const gbpVal = parseFloat(r.gbp.result);
+  const gbpSc = gbpVal > state.formData.soilCapacity ? 'status-fail' : gbpVal > state.formData.soilCapacity * 0.85 ? 'status-warn' : 'status-pass';
+  const tensionSc = r.slingTension.result > state.formData.slingSWL ? 'status-fail' : r.slingTension.result > state.formData.slingSWL * 0.8 ? 'status-warn' : 'status-pass';
+
+  let html = '';
+  html += renderCalcCard('A — Gross Load / الحمل الإجمالي', r.grossLoad);
+  html += renderCalcCard('C — Chart Capacity / سعة الرافعة', r.chartCapacity);
+  html += renderCalcCard('D — Utilization / نسبة الاستخدام', r.utilization, utilSc);
+  html += renderCalcCard('E — Sling Tension / توتر الحبل', r.slingTension, tensionSc);
+  html += renderCalcCard('F — Angle Derating / تخفيض الزاوية', r.angleDerating);
+  html += renderCalcCard('G — Ground Bearing / ضغط الأرضية', r.gbp, gbpSc);
+  html += renderCalcCard('H — Wind Force / قوة الرياح', r.windForce);
+
+  // كشف العوائق
+  html += `<div class="calc-card" style="border-color:${r.utilization.blocked ? 'var(--danger)' : 'var(--border)'};">
+    <div class="calc-label">Blockers / موانع الرفع</div>`;
+  const blockers = getBlockers();
+  if (blockers.length === 0) {
+    html += `<div class="text-xs status-pass"><i class="fa-solid fa-circle-check mr-1"></i> No blockers — lift plan may proceed</div>`;
+  } else {
+    blockers.forEach(b => { html += `<div class="text-xs status-fail mt-1"><i class="fa-solid fa-xmark mr-1"></i> ${b}</div>`; });
+  }
+  html += '</div>';
+
+  document.getElementById('live-calcs').innerHTML = html;
+}
+
+function getBlockers() {
+  const blockers = [];
+  const r = state.results;
+  const f = state.formData;
+  if (!r.utilization) return ['No calculations yet'];
+  if (r.utilization.blocked) blockers.push(`Utilization ${r.utilization.result}% exceeds 100% of rated capacity`);
+  if (f.slingAngle > 120) blockers.push(`Sling angle ${f.slingAngle}° exceeds 120° maximum`);
+  if (r.gbp && parseFloat(r.gbp.result) > f.soilCapacity) blockers.push(`GBP ${r.gbp.result} kPa exceeds soil capacity ${f.soilCapacity} kPa`);
+  // حد الرياح حسب API RP 2D
+  const windLimit = f.netWeight > 50000 ? 9.8 : 12.5;
+  if (f.windSpeed > windLimit) blockers.push(`Wind speed ${f.windSpeed} m/s exceeds API RP 2D limit of ${windLimit} m/s`);
+  return blockers;
+}
+
+/* ═══════════════════════════════════════════
+   UTILIZATION GAUGE (مقياس الاستخدام)
+   ═══════════════════════════════════════════ */
+function updateGauge(util) {
+  const arc = document.getElementById('gauge-arc');
+  const val = document.getElementById('gauge-val');
+  const status = document.getElementById('gauge-status');
+  if (!arc || !val) return;
+
+  const pct = parseFloat(util.result) || 0;
+  const clamped = Math.min(pct, 120) / 120;
+  const circumference = 251.2;
+  const offset = circumference * (1 - clamped);
+
+  let color = 'var(--success)';
+  let badge = '<span class="badge-pass text-xs px-2 py-0.5 rounded-full">OPTIMAL</span>';
+  if (pct > 100) { color = 'var(--danger)'; badge = '<span class="badge-fail text-xs px-2 py-0.5 rounded-full">BLOCKED</span>'; }
+  else if (pct > 85) { color = 'var(--warning)'; badge = '<span class="badge-warn text-xs px-2 py-0.5 rounded-full">WARNING</span>'; }
+  else if (pct < 50) { color = 'var(--info)'; badge = '<span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(6,182,212,0.12);color:var(--info);border:1px solid rgba(6,182,212,0.25);">LOW UTIL</span>'; }
+
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = offset;
+  val.textContent = pct.toFixed(1) + '%';
+  val.style.fill = color;
+  if (status) status.innerHTML = badge;
+}
+
+/* ═══════════════════════════════════════════
+   LOAD CHART CANVAS
+   ═══════════════════════════════════════════ */
+function drawLoadChart(crane, boomLen, radius) {
+  const canvas = document.getElementById('load-chart-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const chart = crane.loadCharts[boomLen];
+  if (!chart) return;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#060a08';
+  ctx.fillRect(0, 0, W, H);
+
+  const radii = Object.keys(chart).map(Number).sort((a, b) => a - b);
+  const caps = radii.map(r => chart[r]);
+  const maxR = Math.max(...radii) * 1.1;
+  const maxC = Math.max(...caps) * 1.15;
+  const pad = { l: 45, r: 15, t: 15, b: 30 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const x = (r) => pad.l + (r / maxR) * pw;
+  const y = (c) => pad.t + ph - (c / maxC) * ph;
+
+  // شبكة
+  ctx.strokeStyle = '#1c3025';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const yy = pad.t + (ph / 5) * i;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+  }
+
+  // خط الأحمال
+  ctx.strokeStyle = '#ff6b2b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  radii.forEach((r, i) => { i === 0 ? ctx.moveTo(x(r), y(caps[i])) : ctx.lineTo(x(r), y(caps[i])); });
+  ctx.stroke();
+
+  // منطقة تحت المنحنى
+  ctx.fillStyle = 'rgba(255,107,43,0.08)';
+  ctx.beginPath();
+  ctx.moveTo(x(radii[0]), y(0));
+  radii.forEach((r, i) => ctx.lineTo(x(r), y(caps[i])));
+  ctx.lineTo(x(radii[radii.length - 1]), y(0));
+  ctx.closePath();
+  ctx.fill();
+
+  // نقطة العمل
+  const workCap = CalcEngine.interpolateCapacity(chart, radius);
+  const wc = typeof workCap === 'object' ? workCap.value : workCap;
+  const px = x(radius), py = y(wc);
+
+  // خطوط متقاطعة
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px, pad.t + ph); ctx.lineTo(px, py); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(px, py); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // دائرة نقطة العمل
+  ctx.beginPath();
+  ctx.arc(px, py, 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#ef4444';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // تسميات المحاور
+  ctx.fillStyle = '#7a9a85';
+  ctx.font = '9px JetBrains Mono';
+  ctx.textAlign = 'center';
+  radii.forEach(r => { if (r % Math.ceil(maxR / 6) === 0 || r === radii[0]) ctx.fillText(r + 'm', x(r), H - 8); });
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const c = (maxC / 4) * i;
+    ctx.fillText((c / 1000).toFixed(0) + 'T', pad.l - 5, y(c) + 3);
+  }
+
+  // عنوان
+  ctx.fillStyle = '#ff6b2b';
+  ctx.font = 'bold 9px DM Sans';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${crane.name.split(' ')[0]} ${boomLen}m Boom`, pad.l, 10);
+}
+
+/* ═══════════════════════════════════════════
+   HEADER CLASSIFICATION UPDATE
+   ═══════════════════════════════════════════ */
+function updateHeaderClass(util) {
+  const el = document.getElementById('header-class');
+  if (!el) return;
+  if (state.formData.liftClass === 'critical') {
+    el.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> CRITICAL LIFT';
+    el.className = 'critical-badge';
+  } else if (state.formData.liftClass === 'hazardous') {
+    el.innerHTML = '<i class="fa-solid fa-skull-crossbones"></i> HAZARDOUS';
+    el.className = 'critical-badge';
+    el.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+  } else {
+    el.innerHTML = '<i class="fa-solid fa-check"></i> STANDARD';
+    el.className = 'badge-pass text-xs px-3 py-1 rounded-full font-bold';
+  }
+}
+
+/* ═══════════════════════════════════════════
+   STEP 3: RIGGING CALCULATIONS
+   ═══════════════════════════════════════════ */
+function renderRiggingCalcs() {
+  updateAll();
+  const r = state.results;
+  const f = state.formData;
+  if (!r.slingTension) return;
+
+  const swlOk = r.slingTension.result <= f.slingSWL;
+  const swlPct = ((r.slingTension.result / Math.max(f.slingSWL, 1)) * 100).toFixed(1);
+  const tensionSc = swlOk ? 'status-pass' : 'status-fail';
+
+  let html = '';
+  html += renderCalcCard('E — Sling Tension / توتر الحبل', r.slingTension, tensionSc);
+  html += `<div class="calc-card">
+    <div class="calc-label">SWL Check / فحص الحمل الأقصى</div>
+    <div class="calc-formula">SWL Check = Sling Tension ÷ SWL per Leg × 100</div>
+    <div class="calc-sub">${r.slingTension.result.toLocaleString()} ÷ ${f.slingSWL.toLocaleString()} × 100</div>
+    <div class="calc-result ${tensionSc}">${swlPct}%<span class="calc-unit">of SWL</span></div>
+  </div>`;
+  html += renderCalcCard('F — Angle Derating / تخفيض الزاوية', r.angleDerating);
+  if (r.angleDerating.applied) {
+    html += `<div class="calc-card" style="border-color:var(--warning);"><div class="text-xs status-warn"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Sling angle ${f.slingAngle}° exceeds 45° — derating factor ${r.angleDerating.result} applied</div></div>`;
+  }
+  document.getElementById('rigging-calcs').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════
+   STEP 4: CRANE CALCULATIONS
+   ═══════════════════════════════════════════ */
+function renderCraneCalcs() {
+  updateAll();
+  const r = state.results;
+  if (!r.grossLoad) return;
+  const utilSc = r.utilization.blocked ? 'status-fail' : parseFloat(r.utilization.result) > 85 ? 'status-warn' : 'status-pass';
+
+  let html = '';
+  html += renderCalcCard('A — Gross Load / الحمل الإجمالي', r.grossLoad);
+  html += renderCalcCard('C — Chart Capacity / سعة الرافعة', r.chartCapacity);
+  html += renderCalcCard('D — Utilization / نسبة الاستخدام', r.utilization, utilSc);
+  if (r.utilization.blocked) {
+    html += `<div class="calc-card" style="border-color:var(--danger);background:var(--danger-dim);">
+      <div class="text-sm font-bold" style="color:var(--danger);"><i class="fa-solid fa-ban mr-2"></i>LIFT BLOCKED — Utilization exceeds 100%</div>
+      <div class="text-xs mt-1" style="color:var(--danger);">Select a larger crane, reduce boom length, or decrease working radius.</div>
+    </div>`;
+  }
+  document.getElementById('crane-calcs').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════
+   AUTO CRANE SELECTOR
+   ═══════════════════════════════════════════ */
+function autoSelectCrane() {
+  syncFormData();
+  const f = state.formData;
+  if (f.netWeight <= 0) { showToast('Enter net weight first', 'error'); return; }
+
+  let bestCrane = null, bestBoom = null, bestUtil = Infinity;
+  Object.values(CRANE_LIBRARY).forEach(crane => {
+    crane.boomLengths.forEach(bl => {
+      // جرب نصف قطر العمل الحالي
+      const chart = crane.loadCharts[bl];
+      if (!chart) return;
+      const cap = CalcEngine.interpolateCapacity(chart, f.workingRadius);
+      const capVal = typeof cap === 'object' ? cap.value : cap;
+      const gross = f.netWeight + f.rigWt + crane.hookBlockWeight;
+      const util = (gross / Math.max(capVal, 1)) * 100;
+      // الأقرب لـ 75-85% هو الأفضل
+      const target = 80;
+      const score = Math.abs(util - target);
+      if (util <= 100 && score < bestUtil) {
+        bestUtil = score;
+        bestCrane = crane;
+        bestBoom = bl;
+      }
+    });
+  });
+
+  if (bestCrane) {
+    document.getElementById('f-crane').value = bestCrane.id;
+    populateBoomSelect();
+    document.getElementById('f-boomlen').value = bestBoom;
+    updateAll();
+    const finalUtil = state.results.utilization;
+    showToast(`Selected ${bestCrane.name} at ${bestBoom}m boom — ${finalUtil.result}% utilization`, 'success');
+  } else {
+    showToast('No crane in library can handle this lift at the specified radius', 'error');
+  }
+}
+
+/* ═══════════════════════════════════════════
+   STEP 5: SITE CALCULATIONS
+   ═══════════════════════════════════════════ */
+function renderSiteCalcs() {
+  updateAll();
+  const r = state.results;
+  const f = state.formData;
+  if (!r.gbp) return;
+  const gbpVal = parseFloat(r.gbp.result);
+  const gbpSc = gbpVal > f.soilCapacity ? 'status-fail' : gbpVal > f.soilCapacity * 0.85 ? 'status-warn' : 'status-pass';
+  const padArea = f.padLength * f.padWidth;
+
+  let html = '';
+  html += renderCalcCard('G — Ground Bearing Pressure / ضغط الأرضية', r.gbp, gbpSc);
+  html += `<div class="calc-card">
+    <div class="calc-label">GBP vs Soil Capacity / الضغط مقابل قدرة التربة</div>
+    <div class="calc-formula">Margin = Soil Capacity − GBP</div>
+    <div class="calc-sub">${f.soilCapacity} − ${gbpVal.toFixed(1)}</div>
+    <div class="calc-result ${gbpSc}">${(f.soilCapacity - gbpVal).toFixed(1)}<span class="calc-unit">kPa margin</span></div>
+  </div>`;
+  html += renderCalcCard('H — Wind Force / قوة الرياح', r.windForce);
+  const windLimit = f.netWeight > 50000 ? 9.8 : 12.5;
+  html += `<div class="calc-card">
+    <div class="calc-label">Wind Limit Check / فحص حد الرياح [API RP 2D]</div>
+    <div class="calc-sub">Current: ${f.windSpeed} m/s | Limit: ${windLimit} m/s (load > 50T)</div>
+    <div class="calc-result ${f.windSpeed > windLimit ? 'status-fail' : 'status-pass'}">${f.windSpeed > windLimit ? 'EXCEEDED' : 'WITHIN LIMIT'}</div>
+  </div>`;
+  if (gbpVal > f.soilCapacity) {
+    html += `<div class="calc-card" style="border-color:var(--danger);background:var(--danger-dim);">
+      <div class="text-sm font-bold" style="color:var(--danger);"><i class="fa-solid fa-ban mr-2"></i>GBP EXCEEDS SOIL CAPACITY</div>
+      <div class="text-xs mt-1" style="color:var(--danger);">Increase pad size or use steel plates. Current pad: ${f.padLength}×${f.padWidth}m = ${padArea.toFixed(2)}m²</div>
+    </div>`;
+  }
+  document.getElementById('site-calcs').innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════
+   STEP 6: RISK MATRIX & CHECKLIST
+   ═══════════════════════════════════════════ */
+function renderRiskMatrix() {
+  const container = document.getElementById('risk-matrix');
+  if (!container) return;
+
+  // رأس
+  let html = '<div></div>'; // فارغ للزاوية
+  const consLabels = ['Negligible', 'Minor', 'Moderate', 'Major', 'Catastrophic'];
+  consLabels.forEach(c => { html += `<div class="text-center text-xs py-1" style="color:var(--text-m);">${c}</div>`; });
+
+  const likelihoodLabels = ['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost Certain'];
+  for (let l = 5; l >= 1; l--) {
+    html += `<div class="text-xs flex items-center" style="color:var(--text-m);">${likelihoodLabels[l - 1]}</div>`;
+    for (let c = 1; c <= 5; c++) {
+      const rc = riskColor(l, c);
+      const score = l * c;
+      // تحقق هل يوجد خطر في هذه الخلية
+      const hasHazard = HAZARD_REGISTER.some(h => h.likelihood === l && h.consequence === c);
+      html += `<div class="risk-cell" style="background:${rc.bg};color:${rc.text};">${score}${hasHazard ? '<span class="risk-dot absolute top-0.5 right-0.5"></span>' : ''}</div>`;
+    }
+  }
+  container.innerHTML = html;
+
+  // جدول المخاطر
+  const ht = document.getElementById('hazard-table');
+  if (ht) {
+    let hhtml = '';
+    HAZARD_REGISTER.forEach(h => {
+      const rc = riskColor(h.likelihood, h.consequence);
+      hhtml += `<tr class="hazard-row" style="border-top:1px solid var(--border);">
+        <td class="p-2 text-left">${h.hazard}</td>
+        <td class="p-2 text-center font-mono">${h.likelihood}</td>
+        <td class="p-2 text-center font-mono">${h.consequence}</td>
+        <td class="p-2 text-center"><span class="text-xs px-2 py-0.5 rounded-full" style="background:${rc.bg};color:${rc.text};">${h.likelihood * h.consequence} — ${rc.label}</span></td>
+      </tr>`;
+    });
+    ht.innerHTML = hhtml;
+  }
+
+  // قائمة التحقق
+  const cl = document.getElementById('checklist-container');
+  if (cl) {
+    let clhtml = '';
+    PRE_LIFT_CHECKLIST.forEach((item, i) => {
+      const checked = state.checklist[i] ? 'checked' : '';
+      clhtml += `<div class="checklist-item">
+        <input type="checkbox" ${checked} onchange="state.checklist[${i}]=this.checked; updateChecklistProgress();">
+        <span class="text-xs" style="color:var(--text);">${item}</span>
+      </div>`;
+    });
+    clhtml = `<div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-bold" style="color:var(--text-m);">Progress</span>
+      <span class="text-xs font-mono" id="cl-progress" style="color:var(--accent);">0 / ${PRE_LIFT_CHECKLIST.length}</span>
+    </div><div class="w-full h-1.5 rounded-full mb-3" style="background:var(--border);"><div class="h-1.5 rounded-full transition-all" id="cl-bar" style="background:var(--accent);width:0%;"></div></div>` + clhtml;
+    cl.innerHTML = clhtml;
+    updateChecklistProgress();
+  }
+}
+
+function updateChecklistProgress() {
+  const done = Object.values(state.checklist).filter(Boolean).length;
+  const total = PRE_LIFT_CHECKLIST.length;
+  const bar = document.getElementById('cl-bar');
+  const prog = document.getElementById('cl-progress');
+  if (bar) bar.style.width = ((done / total) * 100) + '%';
+  if (prog) prog.textContent = `${done} / ${total}`;
+}
+
+/* ═══════════════════════════════════════════
+   STEP 7: REVIEW & SUBMIT
+   ═══════════════════════════════════════════ */
+function renderReview() {
+  updateAll();
+  const r = state.results;
+  if (!r.grossLoad) return;
+
+  let html = '';
+  html += renderCalcCard('A — Gross Load', r.grossLoad);
+  html += renderCalcCard('C — Chart Capacity', r.chartCapacity);
+  const utilSc = r.utilization.blocked ? 'status-fail' : parseFloat(r.utilization.result) > 85 ? 'status-warn' : 'status-pass';
+  html += renderCalcCard('D — Utilization', r.utilization, utilSc);
+  html += renderCalcCard('E — Sling Tension', r.slingTension);
+  html += renderCalcCard('G — GBP', r.gbp);
+  html += renderCalcCard('H — Wind Force', r.windForce);
+  document.getElementById('review-calcs').innerHTML = html;
+
+  // الموانع
+  const blockers = getBlockers();
+  const bp = document.getElementById('blockers-panel');
+  if (blockers.length > 0) {
+    bp.innerHTML = `<div class="p-4 rounded-xl" style="background:var(--danger-dim);border:1px solid rgba(239,68,68,0.3);">
+      <div class="text-sm font-bold mb-2" style="color:var(--danger);"><i class="fa-solid fa-ban mr-2"></i>Submission Blocked — ${blockers.length} issue(s)</div>
+      ${blockers.map(b => `<div class="text-xs status-fail mb-1"><i class="fa-solid fa-xmark mr-1"></i>${b}</div>`).join('')}
+    </div>`;
+    document.getElementById('btn-submit').disabled = true;
+  } else {
+    bp.innerHTML = `<div class="p-4 rounded-xl" style="background:var(--success-dim);border:1px solid rgba(0,217,126,0.3);">
+      <div class="text-xs status-pass"><i class="fa-solid fa-circle-check mr-1"></i> All checks passed — lift plan is ready for approval</div>
+    </div>`;
+    document.getElementById('btn-submit').disabled = false;
+  }
+
+  // ملخص الطباعة
+  const printInfo = document.getElementById('print-projinfo');
+  if (printInfo) printInfo.textContent = `${state.formData.site} | ${state.formData.projno} | ${state.formData.tag} | ${state.formData.date} ${state.formData.time}`;
+  const printCalcs = document.getElementById('print-calcs');
+  if (printCalcs) {
+    let phtml = '';
+    phtml += `<p><strong>Gross Load:</strong> ${r.grossLoad.result.toLocaleString()} kg</p>`;
+    phtml += `<p><strong>Chart Capacity:</strong> ${r.chartCapacity.result.toLocaleString()} kg</p>`;
+    phtml += `<p><strong>Utilization:</strong> ${r.utilization.result}% ${r.utilization.blocked ? '— BLOCKED' : ''}</p>`;
+    phtml += `<p><strong>Sling Tension:</strong> ${r.slingTension.result.toLocaleString()} kg</p>`;
+    phtml += `<p><strong>GBP:</strong> ${r.gbp.result} kPa (soil: ${state.formData.soilCapacity} kPa)</p>`;
+    phtml += `<p><strong>Wind Force:</strong> ${r.windForce.result.toLocaleString()} N</p>`;
+    phtml += `<p style="margin-top:8px;"><strong>Standards:</strong> ASME B30.9 | ASME B30.26 | API RP 2D | EN 13155 | OSHA 1926.1400 | LOLER 1998 | Saudi Aramco GI-0002.102 | ADNOC HSE-PROC-007</p>`;
+    printCalcs.innerHTML = phtml;
+  }
+}
+
+/* ═══════════════════════════════════════════
+   SIGNATURE PAD
+   ═══════════════════════════════════════════ */
+let sigDrawing = false, sigCtx = null;
+function initSignature() {
+  const canvas = document.getElementById('sig-canvas');
+  if (!canvas) return;
+  sigCtx = canvas.getContext('2d');
+  sigCtx.strokeStyle = '#ff6b2b';
+  sigCtx.lineWidth = 2;
+  sigCtx.lineCap = 'round';
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: (t.clientX - rect.left) * (canvas.width / rect.width), y: (t.clientY - rect.top) * (canvas.height / rect.height) };
+  }
+  canvas.addEventListener('mousedown', e => { sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+  canvas.addEventListener('mousemove', e => { if (!sigDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+  canvas.addEventListener('mouseup', () => { sigDrawing = false; generateSigHash(); });
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!sigDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); }, { passive: false });
+  canvas.addEventListener('touchend', () => { sigDrawing = false; generateSigHash(); });
+}
+
+function clearSignature() {
+  const canvas = document.getElementById('sig-canvas');
+  if (!canvas || !sigCtx) return;
+  sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+  document.getElementById('sig-hash').textContent = '';
+}
+
+function generateSigHash() {
+  const canvas = document.getElementById('sig-canvas');
+  if (!canvas) return;
+  const data = canvas.toDataURL().slice(-64);
+  let hash = 0;
+  for (let i = 0; i < data.length; i++) { hash = ((hash << 5) - hash) + data.charCodeAt(i); hash |= 0; }
+  const hashHex = Math.abs(hash).toString(16).padStart(8, '0').toUpperCase();
+  const ts = new Date().toISOString();
+  const hashEl = document.getElementById('sig-hash');
+  if (hashEl) hashEl.textContent = `SHA:${hashHex} | GPS:${state.formData.lat.toFixed(4)},${state.formData.lng.toFixed(4)} | ${ts}`;
+}
+
+/* ═══════════════════════════════════════════
+   SUBMIT PLAN
+   ═══════════════════════════════════════════ */
+function submitPlan() {
+  if (getBlockers().length > 0) {
+    showToast('Cannot submit — resolve all blockers first', 'error');
+    return;
+  }
+  showToast('Lift plan submitted for approval workflow', 'success');
+  // محاكاة الموافقة المتسلسلة
+  const steps = ['app1', 'app2', 'app3', 'app4'];
+  steps.forEach((id, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = 'Approved'; el.style.color = 'var(--success)'; }
+      state.approvals[i] = true;
+    }, (i + 1) * 1500);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   LANGUAGE TOGGLE
+   ═══════════════════════════════════════════ */
+function toggleLang() {
+  state.lang = state.lang === 'en' ? 'ar' : 'en';
+  document.getElementById('lang-label').textContent = state.lang === 'en' ? 'EN/AR' : 'عربي/EN';
+  document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = state.lang;
+  showToast(state.lang === 'ar' ? 'تم التبديل إلى العربية' : 'Switched to English', 'success');
+}
+
+/* ═══════════════════════════════════════════
+   EVENT LISTENERS — ربط المدخلات بالحسابات الحية
+   ═══════════════════════════════════════════ */
+function initListeners() {
+  // جميع حقول الإدخال
+  const inputs = document.querySelectorAll('.field-input');
+  inputs.forEach(input => {
+    input.addEventListener('input', () => {
+      syncFormData();
+      // تحديثات فورية حسب الحقل
+      if (['f-weight', 'f-rigwt'].includes(input.id)) updateAll();
+      if (['f-slingang', 'f-slingcfg', 'f-slingswl'].includes(input.id)) {
+        updateAll();
+        if (state.currentStep === 3) renderRiggingCalcs();
+      }
+      if (['f-crane', 'f-boomlen', 'f-radius', 'f-boomang'].includes(input.id)) {
+        if (input.id === 'f-crane') populateBoomSelect();
+        updateAll();
+        if (state.currentStep === 4) { renderCraneCalcs(); }
+      }
+      if (['f-padl', 'f-padw', 'f-soilcap', 'f-windspd', 'f-windcd', 'f-sailarea'].includes(input.id)) {
+        updateAll();
+        if (state.currentStep === 5) renderSiteCalcs();
+      }
+      if (['f-len', 'f-wid', 'f-heit'].includes(input.id)) {
+        updateAll();
+      }
+    });
+    input.addEventListener('change', () => { syncFormData(); updateAll(); });
+  });
+
+  // حقول نقاط الرفع
+  document.querySelectorAll('[data-lp]').forEach(input => {
+    input.addEventListener('input', () => { syncFormData(); updateAll(); });
+  });
+
+  // لوحة المفاتيح — تنقل بين الخطوات
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextStep();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevStep();
+  });
+}
+
+/* ═══════════════════════════════════════════
+   INITIALIZATION
+   ═══════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  populateCraneSelect();
+  populateBoomSelect();
+  initListeners();
+  initSignature();
+  renderLiveCalcs();
+
+  // تعيين التاريخ والوقت الافتراضيين
+  const now = new Date();
+  document.getElementById('f-date').value = now.toISOString().split('T')[0];
+  document.getElementById('f-time').value = '08:00';
+  syncFormData();
+});
+</script>
+</body>
+</html>

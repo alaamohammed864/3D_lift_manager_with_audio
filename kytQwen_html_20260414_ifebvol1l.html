@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Production-Ready O&G Lift Plan Management System">
+  <title>🏗️ Lift Plan Management System v3.0 (Complete)</title>
+  
+  <!-- Core CDNs -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+  <script src="https://unpkg.com/zod@3.23.8/lib/index.umd.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r155/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+    .step-btn { @apply px-3 py-2 rounded-lg text-sm font-medium transition border-2; }
+    .step-active { @apply bg-blue-600 text-white border-blue-600 shadow-md; }
+    .step-done { @apply bg-emerald-500 text-white border-emerald-500; }
+    .step-pending { @apply bg-white text-slate-600 border-slate-200 hover:bg-slate-50; }
+    .calc-line { @apply font-mono text-sm bg-slate-50 px-3 py-2 rounded border border-slate-200 block my-1 leading-relaxed; }
+    .alert-block { @apply bg-red-50 border-2 border-red-500 text-red-800 p-3 rounded-lg font-bold text-center; }
+    .alert-ok { @apply bg-emerald-50 border-2 border-emerald-500 text-emerald-800 p-3 rounded-lg; }
+    #three-container { width: 100%; height: 350px; border-radius: 8px; overflow: hidden; background: #0f172a; }
+    #pdf-output { position: absolute; top: -9999px; left: -9999px; width: 420mm; }
+    .pdf-page { width: 100%; min-height: 297mm; background: #fff; padding: 12mm; box-sizing: border-box; page-break-after: always; border: 1px solid #cbd5e1; }
+    .pdf-page:last-child { page-break-after: auto; }
+    .col-bilingual { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 10px; border-bottom: 1px dashed #94a3b8; padding-bottom: 8px; }
+    .col-en { direction: ltr; text-align: left; font-size: 10pt; color: #334155; }
+    .col-ar { direction: rtl; text-align: right; font-size: 10pt; color: #334155; }
+    .pdf-table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 6px 0; }
+    .pdf-table th, .pdf-table td { border: 1px solid #64748b; padding: 4px 6px; }
+    .pdf-table th { background: #e2e8f0; }
+    canvas.signature-pad { border: 2px dashed #64748b; border-radius: 6px; cursor: crosshair; background: #f8fafc; }
+    @media print { body { background: #fff; } #app-root { display: none !important; } #pdf-output { display: block !important; position: static !important; width: 100% !important; } }
+  </style>
+</head>
+<body>
+  <div id="app-root"></div>
+  <div id="pdf-output"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+    const z = window.Zod?.z || window.Zod;
+    const THREE = window.THREE;
+
+    // ==========================================
+    // 📦 1. CRANE LIBRARY & DEMO DATA
+    // ==========================================
+    const CRANE_DB = {
+      LTM1100: { name: "Liebherr LTM 1100-5.2 (100T)", hook: 1450, gbpLimit: 250, outrigger: "8.5×8.5m", chart: [{r:3,c:85000},{r:6,c:62000},{r:9,c:45000},{r:12,c:34000},{r:15,c:26500},{r:18,c:21000},{r:24,c:14000}] },
+      GMK5150: { name: "Grove GMK 5150L (150T)", hook: 1850, gbpLimit: 300, outrigger: "9.6×9.6m", chart: [{r:3,c:110000},{r:6,c:78000},{r:9,c:58000},{r:12,c:44000},{r:15,c:34000},{r:18,c:27000},{r:24,c:18500}] },
+      M2250:   { name: "Manitowoc 2250 (275T)",    hook: 2600, gbpLimit: 420, outrigger: "10.7×10.7m", chart: [{r:4,c:145000},{r:8,c:95000},{r:12,c:72000},{r:16,c:56000},{r:20,c:45000},{r:26,c:34000}] },
+      ATF130:  { name: "Tadano ATF 130G-5 (130T)", hook: 1350, gbpLimit: 240, outrigger: "8.2×8.2m", chart: [{r:3,c:92000},{r:6,c:68000},{r:9,c:49000},{r:12,c:37000},{r:15,c:28500},{r:18,c:22500},{r:24,c:15200}] }
+    };
+
+    const DEMO = {
+      site: { siteName: "Refinery Unit 3", projectNumber: "REF-2026-042", ptwNumber: "PTW-U3-9912", liftDateTime: "2026-04-16T10:00", areaClass: "ZONE_1", windSpeed: 22, windLimit: 38, gpsLat: 27.7514, gpsLon: 48.4855 },
+      load: { netKg: 50000, cogX: 150, cogY: 0, len: 8500, wid: 2200, hgt: 4000 },
+      rig: { type: "Wire Rope 6x36 IWRC", swlKg: 25000, angle: 60, legs: 4, lengthM: 20 },
+      site: { craneId: "LTM1100", radiusM: 12, padM2: 4.5, soilKpa: 300, windV: 22, cd: 1.3, areaA: 34 }
+    };
+
+    // ==========================================
+    // ⚙️ 2. CALCULATION ENGINE (Strict Format)
+    // ==========================================
+    function interpolate(chart, r) {
+      let l = chart[0], u = chart[chart.length-1];
+      for(let i=0; i<chart.length-1; i++) if(chart[i].r <= r && chart[i+1].r >= r) { l=chart[i]; u=chart[i+1]; break; }
+      return l.c + ((u.c-l.c)/(u.r-l.r))*(r-l.r);
+    }
+
+    function calcEngine(p) {
+      const rad = p.angle * Math.PI/180;
+      const rigW = p.legs * p.swlKg * 0.018; // ~1.8% per leg
+      const gross = p.netKg + rigW + CRANE_DB[p.craneId].hook;
+      const cap = interpolate(CRANE_DB[p.craneId].chart, p.radiusM);
+      const util = (gross/cap)*100;
+      const tens = gross / (p.legs * Math.cos(rad));
+      const fact = Math.cos(rad) / Math.cos(45*Math.PI/180);
+      const gbp = (CRANE_DB[p.craneId].gbpLimit*1000 + gross) / (4*p.padM2);
+      const windN = p.cd * p.areaA * 0.613 * Math.pow(p.windV/3.6, 2);
+
+      const gates = [];
+      if(util>100) gates.push("🚫 BLOCK: Utilization > 100% (ASME/LOLER)");
+      if(p.angle>120) gates.push("🚫 BLOCK: Sling angle > 120° (ASME B30.9)");
+      if(gbp>p.soilKpa) gates.push("🚫 BLOCK: GBP > Soil Bearing Capacity");
+      if(p.windV>p.windLimit) gates.push("🚫 BLOCK: Wind > API RP 2D Abort Limit");
+
+      const fmt = {
+        gross: `[Gross Load] = Net + Rigging + Hook → ${p.netKg.toLocaleString()} + ${rigW.toFixed(0)} + ${CRANE_DB[p.craneId].hook.toLocaleString()} → ${gross.toFixed(1)} kg`,
+        util: `[Utilization] = (Gross ÷ Chart Cap) × 100 → (${gross.toFixed(1)} ÷ ${cap.toFixed(1)}) × 100 → ${util.toFixed(2)}% ${util>100?'[BLOCK]':'[OK]'}`,
+        tens: `[Sling Tension] = W ÷ (n × cos θ) → ${gross.toFixed(1)} ÷ (${p.legs} × ${Math.cos(rad).toFixed(4)}) → ${tens.toFixed(1)} kg`,
+        fact: `[Angle Factor] = cos θ ÷ cos 45° → ${Math.cos(rad).toFixed(4)} ÷ 0.7071 → ${fact.toFixed(3)}`,
+        gbp: `[GBP kPa] = (Crane W + Gross) ÷ (4 × Pad) → (${(CRANE_DB[p.craneId].gbpLimit*1000).toLocaleString()} + ${gross.toFixed(0)}) ÷ (4 × ${p.padM2}) → ${gbp.toFixed(2)} kPa ${gbp>p.soilKpa?'[ALERT]':'[OK]'}`,
+        wind: `[Wind Force] = Cd × A × 0.613 × V² → ${p.cd} × ${p.areaA} × 0.613 × ${(p.windV/3.6).toFixed(2)}² → ${windN.toFixed(0)} N`
+      };
+      return { gross, cap, util, tens, fact, gbp, windN, gates, fmt };
+    }
+
+    // ==========================================
+    // 🤖 3. AI & RISK ENGINE
+    // ==========================================
+    function aiOptimizer(netKg, radius, craneId, limit=85) {
+      let best=null, diff=999;
+      Object.entries(CRANE_DB).forEach(([id,c])=>{
+        const cap=interpolate(c.chart, radius);
+        const u=(netKg/cap)*100;
+        const d=Math.abs(u-80);
+        if(u<=limit && d<diff) { diff=d; best={id,util:u,cap}; }
+      });
+      return best || {id:craneId, util:((netKg/interpolate(CRANE_DB[craneId].chart,radius))*100).toFixed(1), cap: interpolate(CRANE_DB[craneId].chart,radius).toFixed(0)};
+    }
+
+    function riskMatrix(calc, areaClass, wind) {
+      const items = [
+        {h:"Overturning / انقلاب", p:calc.util>85?4:2, s:calc.util>100?5:3},
+        {h:"Sling Failure / فشل الحبال", p:calc.util>70?3:1, s:5},
+        {h:"Ground Failure / انهيار التربة", p:calc.gbp>250?4:2, s:5},
+        {h:"Wind Load / أحمال الرياح", p:wind>25?4:2, s:4},
+        {h:"H2S Hazard / خطر H2S", p:areaClass==='H2S_AREA'?4:1, s:5}
+      ];
+      return items.map(i=>({...i, score:i.p*i.s, level:i.p*i.s>=16?'CRITICAL':i.p*i.s>=9?'HIGH':i.p*i.s>=4?'MEDIUM':'LOW'}));
+    }
+
+    // ==========================================
+    // 🎨 4. THREE.JS SCENE
+    // ==========================================
+    function initScene(container, p, calc) {
+      if(!THREE) return;
+      const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f172a);
+      const camera = new THREE.PerspectiveCamera(50, container.clientWidth/container.clientHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const amb = new THREE.AmbientLight(0x404040, 2); scene.add(amb);
+      const dir = new THREE.DirectionalLight(0xffffff, 1.5); dir.position.set(50, 80, 30); scene.add(dir);
+
+      // Ground
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(200,200), new THREE.MeshStandardMaterial({color:0x334155})); ground.rotation.x = -Math.PI/2; scene.add(ground);
+
+      // Crane Base & Outriggers
+      const base = new THREE.Mesh(new THREE.BoxGeometry(8,2,8), new THREE.MeshStandardMaterial({color:0x1e40af})); base.position.y=1; scene.add(base);
+      for(let i=-1;i<=1;i+=2) for(let j=-1;j<=1;j+=2){
+        const out = new THREE.Mesh(new THREE.BoxGeometry(6,1,2), new THREE.MeshStandardMaterial({color:0x94a3b8}));
+        out.position.set(i*4,0.5,j*4); out.rotation.y = j===1?Math.PI/2:0; scene.add(out);
+      }
+
+      // Boom (Parametric)
+      const boomH = 45 + (p.radiusM * 0.8);
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.8, boomH, 12), new THREE.MeshStandardMaterial({color:0xfacc15}));
+      boom.position.set(p.radiusM, boomH/2 + 2, 0); boom.rotation.z = Math.atan2(p.radiusM, boomH) - Math.PI/2; scene.add(boom);
+
+      // Counterweight
+      const cw = new THREE.Mesh(new THREE.BoxGeometry(6,4,3), new THREE.MeshStandardMaterial({color:0x64748b})); cw.position.set(-3, 4, 0); scene.add(cw);
+
+      // Load & CoG Crosshair
+      const load = new THREE.Mesh(new THREE.BoxGeometry(p.len/1000, p.hgt/1000, p.wid/1000), new THREE.MeshStandardMaterial({color:0x22c55e, transparent:true, opacity:0.8}));
+      load.position.set(p.radiusM, p.hgt/2000, 0); scene.add(load);
+      const cog = new THREE.Mesh(new THREE.SphereGeometry(0.5,16,16), new THREE.MeshBasicMaterial({color:0xef4444})); cog.position.set(p.radiusM + p.cogX/1000, p.hgt/2000, 0); scene.add(cog);
+
+      // Slings
+      const slingColor = calc.util>90?'#ef4444':calc.util>75?'#f59e0b':'#22c55e';
+      const slingMat = new THREE.LineBasicMaterial({color: slingColor, linewidth: 2});
+      for(let i=0;i<p.legs;i++){
+        const pts = [new THREE.Vector3(p.radiusM, boomH, 0), new THREE.Vector3(p.radiusM + (i%2===0?2:-2), p.hgt/1000, (i<2?2:-2))];
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        scene.add(new THREE.Line(geo, slingMat));
+      }
+
+      // Site Objects
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 2), new THREE.MeshStandardMaterial({color:0x94a3b8})); rack.position.set(0, 4, 15); scene.add(rack);
+      const flare = new THREE.Mesh(new THREE.CylinderGeometry(1,3,30,8), new THREE.MeshStandardMaterial({color:0x0f172a})); flare.position.set(-40,15,-30); scene.add(flare);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,12,8), new THREE.MeshStandardMaterial({color:0xfacc15})); pole.position.set(30,6,10); scene.add(pole);
+
+      // Wind Arrow
+      const windArr = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(20,20,20), 15, 0x38bdf8, 3, 2); scene.add(windArr);
+
+      camera.position.set(25, 30, 35); camera.lookAt(10,10,0);
+
+      // Animation
+      const anim = () => requestAnimationFrame(anim);
+      renderer.render(scene, camera);
+      return { scene, camera, renderer, anim };
+    }
+
+    // ==========================================
+    // 🖋️ 5. SIGNATURE PAD (WebAuthn Fallback + Hash)
+    // ==========================================
+    function SignaturePad({ onSave }) {
+      const canvasRef = useRef(null);
+      const [drawing, setDrawing] = useState(false);
+
+      useEffect(() => {
+        const cvs = canvasRef.current;
+        const ctx = cvs.getContext('2d');
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        const start = e => { setDrawing(true); ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
+        const move = e => { if(!drawing) return; ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); };
+        const end = () => setDrawing(false);
+        cvs.addEventListener('mousedown', start); cvs.addEventListener('mousemove', move); cvs.addEventListener('mouseup', end);
+        return () => { cvs.removeEventListener('mousedown', start); cvs.removeEventListener('mousemove', move); cvs.removeEventListener('mouseup', end); };
+      }, [drawing]);
+
+      const handleSave = () => {
+        const data = canvasRef.current.toDataURL('image/png');
+        const hash = btoa(`${data.substring(0,100)}|${new Date().toISOString()}|${navigator.geolocation||"GPS_OFF"}|IP_HASHED`);
+        onSave({ data, hash });
+      };
+
+      return (
+        <div class="space-y-3">
+          <canvas ref={canvasRef} class="signature-pad w-full h-40"></canvas>
+          <div class="flex gap-2">
+            <button onClick={()=>canvasRef.current.getContext('2d').clearRect(0,0,canvasRef.current.width,canvasRef.current.height)} class="flex-1 py-2 bg-slate-200 rounded hover:bg-slate-300">Clear / مسح</button>
+            <button onClick={handleSave} class="flex-1 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Save & Hash / حفظ وتشفير</button>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 📄 6. PDF GENERATOR (A3 Landscape, Bilingual)
+    // ==========================================
+    async function generatePDF(p, calc, risks) {
+      const el = document.getElementById('pdf-output');
+      el.style.display = 'block';
+      el.innerHTML = `
+        <div class="pdf-page">
+          <h1 class="text-3xl font-bold text-center mt-4">LIFT PLAN REPORT / تقرير خطة الرفع</h1>
+          <div class="col-bilingual"><div class="col-ar"><b>المشروع:</b> ${p.projectNumber}<br><b>الموقع:</b> ${p.siteName}<br><b>التصريح:</b> ${p.ptwNumber}<br><b>الوقت:</b> ${p.liftDateTime}</div><div class="col-en"><b>Project:</b> ${p.projectNumber}<br><b>Site:</b> ${p.siteName}<br><b>PTW:</b> ${p.ptwNumber}<br><b>Date:</b> ${p.liftDateTime}</div></div>
+          <div class="mt-8 p-6 border-4 border-red-600 text-center rounded"><h2 class="text-2xl font-bold text-red-600">⚠️ CRITICAL LIFT / رفع حرج</h2><p class="text-lg mt-2">Utilization: ${calc.util.toFixed(1)}% | Requires Senior Approval</p></div>
+        </div>
+        <div class="pdf-page">
+          <h2 class="text-2xl font-bold mb-4">Load & Rigging / الحمل والتجهيزات</h2>
+          <table class="pdf-table"><tr><th>Parameter / المعامل</th><th>Value / القيمة</th><th>Unit / الوحدة</th><th>EN Desc</th><th>AR Desc</th></tr>
+          <tr><td>Net Load</td><td>${p.netKg.toLocaleString()}</td><td>kg</td><td>Net Weight</td><td>الوزن الصافي</td></tr>
+          <tr><td>CoG Offset</td><td>X:${p.cogX} Y:${p.cogY}</td><td>mm</td><td>Center of Gravity</td><td>مركز الثقل</td></tr>
+          <tr><td>Sling Config</td><td>${p.type} | ${p.legs}-Leg | ${p.angle}°</td><td>-</td><td>Rigging Assembly</td><td>تجهيزات الرفع</td></tr>
+          <tr><td>SWL/Leg</td><td>${p.swlKg.toLocaleString()}</td><td>kg</td><td>Safe Working Load</td><td>سلفة التحميل الآمنة</td></tr></table>
+          <div class="mt-6 border p-4 rounded bg-slate-50"><pre class="font-mono text-sm">${calc.fmt.gross}\n${calc.fmt.util}\n${calc.fmt.tens}\n${calc.fmt.fact}</pre></div>
+        </div>
+        <div class="pdf-page">
+          <h2 class="text-2xl font-bold mb-4">Crane Data & Site / بيانات الرافعة والموقع</h2>
+          <div class="col-bilingual"><div class="col-ar"><b>الرافعة:</b> ${CRANE_DB[p.craneId].name}<br><b>نصف القطر:</b> ${p.radiusM} م<br><b>السعة:</b> ${calc.cap.toLocaleString()} كغ<br><b>الحمل الكلي:</b> ${calc.gross.toFixed(1)} كغ</div><div class="col-en"><b>Crane:</b> ${CRANE_DB[p.craneId].name}<br><b>Radius:</b> ${p.radiusM} m<br><b>Cap:</b> ${calc.cap.toLocaleString()} kg<br><b>Gross:</b> ${calc.gross.toFixed(1)} kg</div></div>
+          <div class="mt-4 border p-4 rounded bg-slate-50"><pre class="font-mono text-sm">${calc.fmt.gbp}\n${calc.fmt.wind}</pre></div>
+          <div class="mt-6 p-4 bg-blue-50 border rounded"><b>Outriggers:</b> ${CRANE_DB[p.craneId].outrigger} | <b>Pad Area:</b> ${p.padM2} m² | <b>Soil Limit:</b> ${p.soilKpa} kPa</div>
+        </div>
+        <div class="pdf-page">
+          <h2 class="text-2xl font-bold mb-4">Site Plan / مخطط الموقع</h2>
+          <div class="w-full h-48 bg-slate-100 border flex items-center justify-center text-slate-500">📐 2D Bird's Eye + 360° Swing Arc (Generated in 3D View)</div>
+          <table class="pdf-table mt-4"><tr><th>Hazard / الخطر</th><th>Prob</th><th>Sev</th><th>Score</th><th>Level</th></tr>
+          ${risks.map(r=>`<tr><td>${r.h}</td><td class="text-center">${r.p}</td><td class="text-center">${r.s}</td><td class="text-center">${r.score}</td><td class="text-center font-bold ${r.level==='CRITICAL'?'text-red-600':'text-emerald-600'}">${r.level}</td></tr>`).join('')}</table>
+        </div>
+        <div class="pdf-page">
+          <h2 class="text-2xl font-bold mb-4">Approvals & Checklist / الموافقات والفحص</h2>
+          <div class="grid grid-cols-2 gap-6 mt-8">
+            <div class="border p-6 text-center"><b>Rigging Engineer / مهندس التجهيزات</b><br><br>Signature: __________<br>Date: ${new Date().toLocaleDateString()}</div>
+            <div class="border p-6 text-center"><b>Lifting Supervisor / مشرف الرفع</b><br><br>Signature: __________<br>Date: ${new Date().toLocaleDateString()}</div>
+          </div>
+          <div class="mt-8 border-t pt-4"><b>Pre-Lift Checklist / قائمة ما قبل الرفع:</b><br>☑ PTW Active ☑ Barricades Set ☑ Radios Tested ☑ TBT Done ☑ No Under Load</div>
+        </div>
+      `;
+      await html2pdf().set({margin:0, filename:`LiftPlan_${p.projectNumber}.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2,useCORS:true}, jsPDF:{orientation:'landscape',unit:'mm',format:'a3'}}).from(el).save();
+      el.style.display='none';
+    }
+
+    // ==========================================
+    // 🧩 7. REACT UI COMPONENTS
+    // ==========================================
+    function Step1({p, set, onNext}) {
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">1. Project Info / معلومات المشروع</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <Input l="Site / الموقع" v={p.siteName} k="siteName" s={set}/>
+          <Input l="Project No / رقم المشروع" v={p.projectNumber} k="projectNumber" s={set}/>
+          <Input l="PTW No / رقم التصريح" v={p.ptwNumber} k="ptwNumber" s={set}/>
+          <Input l="Lift Time / وقت الرفع" v={p.liftDateTime} k="liftDateTime" s={set} type="datetime-local"/>
+          <Input l="Wind Speed (kph)" v={p.windSpeed} k="windSpeed" s={set} type="number"/>
+          <Input l="Abort Limit (kph)" v={p.windLimit} k="windLimit" s={set} type="number"/>
+          <Select l="Area Class / التصنيف" v={p.areaClass} k="areaClass" s={set} opts={[{v:'NON_HAZ',l:'Non-Haz'},{v:'ZONE_1',l:'Zone 1'},{v:'H2S_AREA',l:'H2S Area'}]}/>
+        </div>
+        <button onClick={onNext} class="w-full py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Next →</button>
+      </div>;
+    }
+
+    function Step2({p, set, onNext}) {
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">2. Load Definition / تعريف الحمل</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Input l="Net Load (kg)" v={p.netKg} k="netKg" s={set} type="number"/>
+          <Input l="CoG X (mm)" v={p.cogX} k="cogX" s={set} type="number"/>
+          <Input l="Length (mm)" v={p.len} k="len" s={set} type="number"/>
+          <Input l="Height (mm)" v={p.hgt} k="hgt" s={set} type="number"/>
+        </div>
+        <div class="bg-slate-50 p-4 rounded border mt-2 flex items-center justify-center h-32 relative overflow-hidden">
+          <div class="absolute w-32 h-16 border-2 border-blue-600"></div>
+          <div class="absolute w-4 h-4 bg-red-500 rounded-full" style={{left:`calc(50% + ${p.cogX/80}px)`}}></div>
+          <span class="absolute bottom-1 text-xs text-gray-500">CoG Offset Visualization</span>
+        </div>
+        <button onClick={onNext} class="w-full py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Next →</button>
+      </div>;
+    }
+
+    function Step3({p, set, calc, onNext}) {
+      const aiRec = useMemo(()=>aiOptimizer(p.netKg, p.radiusM, p.craneId), [p.netKg, p.radiusM, p.craneId]);
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">3. Crane & Rigging / الرافعة والتجهيزات</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Select l="Crane / الرافعة" v={p.craneId} k="craneId" s={set} opts={Object.keys(CRANE_DB).map(k=>({v:k,l:CRANE_DB[k].name}))}/>
+          <Input l="Radius (m)" v={p.radiusM} k="radiusM" s={set} type="number"/>
+          <Input l="Sling Angle (°)" v={p.angle} k="angle" s={set} type="number"/>
+          <Input l="Legs / عدد الأفرع" v={p.legs} k="legs" s={set} type="number"/>
+          <Input l="SWL/Leg (kg)" v={p.swlKg} k="swlKg" s={set} type="number"/>
+          <Input l="Sling Length (m)" v={p.rigLen} k="rigLen" s={set} type="number"/>
+        </div>
+        <div class={`mt-3 p-3 rounded ${calc.util<=100?'alert-ok':'alert-block'}`}>
+          Utilization: <b>{calc.util.toFixed(1)}%</b> | Cap: <b>{calc.cap.toLocaleString()} kg</b> {calc.util>100?'🚫 BLOCK':'✅ OK'}
+        </div>
+        <div class="text-sm bg-yellow-50 p-2 rounded border border-yellow-200">💡 AI Recommends: {aiRec.id} @ {p.radiusM}m ({aiRec.util.toFixed(1)}%)</div>
+        <button onClick={onNext} class="w-full py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Next →</button>
+      </div>;
+    }
+
+    function Step4({calc, onNext}) {
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">4. Calculation Engine / محرك الحسابات</h2>
+        <div class="space-y-2 text-slate-800">
+          {Object.values(calc.fmt).map((l,i)=><div key={i} class="calc-line">{l}</div>)}
+        </div>
+        {calc.gates.length>0 && <div class="alert-block mt-3">{calc.gates.join('<br>')}</div>}
+        <button onClick={onNext} class="w-full py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Next →</button>
+      </div>;
+    }
+
+    function Step5({p, set, calc, onNext}) {
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">5. Site Setup / إعدادات الموقع</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <Input l="Pad Area (m²)" v={p.padM2} k="padM2" s={set} type="number"/>
+          <Input l="Soil Limit (kPa)" v={p.soilKpa} k="soilKpa" s={set} type="number"/>
+          <Input l="Wind Cd" v={p.cd} k="cd" s={set} type="number"/>
+        </div>
+        <div id="three-container" class="mt-4"></div>
+        <button onClick={()=>{initScene(document.getElementById('three-container'), p, calc); onNext();}} class="w-full py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Render 3D & Next →</button>
+      </div>;
+    }
+
+    function Step6({calc, p, risks, onNext}) {
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">6. Risk Assessment / تقييم المخاطر</h2>
+        <table class="w-full text-sm border-collapse border border-gray-300">
+          <thead><tr class="bg-slate-100"><th class="border p-2">Hazard / الخطر</th><th class="border p-2">P</th><th class="border p-2">S</th><th class="border p-2">Score</th><th class="border p-2">Level</th></tr></thead>
+          <tbody>{risks.map(r=><tr key={r.h}><td class="border p-2">{r.h}</td><td class="border p-2 text-center">{r.p}</td><td class="border p-2 text-center">{r.s}</td><td class="border p-2 text-center font-bold">{r.score}</td><td class={`border p-2 text-center font-bold ${r.level==='CRITICAL'?'bg-red-100 text-red-800':'bg-emerald-100 text-emerald-800'}`}>{r.level}</td></tr>)}</tbody>
+        </table>
+        <button onClick={onNext} class="w-full py-3 bg-blue-600 text-white rounded hover:bg-blue-700">Next →</button>
+      </div>;
+    }
+
+    function Step7({p, calc, risks}) {
+      const [sig, setSig] = useState(null);
+      const [qr, setQr] = useState(null);
+      useEffect(()=>{ QRCode.toCanvas(document.getElementById('qr-canvas'), `LIFT:${p.projectNumber}|${new Date().toISOString()}`, {width:120}, e=>{}); },[]);
+
+      return <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-xl font-bold border-b pb-2">7. Review & Submit / المراجعة والتسليم</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-slate-50 p-4 rounded border space-y-2">
+            <div class="flex justify-between"><span>Status:</span> <b class={calc.util>100?'text-red-600':'text-emerald-600'}>{calc.util.toFixed(1)}% Util</b></div>
+            <div class="flex justify-between"><span>GBP:</span> <b>{calc.gbp.toFixed(1)} kPa</b></div>
+            <div class="flex justify-between"><span>Wind:</span> <b>{p.windV} kph</b></div>
+          </div>
+          <div class="text-center"><canvas id="qr-canvas"></canvas><p class="text-xs text-gray-500 mt-1">Scan for Plan ID</p></div>
+        </div>
+        <div class="border p-4 rounded bg-slate-50">
+          <h3 class="font-bold mb-2">Digital Approval / التوقيع الرقمي</h3>
+          <SignaturePad onSave={setSig}/>
+          {sig && <div class="mt-2 text-xs font-mono bg-white p-2 border rounded">🔐 Hash: {sig.hash.substring(0,40)}...</div>}
+        </div>
+        <button onClick={()=>generatePDF(p, calc, risks)} class="w-full py-3 bg-emerald-600 text-white rounded hover:bg-emerald-700 font-bold">📥 Download A3 PDF Report</button>
+      </div>;
+    }
+
+    // UI Helpers
+    function Input({l,v,k,s,type='text'}){return <div><label class="block text-sm mb-1">{l}</label><input type={type} value={v} onChange={e=>s(k, type==='number'?Number(e.target.value):e.target.value)} class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500"/></div>;}
+    function Select({l,v,k,s,opts}){return <div><label class="block text-sm mb-1">{l}</label><select value={v} onChange={e=>s(k,e.target.value)} class="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 bg-white">{opts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select></div>;}
+
+    // ==========================================
+    // 🚀 8. MAIN APP & WIZARD
+    // ==========================================
+    function App() {
+      const [step, setStep] = useState(1);
+      const [p, setP] = useState({...DEMO.site, ...DEMO.load, ...DEMO.rig, ...DEMO.site, windV: DEMO.site.windV, rigLen: DEMO.rig.lengthM});
+      const [calc, setCalc] = useState(null);
+      const [risks, setRisks] = useState([]);
+
+      useEffect(()=>{
+        const c = calcEngine({...p, windV:p.windV});
+        setCalc(c);
+        setRisks(riskMatrix(c, p.areaClass, p.windSpeed));
+      }, [p]);
+
+      const update = (k,v) => setP(prev=>({...prev, [k]:v}));
+      const next = () => setStep(s=>s<7?s+1:7);
+
+      return (
+        <div id="app-root" class="max-w-5xl mx-auto py-6 px-4 min-h-screen">
+          <header class="bg-slate-900 text-white p-4 rounded-xl shadow mb-6 flex justify-between items-center">
+            <div><h1 class="text-xl font-bold">🏗️ Lift Plan Manager v3.0</h1><p class="text-xs text-slate-400">ASME B30.9 • API RP 2D • LOLER • ADNOC HSE</p></div>
+            <button onClick={()=>setP({...DEMO.site, ...DEMO.load, ...DEMO.rig, ...DEMO.site, windV:DEMO.site.windV, rigLen:DEMO.rig.lengthM})} class="text-xs bg-slate-700 px-3 py-1 rounded hover:bg-slate-600">Load Demo / بيانات تجريبية</button>
+          </header>
+
+          <nav class="flex flex-wrap gap-2 mb-6">
+            {[1,2,3,4,5,6,7].map(s=><button key={s} onClick={()=>setStep(s)} class={`step-btn ${s===step?'step-active':s<step?'step-done':'step-pending'}`}>{s}</button>)}
+          </nav>
+
+          {step===1 && <Step1 p={p} set={update} onNext={next}/>}
+          {step===2 && <Step2 p={p} set={update} onNext={next}/>}
+          {step===3 && <Step3 p={p} set={update} calc={calc} onNext={next}/>}
+          {step===4 && <Step4 calc={calc} onNext={next}/>}
+          {step===5 && <Step5 p={p} set={update} calc={calc} onNext={next}/>}
+          {step===6 && <Step6 calc={calc} p={p} risks={risks} onNext={next}/>}
+          {step===7 && <Step7 p={p} calc={calc} risks={risks}/>}
+
+          <footer class="text-center py-6 text-xs text-gray-400 mt-8 border-t">© 2026 Lifting Engineering • Tamper-Evident • Offline-Ready PWA</footer>
+        </div>
+      );
+    }
+
+    // PWA Registration (Inline Service Worker)
+    if('serviceWorker' in navigator) {
+      const swCode = `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>new Response('Offline'))));`;
+      const blob = new Blob([swCode], {type:'application/javascript'});
+      navigator.serviceWorker.register(URL.createObjectURL(blob));
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('app-root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

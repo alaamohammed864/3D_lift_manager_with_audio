@@ -1,0 +1,483 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wiz{font-family:var(--font-sans);color:var(--color-text-primary);max-width:900px;padding:0 0 2rem}
+.wiz-header{background:var(--color-background-secondary);border-bottom:0.5px solid var(--color-border-tertiary);padding:1rem 1.5rem;display:flex;align-items:center;gap:12px}
+.wiz-title{font-size:18px;font-weight:500}
+.wiz-sub{font-size:13px;color:var(--color-text-secondary);margin-top:2px}
+.steps-bar{display:flex;gap:0;border-bottom:0.5px solid var(--color-border-tertiary);overflow-x:auto}
+.step-tab{flex:1;min-width:90px;padding:10px 4px;text-align:center;font-size:11px;color:var(--color-text-tertiary);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s}
+.step-tab.active{color:var(--color-text-info);border-bottom-color:var(--color-text-info);font-weight:500}
+.step-tab.done{color:var(--color-text-success)}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:500;margin-bottom:3px;border:1px solid currentColor}
+.step-tab.active .step-num{background:var(--color-text-info);color:#fff;border-color:var(--color-text-info)}
+.step-tab.done .step-num{background:var(--color-text-success);color:#fff;border-color:var(--color-text-success)}
+.body{padding:1.25rem 1.5rem}
+.section-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin:1.5rem 0 .75rem;padding-bottom:6px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.section-title:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:var(--color-text-secondary);font-weight:500}
+.field .req{color:var(--color-text-danger)}
+.field input,.field select,.field textarea{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 10px;font-size:13px;color:var(--color-text-primary);font-family:var(--font-sans);width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--color-text-info);box-shadow:0 0 0 2px rgba(24,95,165,.15)}
+.field input.err,.field select.err{border-color:var(--color-text-danger);background:var(--color-background-danger)}
+.field .hint{font-size:11px;color:var(--color-text-tertiary)}
+.field .errmsg{font-size:11px;color:var(--color-text-danger);display:none}
+.field.invalid .errmsg{display:block}
+.field.invalid label .lbl{color:var(--color-text-danger)}
+.lift-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--border-radius-md);font-size:12px;font-weight:500}
+.badge-critical{background:var(--color-background-danger);color:var(--color-text-danger);border:0.5px solid var(--color-border-danger)}
+.badge-complex{background:var(--color-background-warning);color:var(--color-text-warning);border:0.5px solid var(--color-border-warning)}
+.badge-routine{background:var(--color-background-success);color:var(--color-text-success);border:0.5px solid var(--color-border-success)}
+.badge-unknown{background:var(--color-background-secondary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-secondary)}
+.preview-card{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-top:1rem}
+.preview-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:13px}
+.preview-row:last-child{border-bottom:none}
+.preview-lbl{color:var(--color-text-secondary);font-size:12px}
+.preview-val{font-weight:500;font-size:13px}
+.weather-box{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:.75rem 1rem;display:flex;gap:16px;align-items:flex-start}
+.weather-icon{font-size:28px;line-height:1}
+.weather-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:.75rem}
+.weather-stat{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 10px;text-align:center}
+.weather-stat-val{font-size:16px;font-weight:500}
+.weather-stat-lbl{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.api-limit{background:var(--color-background-warning);border:0.5px solid var(--color-border-warning);border-radius:var(--border-radius-md);padding:8px 12px;font-size:12px;color:var(--color-text-warning);display:flex;align-items:center;gap:8px}
+.footer{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;border-top:0.5px solid var(--color-border-tertiary);gap:12px;background:var(--color-background-secondary)}
+.btn{padding:8px 18px;border-radius:var(--border-radius-md);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font-sans);transition:all .15s;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)}
+.btn:hover{background:var(--color-background-secondary)}
+.btn.primary{background:var(--color-text-info);color:#fff;border-color:var(--color-text-info)}
+.btn.primary:hover{opacity:.9}
+.btn.demo{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+.std-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:500;background:var(--color-background-info);color:var(--color-text-info);margin:2px}
+.completion-bar{height:4px;background:var(--color-background-tertiary);border-radius:2px;overflow:hidden;margin:0 1.5rem .25rem}
+.completion-fill{height:100%;background:var(--color-text-info);border-radius:2px;transition:width .3s}
+.completion-lbl{font-size:11px;color:var(--color-text-secondary);text-align:right;padding:0 1.5rem .75rem}
+.radio-group{display:flex;gap:8px;flex-wrap:wrap}
+.radio-opt{display:flex;align-items:center;gap:6px;padding:6px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);cursor:pointer;font-size:13px;transition:all .15s}
+.radio-opt:hover{border-color:var(--color-text-info)}
+.radio-opt input{width:14px;height:14px;accent-color:var(--color-text-info)}
+.radio-opt.selected{border-color:var(--color-text-info);background:var(--color-background-info)}
+.h2s-warn{background:var(--color-background-danger);border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);padding:8px 12px;font-size:12px;color:var(--color-text-danger);display:none;align-items:center;gap:8px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:var(--color-background-secondary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-tertiary)}
+</style>
+
+<div class="wiz">
+
+<div class="wiz-header">
+  <div>
+    <div class="wiz-title">Lift Plan Management System</div>
+    <div class="wiz-sub">Oil &amp; Gas Facilities — Compliant with ASME B30.9 · API RP 2D · OSHA 1926.1400 · Saudi Aramco GI-0002.102</div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <div id="liftBadge" class="lift-badge badge-unknown">⬜ Unclassified</div>
+    <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:3px">Lift classification</div>
+  </div>
+</div>
+
+<div class="steps-bar">
+  <div class="step-tab active" onclick="goStep(1)"><div class="step-num">1</div>Project Info</div>
+  <div class="step-tab" onclick="goStep(2)"><div class="step-num">2</div>Load Definition</div>
+  <div class="step-tab" onclick="goStep(3)"><div class="step-num">3</div>Rigging Design</div>
+  <div class="step-tab" onclick="goStep(4)"><div class="step-num">4</div>Crane Selection</div>
+  <div class="step-tab" onclick="goStep(5)"><div class="step-num">5</div>Site Setup</div>
+  <div class="step-tab" onclick="goStep(6)"><div class="step-num">6</div>Risk Assessment</div>
+  <div class="step-tab" onclick="goStep(7)"><div class="step-num">7</div>Review &amp; Submit</div>
+</div>
+
+<div class="completion-bar"><div class="completion-fill" id="progBar" style="width:0%"></div></div>
+<div class="completion-lbl" id="progLbl">0 of 12 fields complete</div>
+
+<div class="body">
+
+  <div class="section-title">Project identification</div>
+  <div class="grid3">
+    <div class="field" id="f-liftId">
+      <label><span class="lbl">Lift Plan No.</span> <span class="req">*</span></label>
+      <input id="liftId" type="text" placeholder="LP-2025-0001" oninput="validate('liftId','required');updatePreview();classifyLift()">
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field" id="f-projNo">
+      <label><span class="lbl">Project / WO No.</span> <span class="req">*</span></label>
+      <input id="projNo" type="text" placeholder="WO-2025-U3-047" oninput="validate('projNo','required');updatePreview()">
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field" id="f-revision">
+      <label><span class="lbl">Revision</span></label>
+      <select id="revision" onchange="updatePreview()">
+        <option value="00">Rev 00 — Original</option>
+        <option value="01">Rev 01</option>
+        <option value="02">Rev 02</option>
+        <option value="03">Rev 03</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Site &amp; facility</div>
+  <div class="grid2">
+    <div class="field" id="f-facility">
+      <label><span class="lbl">Facility / Plant</span> <span class="req">*</span></label>
+      <select id="facility" onchange="validate('facility','required');updatePreview();checkHazards()">
+        <option value="">— Select facility —</option>
+        <option value="refinery_u3">Refinery — Unit 3 (Crude Distillation)</option>
+        <option value="refinery_u7">Refinery — Unit 7 (Hydrotreater)</option>
+        <option value="offshore_a">Offshore Platform Alpha</option>
+        <option value="offshore_b">Offshore Platform Bravo</option>
+        <option value="lng_t1">LNG Terminal — Train 1</option>
+        <option value="pipeline">Pipeline Pumping Station</option>
+      </select>
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field" id="f-unit">
+      <label><span class="lbl">Unit / Area</span> <span class="req">*</span></label>
+      <input id="unit" type="text" placeholder="Unit 3 / Area B" oninput="validate('unit','required');updatePreview()">
+      <span class="errmsg">Required</span>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:10px">
+    <div class="field" id="f-gps-lat">
+      <label><span class="lbl">GPS Latitude</span></label>
+      <input id="gpsLat" type="number" step="0.00001" placeholder="24.68320" oninput="updatePreview()">
+      <span class="hint">Decimal degrees</span>
+    </div>
+    <div class="field" id="f-gps-lon">
+      <label><span class="lbl">GPS Longitude</span></label>
+      <input id="gpsLon" type="number" step="0.00001" placeholder="46.72134" oninput="updatePreview()">
+    </div>
+    <div class="field">
+      <label><span class="lbl">Soil Bearing Capacity</span> <span class="req">*</span></label>
+      <input id="soilGBP" type="number" step="10" placeholder="150" oninput="validate('soilGBP','required');updatePreview()" style="padding-right:42px">
+      <span class="hint">kPa — GBP block limit</span>
+    </div>
+  </div>
+
+  <div id="h2sWarn" class="h2s-warn" style="margin-top:10px">
+    ⚠ H₂S Hazard Zone detected for this facility. Requires BA equipment plan &amp; gas monitor on lift plan.
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Lift schedule</div>
+  <div class="grid4">
+    <div class="field" id="f-liftDate">
+      <label><span class="lbl">Lift Date</span> <span class="req">*</span></label>
+      <input id="liftDate" type="date" oninput="validate('liftDate','required');updatePreview();fetchWeather()">
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field" id="f-liftTime">
+      <label><span class="lbl">Planned Start Time</span> <span class="req">*</span></label>
+      <input id="liftTime" type="time" value="08:00" oninput="validate('liftTime','required');updatePreview()">
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field" id="f-liftDur">
+      <label><span class="lbl">Est. Duration (hrs)</span></label>
+      <input id="liftDur" type="number" min="0.5" max="24" step="0.5" placeholder="4" oninput="updatePreview()">
+    </div>
+    <div class="field">
+      <label><span class="lbl">Shift</span></label>
+      <select id="shift" onchange="updatePreview()">
+        <option value="day">Day shift</option>
+        <option value="night">Night shift</option>
+        <option value="afternoon">Afternoon shift</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Lift description &amp; classification</div>
+  <div class="grid2">
+    <div class="field" id="f-loadDesc">
+      <label><span class="lbl">Load Description</span> <span class="req">*</span></label>
+      <input id="loadDesc" type="text" placeholder="e.g. Vessel V-201, Heat Exchanger E-301…" oninput="validate('loadDesc','required');updatePreview();classifyLift()">
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field" id="f-loadMass">
+      <label><span class="lbl">Estimated Gross Mass (kg)</span> <span class="req">*</span></label>
+      <input id="loadMass" type="number" min="1" step="100" placeholder="50000" oninput="validate('loadMass','number');updatePreview();classifyLift()">
+      <span class="errmsg">Enter a valid mass &gt; 0</span>
+    </div>
+  </div>
+
+  <div style="margin-top:10px">
+    <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:6px">Lift type <span class="req">*</span></div>
+    <div class="radio-group" id="liftTypeGroup">
+      <label class="radio-opt" onclick="selectRadio('liftType','routine',this);classifyLift()">
+        <input type="radio" name="liftType" value="routine"> Routine lift
+      </label>
+      <label class="radio-opt" onclick="selectRadio('liftType','complex',this);classifyLift()">
+        <input type="radio" name="liftType" value="complex"> Complex lift
+      </label>
+      <label class="radio-opt" onclick="selectRadio('liftType','critical',this);classifyLift()">
+        <input type="radio" name="liftType" value="critical"> Critical lift
+      </label>
+      <label class="radio-opt" onclick="selectRadio('liftType','tandem',this);classifyLift()">
+        <input type="radio" name="liftType" value="tandem"> Tandem (multi-crane)
+      </label>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Key personnel</div>
+  <div class="grid3">
+    <div class="field" id="f-rigEngineer">
+      <label><span class="lbl">Rigging Engineer (LEEA)</span> <span class="req">*</span></label>
+      <input id="rigEngineer" type="text" placeholder="Full name + cert. no." oninput="validate('rigEngineer','required');updatePreview()">
+      <span class="errmsg">Required</span>
+    </div>
+    <div class="field">
+      <label><span class="lbl">Crane Operator (certified)</span></label>
+      <input id="craneOp" type="text" placeholder="Full name + cert. no.">
+    </div>
+    <div class="field">
+      <label><span class="lbl">Lift Supervisor</span></label>
+      <input id="liftSup" type="text" placeholder="Full name">
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:10px">
+    <div class="field">
+      <label><span class="lbl">Permit-to-Work No.</span></label>
+      <input id="ptwNo" type="text" placeholder="PTW-2025-00342" oninput="updatePreview()">
+    </div>
+    <div class="field">
+      <label><span class="lbl">SIMOP Approval No.</span></label>
+      <input id="simopNo" type="text" placeholder="SIMOP-U3-007">
+      <span class="hint">Required if lift is over live process</span>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Applicable standards</div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;padding:.5rem;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary)">
+    <span class="std-badge">ASME B30.9</span>
+    <span class="std-badge">ASME B30.26</span>
+    <span class="std-badge">API RP 2D</span>
+    <span class="std-badge">EN 13155</span>
+    <span class="std-badge">OSHA 1926.1400</span>
+    <span class="std-badge">LOLER 1998</span>
+    <span class="std-badge">SA GI-0002.102</span>
+    <span class="std-badge">ADNOC HSE-PROC-007</span>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Weather forecast</div>
+  <div id="weatherPlaceholder" class="api-limit">
+    ⚠ Live weather requires OpenWeatherMap API key — using demo forecast for GPS coordinates above.
+    <button class="btn" style="margin-left:auto;font-size:11px;padding:4px 10px" onclick="loadDemoWeather()">Load demo forecast</button>
+  </div>
+  <div id="weatherBox" style="display:none">
+    <div class="weather-box">
+      <div class="weather-icon" id="wIcon">☀</div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:500" id="wDesc">Clear sky — lift operations permitted</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:3px" id="wSrc">Demo forecast — Riyadh area</div>
+        <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px">API RP 2D wind abort limit: <strong>20 m/s</strong> for crane ops</div>
+      </div>
+      <div id="windStatus" style="font-size:11px;padding:4px 8px;border-radius:4px;background:var(--color-background-success);color:var(--color-text-success);font-weight:500">WITHIN LIMIT</div>
+    </div>
+    <div class="weather-grid">
+      <div class="weather-stat"><div class="weather-stat-val" id="wWind">4.2 m/s</div><div class="weather-stat-lbl">Wind speed</div></div>
+      <div class="weather-stat"><div class="weather-stat-val" id="wDir">NNW</div><div class="weather-stat-lbl">Wind direction</div></div>
+      <div class="weather-stat"><div class="weather-stat-val" id="wTemp">38°C</div><div class="weather-stat-lbl">Temperature</div></div>
+      <div class="weather-stat"><div class="weather-stat-val" id="wVis">10 km</div><div class="weather-stat-lbl">Visibility</div></div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:1.25rem">Live preview</div>
+  <div class="preview-card" id="previewCard">
+    <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;display:flex;justify-content:space-between">
+      <span>Lift Plan Summary</span>
+      <span id="prevBadge" class="lift-badge badge-unknown" style="font-size:11px;padding:2px 8px">Unclassified</span>
+    </div>
+    <div class="preview-row"><span class="preview-lbl">Plan No.</span><span class="preview-val" id="pLiftId">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">Facility</span><span class="preview-val" id="pFacility">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">Lift date / time</span><span class="preview-val" id="pDateTime">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">Load</span><span class="preview-val" id="pLoad">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">Gross mass</span><span class="preview-val" id="pMass">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">Rigging engineer</span><span class="preview-val" id="pEngineer">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">PTW No.</span><span class="preview-val" id="pPTW">—</span></div>
+    <div class="preview-row"><span class="preview-lbl">GBP site limit</span><span class="preview-val" id="pGBP">—</span></div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="btn demo" onclick="loadDemo()">⚡ Load demo data (V-201 lift)</button>
+    <span style="font-size:11px;color:var(--color-text-tertiary)">50-ton vessel, Unit 3</span>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn" disabled style="opacity:.4;cursor:not-allowed">← Back</button>
+    <button class="btn primary" onclick="validateAndNext()">Next: Load Definition →</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const steps=['Project Info','Load Definition','Rigging Design','Crane Selection','Site Setup','Risk Assessment','Review & Submit'];
+let currentStep=1;
+let liftTypeVal='';
+const requiredFields=['liftId','projNo','facility','unit','soilGBP','liftDate','liftTime','loadDesc','loadMass','rigEngineer'];
+const totalFields=12;
+
+function goStep(n){
+  currentStep=n;
+  document.querySelectorAll('.step-tab').forEach((t,i)=>{
+    t.className='step-tab'+(i+1===n?' active':i+1<n?' done':'');
+  });
+  if(n>1) sendPrompt('Load lift plan wizard Step '+n+' — '+steps[n-1]+'. I have completed Step 1 Project Info with the following data: '+getStepData());
+}
+
+function getStepData(){
+  return JSON.stringify({
+    liftId:document.getElementById('liftId').value,
+    projNo:document.getElementById('projNo').value,
+    facility:document.getElementById('facility').value,
+    unit:document.getElementById('unit').value,
+    liftDate:document.getElementById('liftDate').value,
+    liftTime:document.getElementById('liftTime').value,
+    loadDesc:document.getElementById('loadDesc').value,
+    loadMass:document.getElementById('loadMass').value,
+    soilGBP:document.getElementById('soilGBP').value,
+    liftType:liftTypeVal,
+    rigEngineer:document.getElementById('rigEngineer').value,
+    ptwNo:document.getElementById('ptwNo').value
+  });
+}
+
+function validate(id,type){
+  const el=document.getElementById(id);
+  const f=document.getElementById('f-'+id)||document.getElementById('f-'+id.replace(/([A-Z])/g,'-$1').toLowerCase());
+  const val=el?el.value.trim():'';
+  let ok=true;
+  if(type==='required') ok=val.length>0;
+  if(type==='number') ok=val.length>0&&!isNaN(val)&&Number(val)>0;
+  if(el){el.className=ok?'':'err';}
+  return ok;
+}
+
+function selectRadio(name,val,el){
+  liftTypeVal=val;
+  document.querySelectorAll('.radio-opt').forEach(o=>{
+    o.className='radio-opt'+(o===el?' selected':'');
+  });
+}
+
+function checkHazards(){
+  const fac=document.getElementById('facility').value;
+  const warn=document.getElementById('h2sWarn');
+  if(fac==='refinery_u3'||fac==='refinery_u7'||fac==='offshore_a'||fac==='offshore_b'){
+    warn.style.display='flex';
+  } else {
+    warn.style.display='none';
+  }
+}
+
+function classifyLift(){
+  const mass=parseFloat(document.getElementById('loadMass').value)||0;
+  const type=liftTypeVal;
+  let cls='unknown',label='⬜ Unclassified';
+  if(type==='critical'||(mass>=45000)){cls='critical';label='🔴 Critical Lift';}
+  else if(type==='complex'||type==='tandem'||(mass>=10000)){cls='complex';label='🟡 Complex Lift';}
+  else if(type==='routine'&&mass>0){cls='routine';label='🟢 Routine Lift';}
+  const b=document.getElementById('liftBadge');
+  const b2=document.getElementById('prevBadge');
+  b.className='lift-badge badge-'+cls;
+  b.textContent=label;
+  b2.className='lift-badge badge-'+cls;
+  b2.textContent=label;
+  updateProgress();
+}
+
+function updateProgress(){
+  let done=0;
+  requiredFields.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&el.value.trim().length>0) done++;
+  });
+  if(liftTypeVal) done++;
+  const pct=Math.round((done/totalFields)*100);
+  document.getElementById('progBar').style.width=pct+'%';
+  document.getElementById('progLbl').textContent=done+' of '+totalFields+' fields complete';
+}
+
+function updatePreview(){
+  const fOpts={refinery_u3:'Refinery — Unit 3',refinery_u7:'Refinery — Unit 7',offshore_a:'Platform Alpha',offshore_b:'Platform Bravo',lng_t1:'LNG Terminal T1',pipeline:'Pipeline Station'};
+  const fac=document.getElementById('facility').value;
+  const d=document.getElementById('liftDate').value;
+  const t=document.getElementById('liftTime').value;
+  const m=parseFloat(document.getElementById('loadMass').value);
+  document.getElementById('pLiftId').textContent=document.getElementById('liftId').value||'—';
+  document.getElementById('pFacility').textContent=fOpts[fac]||'—';
+  document.getElementById('pDateTime').textContent=(d&&t)?d+' at '+t:'—';
+  document.getElementById('pLoad').textContent=document.getElementById('loadDesc').value||'—';
+  document.getElementById('pMass').textContent=m?(m.toLocaleString()+' kg'):'—';
+  document.getElementById('pEngineer').textContent=document.getElementById('rigEngineer').value||'—';
+  document.getElementById('pPTW').textContent=document.getElementById('ptwNo').value||'—';
+  const gbp=document.getElementById('soilGBP').value;
+  document.getElementById('pGBP').textContent=gbp?(gbp+' kPa'):'—';
+  updateProgress();
+}
+
+function loadDemoWeather(){
+  document.getElementById('weatherPlaceholder').style.display='none';
+  document.getElementById('weatherBox').style.display='block';
+}
+
+function fetchWeather(){
+  loadDemoWeather();
+}
+
+function loadDemo(){
+  document.getElementById('liftId').value='LP-2025-V201';
+  document.getElementById('projNo').value='WO-2025-U3-047';
+  document.getElementById('revision').value='00';
+  document.getElementById('facility').value='refinery_u3';
+  document.getElementById('unit').value='Unit 3 / Area B — North Pipe Rack';
+  document.getElementById('gpsLat').value='24.68320';
+  document.getElementById('gpsLon').value='46.72134';
+  document.getElementById('soilGBP').value='150';
+  const today=new Date();
+  const dd=String(today.getDate()).padStart(2,'0');
+  const mm=String(today.getMonth()+1).padStart(2,'0');
+  document.getElementById('liftDate').value=today.getFullYear()+'-'+mm+'-'+dd;
+  document.getElementById('liftTime').value='08:00';
+  document.getElementById('liftDur').value='6';
+  document.getElementById('shift').value='day';
+  document.getElementById('loadDesc').value='Vertical Vessel V-201 (Crude Separator)';
+  document.getElementById('loadMass').value='50000';
+  document.getElementById('rigEngineer').value='Eng. Ahmed Al-Rashidi — LEEA #AR-2241';
+  document.getElementById('craneOp').value='Khalid Al-Sayed — NCCCO #KS-9821';
+  document.getElementById('liftSup').value='Mohammed Al-Harbi';
+  document.getElementById('ptwNo').value='PTW-2025-00342';
+  document.getElementById('simopNo').value='SIMOP-U3-007';
+
+  const opts=document.querySelectorAll('.radio-opt');
+  opts.forEach(o=>{o.className='radio-opt';});
+  opts[2].className='radio-opt selected';
+  liftTypeVal='critical';
+
+  checkHazards();
+  updatePreview();
+  classifyLift();
+  loadDemoWeather();
+  ['liftId','projNo','facility','unit','soilGBP','liftDate','liftTime','loadDesc','loadMass','rigEngineer'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.className='';
+  });
+}
+
+function validateAndNext(){
+  const reqIds=['liftId','projNo','facility','unit','soilGBP','liftDate','liftTime','loadDesc','loadMass','rigEngineer'];
+  let allOk=true;
+  reqIds.forEach(id=>{
+    const ok=validate(id,'required');
+    if(!ok) allOk=false;
+  });
+  if(!liftTypeVal){
+    allOk=false;
+    document.querySelector('.radio-group').style.outline='1px solid var(--color-text-danger)';
+  }
+  if(allOk) goStep(2);
+  else {
+    const firstErr=document.querySelector('.err');
+    if(firstErr) firstErr.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+</script>

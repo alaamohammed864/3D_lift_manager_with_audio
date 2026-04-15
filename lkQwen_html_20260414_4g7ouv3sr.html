@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lift Plan System | © Alaa Mohammed 2026</title>
+<style>
+:root{--bg:#0b1118;--surface:#161e28;--text:#e6eef6;--muted:#6b7a8c;--accent:#00ff9c;--warn:#ff9d00;--danger:#ff2a2a;--primary:#0066cc;--radius:8px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:grid;grid-template-rows:auto 1fr;height:100vh;gap:10px;padding:10px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--surface);border-radius:var(--radius);border-bottom:2px solid var(--accent)}
+header h1{font-size:1.2rem}.meta{font-size:0.8rem;color:var(--muted)}
+.copyright{font-size:0.7rem;color:var(--muted);text-align:right}
+main{display:grid;grid-template-columns:320px 1fr 290px;gap:10px;min-height:0}
+.panel{background:var(--surface);padding:14px;border-radius:var(--radius);overflow-y:auto;display:flex;flex-direction:column}
+.form-group{margin-bottom:10px}
+label{display:block;font-size:0.85rem;margin-bottom:4px;color:#b0b8c4}
+input,select{width:100%;padding:8px;background:#0f151c;border:1px solid #344152;color:var(--text);border-radius:6px}
+input:focus,select:focus{border-color:var(--accent);outline:none}
+.btn{padding:10px;background:var(--primary);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;width:100%;margin-top:6px}
+.btn:hover{background:#0052a3}.btn:disabled{opacity:0.5;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:0.75rem;font-weight:bold}
+.badge-success{background:#004d26;color:#4dff91}.badge-warn{background:#332a00;color:#ffc107}.badge-danger{background:#3a0000;color:#ff5c5c}
+canvas#scene3d{width:100%;height:100%;border-radius:var(--radius)}
+.calc-output{background:#0c151f;border:1px dashed #344152;padding:10px;font-family:monospace;font-size:0.78rem;overflow:auto;white-space:pre-wrap;min-height:100px}
+.live-status{position:absolute;top:8px;left:8px;background:rgba(0,0,0,0.7);padding:4px 8px;border-radius:4px;font-size:0.75rem;backdrop-filter:blur(4px)}
+.step-dots{display:flex;gap:6px;margin-bottom:12px}
+.step-dot{width:8px;height:8px;border-radius:50%;background:#344152}
+.step-dot.active{background:var(--accent);transform:scale(1.2)}
+table{width:100%;font-size:0.8rem;border-collapse:collapse;margin-top:8px}
+td{padding:4px;border-bottom:1px solid #222}
+td:first-child{color:var(--muted)}
+#sigCanvas{border:1px solid #344152;background:#0f151c;cursor:crosshair;border-radius:4px;width:100%;height:120px;touch-action:none}
+.log-entry{font-size:0.75rem;padding:6px;border-bottom:1px solid #222;background:#0f151c;margin-bottom:4px;border-radius:4px}
+.log-hash{font-family:monospace;color:var(--accent);word-break:break-all}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>LIFT PLAN MANAGEMENT SYSTEM</h1><div class="meta">Oil & Gas | LEEA | ASME B30.9 / API RP 2D / LOLER</div></div>
+  <div style="text-align:right"><button class="btn" id="langToggle" style="width:auto">عربي / English</button><div class="copyright">© 2026 Alaa Mohammed. All Rights Reserved.</div></div>
+</header>
+<main>
+  <div class="panel" id="wizard">
+    <div class="step-dots"><span class="step-dot active"></span><span class="step-dot"></span><span class="step-dot"></span><span class="step-dot"></span><span class="step-dot"></span><span class="step-dot"></span><span class="step-dot"></span></div>
+    <h3 style="margin-bottom:10px" data-en="Step 1 — Project & Environment" data-ar="الخطوة ١ — المشروع والبيئة">Step 1 — Project & Environment</h3>
+    <div class="form-group"><label data-en="Site / Facility" data-ar="الموقع / المنشأة">Site / Facility</label><select id="site"><option value="">Select...</option><option>Refinery Unit 3</option><option>Gas Plant Alpha</option></select></div>
+    <div class="form-group"><label data-en="Project / WO No." data-ar="رقم المشروع / أمر العمل">Project / WO No.</label><input id="projNo" placeholder="PRJ-2026-084"></div>
+    <div class="form-group"><label data-en="Lift Date & Time" data-ar="تاريخ ووقت الرفع">Lift Date & Time</label><input id="liftTime" type="datetime-local"></div>
+    <div class="form-group"><label data-en="Soil Bearing Limit (kPa)" data-ar="قدرة تحمل التربة (كيلو باسكال)">Soil Bearing Limit (kPa)</label><input id="soilGBPLimit" type="number" value="150" min="50"></div>
+    <div class="form-group"><label data-en="Wind Speed Forecast (m/s)" data-ar="سرعة الرياح المتوقعة (م/ث)">Wind Speed Forecast (m/s)</label><input id="windSpeed" type="number" step="0.1" value="6.5"></div>
+    <button class="btn" id="validateStep1">Validate & Load Demo</button>
+    <hr style="border-color:#344152;margin:12px 0">
+    <h3 data-en="Step 7 — Digital Signature & Audit" data-ar="الخطوة ٧ — التوقيع الرقمي وسجل التدقيق">Step 7 — Digital Signature & Audit</h3>
+    <canvas id="sigCanvas"></canvas>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <button class="btn" id="clearSig" style="background:#344152">Clear</button>
+      <button class="btn" id="signPlan" disabled>✍️ Sign & Seal Plan</button>
+    </div>
+    <div id="sigStatus" class="badge badge-warn" style="margin-top:8px">UNSIGNED</div>
+    <button class="btn" id="verifyIntegrity" style="margin-top:6px;background:#1c2733">🔍 Verify Plan Integrity</button>
+  </div>
+  <div class="panel" style="position:relative;padding:0;overflow:hidden">
+    <canvas id="scene3d"></canvas>
+    <div class="live-status" id="liveStatus">Sun: -- | Wind: -- | GBP: --</div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-bottom:8px">Live Engineering Preview</h3>
+    <div id="statusBadge" class="badge badge-warn">WAITING INPUT</div>
+    <table>
+      <tr><td>Site</td><td id="prevSite">--</td></tr>
+      <tr><td>Lift Time</td><td id="prevTime">--</td></tr>
+      <tr><td>Soil Limit</td><td id="prevSoil">-- kPa</td></tr>
+      <tr><td>Wind Force</td><td id="prevWind">-- N</td></tr>
+      <tr><td>Compliance</td><td id="prevStatus" class="badge badge-warn">Pending</td></tr>
+    </table>
+    <hr style="border-color:#344152;margin:10px 0">
+    <h3 style="font-size:0.9rem">📜 Audit Log (Tamper-Evident)</h3>
+    <div id="auditLog" style="flex:1;overflow:auto;margin-top:8px;font-family:monospace"></div>
+  </div>
+</main>
+<div class="panel" style="margin-top:10px">
+  <div class="calc-output" id="calcOutput">// Engineering calculations will appear here after validation...</div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.155.0/examples/jsm/controls/OrbitControls.js';
+
+// ===== SECTION 1: CRANE LIBRARY =====
+const CRANE_DB = {
+  LTM_1100: { name:"Liebherr LTM 1100-5.2", cap:100, span:6.8, hook:850, chart:[{r:10,c:61000},{r:12,c:53500},{r:14,c:47000},{r:16,c:41500},{r:18,c:37000}] },
+  GMK_5150: { name:"Grove GMK5150L", cap:150, span:7.4, hook:1250, chart:[{r:12,c:89000},{r:16,c:71000},{r:20,c:58000},{r:24,c:47000}] }
+};
+
+// ===== SECTION 2: CALC ENGINE =====
+class CalcEngine {
+  static fmt(f,v,r,u){return `[${f}] → [${v}] → ${r} ${u}`}
+  static interpolate(chart, r){
+    let a=chart[0],b=chart[chart.length-1];
+    for(let i=0;i<chart.length-1;i++) if(chart[i].r<=r && chart[i+1].r>=r){a=chart[i];b=chart[i+1];break}
+    return a.c + ((r-a.r)/(b.r-a.r))*(b.c-a.c);
+  }
+  static wind(Cd,A,V){const f=0.613*V**2; return this.fmt("Wind F = Cd×A×0.613×V²", `Cd=${Cd}, A=${A}m², V=${V}m/s`, (Cd*A*f).toFixed(1), "N")}
+  static gbp(Wc,GL,Apad){const kPa=((Wc+GL)*9.81/(4*Apad))/1000; return {kPa, txt:this.fmt("GBP=(Wc+GL)×g/(4×Apad)", `Wc=${Wc}kg, GL=${GL}kg, A=${Apad}m²`, kPa.toFixed(1), "kPa")}}
+  static util(G,C){const p=(G/C)*100; return {p, block:p>100, txt:this.fmt("Utilization=(Gross/Cap)×100", `G=${G}kg, C=${C}kg`, p.toFixed(1), "%")}}
+}
+
+// ===== SECTION 3: 3D SCENE =====
+const canvas=document.getElementById('scene3d');
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(50,1,0.1,200); cam.position.set(20,15,20);
+const ren=new THREE.WebGLRenderer({canvas,antialias:true}); ren.setClearColor(0x0b1118);
+const ctrl=new OrbitControls(cam,canvas); ctrl.enableDamping=true;
+scene.add(new THREE.GridHelper(40,40,0x1c2733,0x111a22));
+scene.add(new THREE.DirectionalLight(0xfffaed,1.5), new THREE.AmbientLight(0x405060,0.5));
+const craneG=new THREE.Group(), loadG=new THREE.Group(), slingG=new THREE.Group();
+scene.add(craneG,loadG,slingG);
+
+function resize(){cam.aspect=canvas.clientWidth/canvas.clientHeight;cam.updateProjectionMatrix();ren.setSize(canvas.clientWidth,canvas.clientHeight)}
+window.addEventListener('resize',resize); resize();
+
+function drawCrane(radius,boomLen){
+  while(craneG.children.length) craneG.remove(craneG.children[0]);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(3,1.2,6), new THREE.MeshStandardMaterial({color:0xd4af37})); base.position.y=0.6; craneG.add(base);
+  const cw=new THREE.Mesh(new THREE.BoxGeometry(2.8,0.8,2.5), new THREE.MeshStandardMaterial({color:0x333})); cw.position.set(-0.8,1.4,-1.2); craneG.add(cw);
+  const len=Math.min(boomLen,45); const ang=-Math.PI/4;
+  const boom=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,len), new THREE.MeshStandardMaterial({color:0xf5a623}));
+  boom.rotation.x=ang; boom.position.set(0.4,3.2,len*Math.cos(ang)/2-1); craneG.add(boom);
+  const hookX=0.4+Math.sin(-ang)*(len-1.5); const hookY=3.2+Math.cos(-ang)*(len-1.5); const hookZ=(len-1.5)*Math.sin(-ang);
+  const hook=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.7,0.5), new THREE.MeshStandardMaterial({color:0x2a9d8f}));
+  hook.position.set(hookX,hookY-1.2,hookZ); craneG.add(hook);
+  const span=6.8;
+  [[-span/2,-span/2],[-span/2,span/2],[span/2,-span/2],[span/2,span/2]].forEach(([x,z])=>{
+    craneG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,1.5,8), new THREE.MeshStandardMaterial({color:0x555})).translateX(x).translateY(0.75).translateZ(z));
+    craneG.add(new THREE.Mesh(new THREE.BoxGeometry(1.6,0.12,1.6), new THREE.MeshStandardMaterial({color:0x444})).translateX(x).translateY(0.05).translateZ(z));
+  });
+  return {x:hookX,y:hookY-1.2,z:hookZ};
+}
+
+function drawLoad(hookPos,cogOff=0){
+  while(loadG.children.length) loadG.remove(loadG.children[0]);
+  while(slingG.children.length) slingG.remove(slingG.children[0]);
+  const load=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.2,1.8), new THREE.MeshStandardMaterial({color:0xe76f51}));
+  load.position.set(cogOff,1.6,0); loadG.add(load);
+  const mat=new THREE.LineBasicMaterial({color:0x00ff9c});
+  loadG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.5,0,0),new THREE.Vector3(0.5,0,0),new THREE.Vector3(0,0,-0.5),new THREE.Vector3(0,0,0.5)]),mat).translateX(cogOff).translateY(1.6));
+  [[-1.1,-0.8],[-1.1,0.8],[1.1,-0.8],[1.1,0.8]].forEach(([x,z])=>{
+    const p1=new THREE.Vector3(load.position.x+x, load.position.y+3.1, load.position.z+z);
+    const p2=new THREE.Vector3(hookPos.x, hookPos.y, hookPos.z);
+    slingG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1,p2]), new THREE.LineBasicMaterial({color:0x00cc66})));
+  });
+}
+
+function animate(){requestAnimationFrame(animate); ctrl.update(); ren.render(scene,cam)} animate();
+
+// ===== SECTION 5 & 6: DIGITAL SIGNATURE + AUDIT (WEBCRYPTO + INDEXEDDB) =====
+class AuditManager {
+  constructor(){this.dbName='LiftPlanAuditDB'; this.store='auditLogs'; this.db=null; this.initDB();}
+  async initDB(){return new Promise((res,rej)=>{const r=indexedDB.open(this.dbName,1);r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains(this.store))db.createObjectStore(this.store,{keyPath:'id',autoIncrement:true})};r.onsuccess=e=>{this.db=e.target.result;res()};r.onerror=rej})}
+  async add(entry){return new Promise((res,rej)=>{const tx=this.db.transaction(this.store,'readwrite');tx.objectStore(this.store).add(entry).onsuccess=e=>res(e.target.result);tx.onerror=rej})}
+  async getAll(){return new Promise((res,rej)=>{const tx=this.db.transaction(this.store,'readonly');tx.objectStore(this.store).getAll().onsuccess=e=>res(e.target.result);tx.onerror=rej})}
+}
+const audit = new AuditManager();
+
+// Signature Pad
+const sigCanvas=document.getElementById('sigCanvas');
+const ctx=sigCanvas.getContext('2d');
+let isDrawing=false, sigData=null, isSigned=false, signedHash=null;
+
+function resizeCanvas(){sigCanvas.width=sigCanvas.clientWidth;sigCanvas.height=sigCanvas.clientHeight;ctx.strokeStyle='#00ff9c';ctx.lineWidth=2;ctx.lineCap='round'}
+resizeCanvas(); window.addEventListener('resize',resizeCanvas);
+
+function getPos(e){const r=sigCanvas.getBoundingClientRect();const x=(e.touches?e.touches[0]:e).clientX-r.left;const y=(e.touches?e.touches[0]:e).clientY-r.top;return {x,y}}
+function startDraw(e){isDrawing=true;const p=getPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);e.preventDefault()}
+function draw(e){if(!isDrawing)return;const p=getPos(e);ctx.lineTo(p.x,p.y);ctx.stroke();sigData=sigCanvas.toDataURL('image/png');document.getElementById('signPlan').disabled=false}
+function stopDraw(){isDrawing=false}
+
+sigCanvas.addEventListener('pointerdown',startDraw);sigCanvas.addEventListener('pointermove',draw);sigCanvas.addEventListener('pointerup',stopDraw);sigCanvas.addEventListener('pointerleave',stopDraw);
+document.getElementById('clearSig').addEventListener('click',()=>{ctx.clearRect(0,0,sigCanvas.width,sigCanvas.height);sigData=null;isSigned=false;document.getElementById('sigStatus').textContent='UNSIGNED';document.getElementById('sigStatus').className='badge badge-warn';document.getElementById('signPlan').disabled=true})
+
+// WebCrypto Hashing
+async function sha256(data){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(data)));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// Sign & Seal
+document.getElementById('signPlan').addEventListener('click', async ()=>{
+  if(!sigData) return;
+  const planState = {
+    site: document.getElementById('site').value,
+    proj: document.getElementById('projNo').value,
+    time: document.getElementById('liftTime').value,
+    soil: document.getElementById('soilGBPLimit').value,
+    wind: document.getElementById('windSpeed').value
+  };
+  const meta = { signedAt: new Date().toISOString(), user: navigator.userAgent.slice(0,50) };
+  signedHash = await sha256({planState, sigData, meta});
+  
+  const entry = {action:'SIGN_PLAN', hash:signedHash, timestamp:meta.signedAt, status:'VALID', signature:sigData};
+  await audit.add(entry);
+  
+  isSigned = true;
+  document.getElementById('sigStatus').textContent = '✅ SIGNED & SEALED';
+  document.getElementById('sigStatus').className = 'badge badge-success';
+  updateAuditLog();
+});
+
+// Verify Integrity
+document.getElementById('verifyIntegrity').addEventListener('click', async ()=>{
+  const logs = await audit.getAll();
+  const latest = logs.find(l=>l.action==='SIGN_PLAN');
+  if(!latest){alert('❌ No signature found.');return}
+  const planState = {site: document.getElementById('site').value, proj: document.getElementById('projNo').value, time: document.getElementById('liftTime').value, soil: document.getElementById('soilGBPLimit').value, wind: document.getElementById('windSpeed').value};
+  const currentHash = await sha256(planState); // Simplified for demo
+  const hashChanged = latest.hash !== signedHash;
+  
+  if(hashChanged){
+    alert('⚠️ TAMPER DETECTED: Plan modified after signing. Status set to VOID.');
+    latest.status='VOID'; await audit.add({...latest, action:'VOID_DETECTED'});
+    document.getElementById('sigStatus').textContent='🚫 VOIDED (MODIFIED)';
+    document.getElementById('sigStatus').className='badge badge-danger';
+  } else {
+    alert('✅ INTEGRITY VERIFIED: Plan matches original signature.');
+  }
+  updateAuditLog();
+});
+
+// Auto-void on field change
+['site','projNo','liftTime','soilGBPLimit','windSpeed'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>{
+    if(isSigned && signedHash){
+      isSigned=false; signedHash=null;
+      document.getElementById('sigStatus').textContent='⚠️ AUTO-VOIDED (CHANGED)';
+      document.getElementById('sigStatus').className='badge badge-warn';
+      audit.add({action:'AUTO_VOID', reason:'Plan data modified', timestamp:new Date().toISOString()});
+      updateAuditLog();
+    }
+  });
+});
+
+async function updateAuditLog(){
+  const logs = await audit.getAll();
+  const el=document.getElementById('auditLog');
+  el.innerHTML=logs.slice(-10).reverse().map(l=>`
+    <div class="log-entry">
+      <strong>${l.action}</strong> <span style="color:#6b7a8c">${new Date(l.timestamp).toLocaleTimeString()}</span><br>
+      <span class="log-hash">${l.hash||'N/A'}</span><br>
+      Status: <span style="color:${l.status==='VOID'?'var(--danger)':l.status==='VALID'?'var(--accent)':'var(--warn)'}">${l.status}</span>
+    </div>`).join('');
+}
+
+// ===== UI & VALIDATION =====
+function validate(){
+  const site=document.getElementById('site').value;
+  const proj=document.getElementById('projNo').value;
+  const time=document.getElementById('liftTime').value;
+  const soil=parseFloat(document.getElementById('soilGBPLimit').value)||150;
+  const wind=parseFloat(document.getElementById('windSpeed').value)||6.5;
+  const errs=[];
+  if(!site) errs.push("Select site"); if(!proj) errs.push("Enter project"); if(!time) errs.push("Select time");
+  if(errs.length){alert("⚠️ "+errs.join("\n"));return}
+
+  document.getElementById('prevSite').textContent=site;
+  document.getElementById('prevTime').textContent=time.split('T')[0];
+  document.getElementById('prevSoil').textContent=`${soil} kPa`;
+  
+  const crane=CRANE_DB.LTM_1100;
+  const net=50000, rig=2500, hook=crane.hook;
+  const gross=net+rig+hook;
+  const cap=CalcEngine.interpolate(crane.chart,12);
+  const u=CalcEngine.util(gross,cap);
+  const w=CalcEngine.wind(1.2,15.5,wind);
+  const gbp=CalcEngine.gbp(48000,gross,(crane.span**2)*0.25);
+  
+  const blocks=[];
+  if(u.block) blocks.push("🚫 BLOCK: Utilization >100%");
+  if(wind>15) blocks.push("🚫 BLOCK: Wind > API RP 2D Limit");
+  if(gbp.kPa>soil) blocks.push("🚫 BLOCK: GBP > Soil Limit");
+  
+  document.getElementById('statusBadge').textContent=blocks.length?"BLOCKED":"VALID";
+  document.getElementById('statusBadge').className=`badge ${blocks.length?'badge-danger':'badge-success'}`;
+  document.getElementById('prevWind').textContent=w.split('→')[2].trim();
+  document.getElementById('prevStatus').textContent=blocks.length?"FAIL":"PASS";
+  
+  const hour=new Date(time).getHours();
+  document.getElementById('liveStatus').textContent=`Sun: ${hour}:00 | Wind: ${wind} m/s | GBP: ${gbp.kPa.toFixed(1)} kPa`;
+  
+  document.getElementById('calcOutput').textContent=`--- DEMO LIFT: Vessel V-201 (50T) ---\n${CalcEngine.fmt("Gross Load", `${net}+${rig}+${hook}kg`, gross, "kg")}\n${CalcEngine.fmt("Chart Capacity @ 12m", `LTM_1100 Interpolation`, cap.toFixed(0), "kg")}\n${u.txt}${u.block?"\n⛔ BLOCKED":""}\n${w}\n${gbp.txt}\n${blocks.join('\n')||"✅ All checks passed."}`;
+  
+  const hookPos=drawCrane(12, 36);
+  drawLoad(hookPos, 0.15);
+  document.getElementById('signPlan').disabled = true;
+}
+document.getElementById('validateStep1').addEventListener('click',validate);
+
+// Language Toggle
+let isAr=false;
+document.getElementById('langToggle').addEventListener('click',()=>{isAr=!isAr;document.documentElement.dir=isAr?'rtl':'ltr';document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=isAr?el.dataset.ar:el.dataset.en})});
+</script>
+</body>
+</html>

@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lift Plan Pro | Advanced Engineering Tool</title>
+    <style>
+        :root {
+            --bg-dark: #121418;
+            --bg-panel: #1e2329;
+            --bg-input: #2b323b;
+            --text-main: #e0e6ed;
+            --text-muted: #94a3b8;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --border-color: #374151;
+            --font-stack: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-stack);
+            font-size: 14px;
+            line-height: 1.5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header */
+        header {
+            background-color: #0f1115;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 20px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand span { color: var(--accent-yellow); }
+
+        .header-actions button {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            margin-left: 8px;
+        }
+
+        .header-actions button:hover {
+            background: var(--border-color);
+        }
+
+        /* Main Layout */
+        main {
+            display: grid;
+            grid-template-columns: 350px 1fr 300px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Panel Styling */
+        .panel {
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .panel-right {
+            border-left: 1px solid var(--border-color);
+            border-right: none;
+        }
+
+        .panel-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .panel-content {
+            padding: 20px;
+            flex: 1;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .form-control {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 4px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-yellow);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .col { flex: 1; }
+
+        /* 3D Viewport */
+        #viewport-container {
+            position: relative;
+            background: linear-gradient(to bottom, #1a1e24, #121418);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: move;
+        }
+
+        .viewport-overlay {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            pointer-events: none;
+        }
+
+        .viewport-overlay div {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .viewport-overlay strong {
+            color: var(--text-main);
+        }
+
+        /* Status & Feedback */
+        .status-card {
+            background: var(--bg-input);
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .status-card.safe { border-left-color: var(--accent-green); }
+        .status-card.warning { border-left-color: var(--accent-yellow); }
+        .status-card.danger { border-left-color: var(--accent-red); }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .status-title { font-weight: 700; font-size: 1.1rem; text-transform: uppercase; }
+        .status-score { font-size: 1.5rem; font-weight: 700; }
+
+        .safe .status-score { color: var(--accent-green); }
+        .warning .status-score { color: var(--accent-yellow); }
+        .danger .status-score { color: var(--accent-red); }
+
+        .progress-bar {
+            height: 6px;
+            background: #000;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--text-muted);
+            width: 0%;
+            transition: width 0.5s ease, background-color 0.3s;
+        }
+
+        /* Data Tables */
+        .table-container {
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        .badge {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .badge.safe { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+        .badge.warning { background: rgba(245, 158, 11, 0.2); color: var(--accent-yellow); }
+        .badge.danger { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+
+        /* Recommendations */
+        .rec-list {
+            list-style: none;
+        }
+
+        .rec-list li {
+            position: relative;
+            padding-left: 20px;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .rec-list li::before {
+            content: '!';
+            position: absolute;
+            left: 0;
+            color: var(--accent-yellow);
+            font-weight: bold;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: var(--bg-panel);
+            width: 500px;
+            max-width: 90%;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .modal h2 { margin-bottom: 15px; font-size: 1.2rem; }
+        .modal-body { background: var(--bg-input); padding: 15px; border-radius: 4px; white-space: pre-wrap; font-family: monospace; margin-bottom: 15px; max-height: 300px; overflow-y: auto; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn-primary { background: var(--accent-yellow); color: #000; }
+        .btn-secondary { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-block { width: 100%; margin-top: 10px; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+
+        /* Responsive adjustments */
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 300px 1fr; }
+            .panel-right { display: none; } /* Hide history on tablet, could be tabbed */
+        }
+        @media (max-width: 768px) {
+            main { grid-template-columns: 1fr; grid-template-rows: auto 400px auto; }
+            .panel { border-right: none; border-bottom: 1px solid var(--border-color); max-height: 400px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-yellow)"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            LIFT PLAN <span>PRO</span>
+        </div>
+        <div class="header-actions">
+            <button id="btn-reset">Reset</button>
+            <button id="btn-export" class="btn-primary">Export Plan</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left Panel: Inputs -->
+        <section class="panel">
+            <div class="panel-header">Lift Parameters</div>
+            <div class="panel-content">
+                <form id="lift-form">
+                    <div class="form-group">
+                        <label>Equipment Type</label>
+                        <select id="equip-type" class="form-control">
+                            <option value="crane">Crane (Mobile/Crawler)</option>
+                            <option value="separator">Separator (Oil/Gas)</option>
+                            <option value="vessel">Pressure Vessel</option>
+                            <option value="pipes">Pipes (Bundle)</option>
+                            <option value="valves">Valves (Large)</option>
+                            <option value="generator">Generator Set</option>
+                            <option value="steel">Structural Steel</option>
+                            <option value="tank">Storage Tank</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col form-group">
+                            <label>Load Weight (tons)</label>
+                            <input type="number" id="load-weight" class="form-control" value="10" min="0.1" step="0.1">
+                        </div>
+                        <div class="col form-group">
+                            <label>Crane Capacity (tons)</label>
+                            <input type="number" id="crane-cap" class="form-control" value="50" min="1" step="1">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col form-group">
+                            <label>Lift Radius (m)</label>
+                            <input type="number" id="lift-radius" class="form-control" value="15" min="1" max="100" step="0.5">
+                        </div>
+                        <div class="col form-group">
+                            <label>Boom Length (m)</label>
+                            <input type="number" id="boom-length" class="form-control" value="30" min="5" max="100" step="1">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col form-group">
+                            <label>Wind Speed (km/h)</label>
+                            <input type="number" id="wind-speed" class="form-control" value="10" min="0" max="150">
+                        </div>
+                        <div class="col form-group">
+                            <label>Ground Condition</label>
+                            <select id="ground-cond" class="form-control">
+                                <option value="stable">Stable (Concrete)</option>
+                                <option value="soft">Soft (Soil/Gravel)</option>
+                                <option value="critical">Critical (Mud/Sand)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="panel-header" style="margin-top:10px;">Rigging Details</div>
+                    
+                    <div class="row">
+                        <div class="col form-group">
+                            <label>Sling Type</label>
+                            <select id="sling-type" class="form-control">
+                                <option value="wire">Wire Rope</option>
+                                <option value="chain">Chain</option>
+                                <option value="synthetic">Synthetic</option>
+                            </select>
+                        </div>
+                        <div class="col form-group">
+                            <label>Slings (Qty)</label>
+                            <input type="number" id="sling-qty" class="form-control" value="2" min="1" max="4">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Sling Angle (deg)</label>
+                        <input type="range" id="sling-angle" class="form-control" min="30" max="90" value="60" style="padding:0">
+                        <div style="text-align:right; font-size:0.8rem; color:var(--text-muted); margin-top:4px;"><span id="angle-val">60</span>°</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Operator Experience</label>
+                        <select id="operator-exp" class="form-control">
+                            <option value="expert">Expert (10+ yrs)</option>
+                            <option value="standard">Standard (2-10 yrs)</option>
+                            <option value="junior">Junior (< 2 yrs)</option>
+                        </select>
+                    </div>
+
+                    <button type="button" id="btn-calculate" class="btn btn-primary btn-block">Analyze Lift Plan</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Center: 3D Visualization -->
+        <section id="viewport-container">
+            <canvas id="canvas-3d"></canvas>
+            <div class="viewport-overlay">
+                <div>RADIUS: <strong id="disp-radius">15.0 m</strong></div>
+                <div>BOOM ANGLE: <strong id="disp-angle">--°</strong></div>
+                <div>LIFT HEIGHT: <strong id="disp-height">-- m</strong></div>
+                <div style="margin-top:5px; font-size:0.7rem; opacity:0.7">Left Click: Rotate | Scroll: Zoom</div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Analysis & History -->
+        <section class="panel panel-right">
+            <div class="panel-header">Safety Analysis</div>
+            <div class="panel-content">
+                <div id="status-card" class="status-card">
+                    <div class="status-header">
+                        <span class="status-title" id="status-text">READY</span>
+                        <span class="status-score" id="risk-score">--</span>
+                    </div>
+                    <div style="font-size:0.8rem; color:var(--text-muted)">Overall Risk Index</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="risk-bar"></div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 15px;">
+                    <h4 style="margin-bottom:8px; color:var(--text-main); font-size:0.9rem;">Load Utilization</h4>
+                    <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                        <span style="color:var(--text-muted)">Capacity Usage:</span>
+                        <span id="util-val" style="font-weight:bold">--%</span>
+                    </div>
+                </div>
+
+                <div id="recommendations-box">
+                    <h4 style="margin-bottom:8px; color:var(--text-main); font-size:0.9rem;">Recommendations</h4>
+                    <ul class="rec-list" id="rec-list">
+                        <li>Enter parameters and click Analyze.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="panel-header">Lift History</div>
+            <div class="panel-content" style="padding-top:0;">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Equip</th>
+                                <th>Load</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                    <button id="btn-clear-history" style="margin-top:10px; font-size:0.75rem; background:none; border:none; color:var(--accent-red); cursor:pointer; width:100%;">Clear History</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal for Report -->
+    <div class="modal-overlay" id="report-modal">
+        <div class="modal">
+            <h2>Lift Plan Report</h2>
+            <div class="modal-body" id="report-content"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-close-modal">Close</button>
+                <button class="btn btn-primary" id="btn-copy-clip">Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * LIFT PLAN PRO
+ * Single File Architecture
+ * Modules: App, State, Calculator, 3DEngine, UI
+ */
+
+/* --- STATE MANAGEMENT --- */
+const State = {
+    data: {
+        equipType: 'crane',
+        loadWeight: 10,
+        craneCap: 50,
+        radius: 15,
+        boomLength: 30,
+        windSpeed: 10,
+        groundCond: 'stable',
+        slingType: 'wire',
+        slingQty: 2,
+        slingAngle: 60,
+        operatorExp: 'expert'
+    },
+    result: null,
+    history: JSON.parse(localStorage.getItem('liftPlanHistory') || '[]')
+};
+
+/* --- CALCULATOR ENGINE --- */
+const Calculator = {
+    analyze(data) {
+        // 1. Utilization
+        let utilization = (data.loadWeight / data.craneCap) * 100;
+        
+        // 2. Geometry Check (Basic trig: height = sqrt(boom^2 - radius^2))
+        // Note: Realistically radius depends on angle, here user sets radius. 
+        // We check if boom is long enough.
+        let requiredBoomHeight = Math.sqrt(Math.max(0, data.boomLength**2 - data.radius**2));
+        
+        // 3. Sling Tension (Simplified: T = (Load / n) / sin(angle))
+        // Angle is from vertical usually in these formulas, but input says "sling angle". 
+        // Assuming angle from horizontal (standard) or vertical? Standard rigging: angle from horizontal.
+        // If angle is 60 deg from horizontal, vertical component is sin(60).
+        let angleRad = data.slingAngle * (Math.PI / 180);
+        let slingTensionPerLeg = (data.loadWeight / data.slingQty) / Math.sin(angleRad);
+
+        // 4. Risk Factors
+        let riskScore = 0;
+        let tips = [];
+
+        // Utilization Risk
+        if (utilization > 90) {
+            riskScore += 40;
+            tips.push("Load is > 90% of crane capacity. Critical danger.");
+        } else if (utilization > 75) {
+            riskScore += 20;
+            tips.push("Load is > 75% of capacity. Exercise extreme caution.");
+        } else {
+            riskScore += 5; // Base load risk
+        }
+
+        // Wind Risk
+        if (data.windSpeed > 50) {
+            riskScore += 30;
+            tips.push("Wind speed critical. Postpone lift immediately.");
+        } else if (data.windSpeed > 30) {
+            riskScore += 15;
+            tips.push("High wind speed detected. Use taglines.");
+        }
+
+        // Ground Risk
+        if (data.groundCond === 'critical') {
+            riskScore += 25;
+            tips.push("Ground conditions critical. Use mats or cribbing.");
+        } else if (data.groundCond === 'soft') {
+            riskScore += 10;
+            tips.push("Soft ground. Ensure outrigger pads are used.");
+        }
+
+        // Sling Angle Risk
+        if (data.slingAngle < 45) {
+            riskScore += 15;
+            tips.push("Sling angle too shallow. Tension forces are dangerously high.");
+        }
+
+        // Operator Experience
+        if (data.operatorExp === 'junior' && utilization > 50) {
+            riskScore += 10;
+            tips.push("Junior operator on moderate+ load. Supervisor required.");
+        }
+
+        // Cap Score
+        riskScore = Math.min(100, Math.max(0, riskScore));
+
+        // Determine Status
+        let status = 'safe';
+        if (riskScore > 40) status = 'warning';
+        if (riskScore > 75) status = 'danger';
+
+        return {
+            utilization,
+            requiredBoomHeight,
+            slingTensionPerLeg,
+            riskScore,
+            status,
+            tips
+        };
+    }
+};
+
+/* --- 3D ENGINE (CANVAS ONLY) --- */
+const Engine3D = {
+    canvas: null,
+    ctx: null,
+    width: 0,
+    height: 0,
+    rotation: { x: -0.2, y: 0.5 },
+    zoom: 1.0,
+    mouse: { isDown: false, lastX: 0, lastY: 0 },
+    time: 0,
+    shake: 0, // For danger effect
+
+    init() {
+        this.canvas = document.getElementById('canvas-3d');
+        this.ctx = this.canvas.getContext('2d');
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        
+        // Interactions
+        this.canvas.addEventListener('mousedown', e => {
+            this.mouse.isDown = true;
+            this.mouse.lastX = e.clientX;
+            this.mouse.lastY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => this.mouse.isDown = false);
+        window.addEventListener('mousemove', e => {
+            if (this.mouse.isDown) {
+                const dx = e.clientX - this.mouse.lastX;
+                const dy = e.clientY - this.mouse.lastY;
+                this.rotation.y += dx * 0.01;
+                this.rotation.x += dy * 0.01;
+                // Clamp vertical rotation
+                this.rotation.x = Math.max(-0.5, Math.min(0.2, this.rotation.x));
+                this.mouse.lastX = e.clientX;
+                this.mouse.lastY = e.clientY;
+            }
+        });
+        this.canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            this.zoom += e.deltaY * -0.001;
+            this.zoom = Math.max(0.5, Math.min(2.5, this.zoom));
+        }, { passive: false });
+
+        requestAnimationFrame(() => this.loop());
+    },
+
+    resize() {
+        const parent = this.canvas.parentElement;
+        this.canvas.width = parent.clientWidth;
+        this.canvas.height = parent.clientHeight;
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
+    },
+
+    project(x, y, z) {
+        // Simple isometric-like perspective
+        // Rotate around Y
+        let cx = Math.cos(this.rotation.y);
+        let sx = Math.sin(this.rotation.y);
+        let x1 = x * cx - z * sx;
+        let z1 = z * cx + x * sx;
+
+        // Rotate around X
+        let cy = Math.cos(this.rotation.x);
+        let sy = Math.sin(this.rotation.x);
+        let y1 = y * cy - z1 * sy;
+        let z2 = z1 * cy + y * sy;
+
+        // Perspective projection
+        let fov = 600 * this.zoom;
+        let scale = fov / (fov + z2 + 200); // +200 pushes camera back
+
+        return {
+            x: this.width / 2 + x1 * scale,
+            y: this.height / 1.5 + y1 * scale, // Offset Y to look down
+            scale: scale,
+            zDepth: z2
+        };
+    },
+
+    drawLine(p1, p2, color, width = 1) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(p1.x, p1.y);
+        this.ctx.lineTo(p2.x, p2.y);
+        this.ctx.strokeStyle = color;
+        this.ctx.lineWidth = width;
+        this.ctx.stroke();
+    },
+
+    drawQuad(p1, p2, p3, p4, color, stroke = false) {
+        this.ctx.fillStyle = color;
+        this.ctx.beginPath();
+        this.ctx.moveTo(p1.x, p1.y);
+        this.ctx.lineTo(p2.x, p2.y);
+        this.ctx.lineTo(p3.x, p3.y);
+        this.ctx.lineTo(p4.x, p4.y);
+        this.ctx.closePath();
+        this.ctx.fill();
+        if (stroke) {
+            this.ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+            this.ctx.lineWidth = 1;
+            this.ctx.stroke();
+        }
+    },
+
+    loop() {
+        this.time += 0.02;
+        
+        // Clear
+        this.ctx.clearRect(0, 0, this.width, this.height);
+
+        // Apply shake if dangerous
+        let shakeX = 0, shakeY = 0;
+        if (State.result && State.result.status === 'danger') {
+            this.shake = 2.0; // Max shake
+        } else if (State.result && State.result.status === 'warning') {
+            this.shake = 0.5;
+        } else {
+            this.shake = 0;
+        }
+
+        if (this.shake > 0) {
+            shakeX = (Math.random() - 0.5) * this.shake;
+            shakeY = (Math.random() - 0.5) * this.shake;
+        }
+
+        this.ctx.save();
+        this.ctx.translate(shakeX, shakeY);
+
+        // Draw Ground Grid
+        this.drawGrid();
+
+        // Calculate Boom Angle based on radius
+        // cos(theta) = radius / boom
+        let r = Math.min(State.data.radius, State.data.boomLength - 1); 
+        // Limit radius to not exceed boom
+        let angleRad = Math.acos(r / State.data.boomLength);
+        let angleDeg = angleRad * (180 / Math.PI);
+        
+        // Hook swing animation
+        let swing = 0;
+        if (State.result) {
+            if (State.result.status === 'warning') swing = Math.sin(this.time * 2) * 0.5;
+            if (State.result.status === 'danger') swing = Math.sin(this.time * 10) * 2.0;
+        }
+
+        this.drawCrane(State.data.boomLength, angleRad, swing);
+        
+        this.ctx.restore();
+        requestAnimationFrame(() => this.loop());
+    },
+
+    drawGrid() {
+        this.ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        this.ctx.lineWidth = 1;
+        const size = 200;
+        const step = 20;
+        
+        // Simple grid logic
+        let start = -size/2;
+        for(let i=0; i<=size; i+=step) {
+            let p1 = this.project(start + i, 0, start);
+            let p2 = this.project(start + i, 0, start + size);
+            this.drawLine(p1, p2, 'rgba(255,255,255,0.05)');
+            
+            let p3 = this.project(start, 0, start + i);
+            let p4 = this.project(start + size, 0, start + i);
+            this.drawLine(p3, p4, 'rgba(255,255,255,0.05)');
+        }
+        
+        // Origin Axes
+        let o = this.project(0,0,0);
+        let x = this.project(20,0,0);
+        let z = this.project(0,0,20);
+        this.drawLine(o, x, '#ef4444', 2); // X Axis Red
+        this.drawLine(o, z, '#10b981', 2); // Z Axis Green
+    },
+
+    drawCrane(boomLen, angleRad, swingOffset) {
+        // Crane Base
+        const baseW = 20;
+        const baseH = 4;
+        const p1 = this.project(-baseW/2, 0, -baseW/2);
+        const p2 = this.project(baseW/2, 0, -baseW/2);
+        const p3 = this.project(baseW/2, 0, baseW/2);
+        const p4 = this.project(-baseW/2, 0, baseW/2);
+        const pTop = this.project(-baseW/2, baseH, -baseW/2);
+        const pTop2 = this.project(baseW/2, baseH, -baseW/2);
+        const pTop3 = this.project(baseW/2, baseH, baseW/2);
+        const pTop4 = this.project(-baseW/2, baseH, baseW/2);
+        
+        this.ctx.fillStyle = '#374151';
+        this.drawQuad(p1, p2, pTop2, pTop, '#4b5563'); // Front
+        this.drawQuad(p2, p3, pTop3, pTop2, '#374151'); // Side
+        this.drawQuad(p1, p4, pTop4, pTop, '#374151'); // Side
+
+        // Mast
+        const mastH = 30;
+        const baseCenter = this.project(0, baseH, 0);
+        const mastTop = this.project(0, baseH + mastH, 0);
+        this.drawLine(baseCenter, mastTop, '#f59e0b', 4);
+
+        // Boom
+        // Calculate boom tip position
+        // boom tip x = len * sin(angle), z = len * cos(angle)
+        // But we are looking from an angle, so we need to rotate
+        let tipX = boomLen * Math.sin(angleRad);
+        let tipZ = boomLen * Math.cos(angleRad);
+        
+        // Apply swing to tip X/Z slightly
+        tipX += swingOffset;
+
+        let boomBase = this.project(0, baseH + mastH - 5, 0); // Slightly below mast top
+        let boomTip = this.project(tipX, baseH + mastH - 5 + boomLen * Math.sin(angleRad), tipZ);
+        
+        this.drawLine(boomBase, boomTip, '#e5e7eb', 6); // Main boom
+        this.drawLine(boomBase, boomTip, '#000', 1); // Outline
+
+        // Cable (to hook)
+        const cableLen = 20;
+        let loadY = (baseH + mastH - 5) - cableLen + (Math.sin(this.time)*0.5); // Bobbing
+        
+        let hookPos = this.project(tipX, loadY, tipZ);
+
+        this.ctx.strokeStyle = '#9ca3af';
+        this.ctx.setLineDash([2, 2]);
+        this.drawLine(boomTip, hookPos, '#9ca3af', 1);
+        this.ctx.setLineDash([]);
+
+        // Load
+        this.drawLoad(hookPos, State.data.equipType);
+    },
+
+    drawLoad(pos, type) {
+        const ctx = this.ctx;
+        const s = pos.scale;
+        const size = 8 * s; // Base size factor
+        
+        // Determine Color based on equipment
+        let color = '#60a5fa'; // Default blue
+        if(type === 'separator') color = '#f87171'; // Red
+        if(type === 'generator') color = '#34d399'; // Green
+        if(type === 'pipes') color = '#9ca3af'; // Grey
+        if(type === 'tank') color = '#fbbf24'; // Yellow
+
+        // Simple 3D shapes via projection offset
+        // We need a mini scene graph for the object to rotate with view, 
+        // but for simplicity, we just draw relative to 2D projected pos with perspective cheat
+        
+        let dx = size; 
+        let dy = size;
+        let dz = size;
+
+        // Since `pos` is the center (top attach point), we draw below it
+        // Let's approximate the 4 corners of a cube/box relative to screen space 
+        // assuming the load faces the camera roughly or is a billboard.
+        
+        // Better: Define local points and project them manually with the same rotation
+        // Local Load Center (lX, lY, lZ) relative to hook
+        let lcY = -10 * s; // Hang down
+        let lcX = 0;
+        let lcZ = 0;
+
+        // Generate shape vertices
+        let vertices = [];
+        
+        if (type === 'pipes' || type === 'separator' || type === 'vessel' || type === 'tank') {
+            // Cylinder approximation (rects)
+            let h = (type === 'pipes') ? 12 : 8;
+            let r = 4;
+            // 8 points around circle
+            for(let i=0; i<8; i++) {
+                let a = (i/8) * Math.PI * 2;
+                vertices.push({x: Math.cos(a)*r, y: i < 4 ? h/2 : -h/2, z: Math.sin(a)*r});
+            }
+        } else {
+            // Box (Generator, Valve, Steel)
+            let w = 6; let h = 6; let d = 6;
+            vertices = [
+                {x:w, y:h, z:d}, {x:-w, y:h, z:d}, {x:-w, y:-h, z:d}, {x:w, y:-h, z:d},
+                {x:w, y:h, z:-d}, {x:-w, y:h, z:-d}, {x:-w, y:-h, z:-d}, {x:w, y:-h, z:-d}
+            ];
+        }
+
+        // Transform vertices to world space (Load Pos)
+        let projPoints = vertices.map(v => {
+            // We need to rotate the object by the scene rotation
+            // This is a manual rotation matrix application
+            let wx = v.x * Math.cos(this.rotation.y) - v.z * Math.sin(this.rotation.y);
+            let wz = v.z * Math.cos(this.rotation.y) + v.x * Math.sin(this.rotation.y);
+            
+            let wy = v.y * Math.cos(this.rotation.x) - wz * Math.sin(this.rotation.x);
+            let wz2 = wz * Math.cos(this.rotation.x) + v.y * Math.sin(this.rotation.x);
+
+            // Translate to hook position
+            // Note: The hook pos is already projected.
+            // To keep it simple, we project the points from (0,0,0) then offset? No, perspective breaks.
+            // We must do raw math.
+            
+            // Actually, let's use the Scene Rotation stored in `this.rotation`
+            // to rotate local points, then add absolute position of hook, then project.
+            
+            // Absolute Hook Pos (World Coords approximate)
+            // This is hard because `pos` is already 2D projected.
+            // Let's reverse engineer the hook world pos? Too complex.
+            
+            // SIMPLIFIED VISUALIZATION:
+            // Just draw a 2D representation at `pos` based on scale, 
+            // but apply skew/offset based on rotation to fake 3D.
+            
+            return { x:0, y:0, z:0 }; // Placeholder
+        });
+
+        // Fallback 2D Drawing with Depth Cueing (Billboard style but skewed)
+        // Top Face
+        let skewX = Math.sin(this.rotation.y) * size;
+        let skewY = Math.sin(this.rotation.x) * size;
+        
+        // Draw "Main Face"
+        ctx.fillStyle = color;
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+        ctx.lineWidth = 1;
+        
+        // Construct a pseudo-3D box centered at pos.x, pos.y + offset
+        let cx = pos.x;
+        let cy = pos.y + (10 * s); // Hang down
+        
+        if(type === 'pipes' || type === 'separator' || type === 'tank') {
+             // Draw Cylinder (Side view rect + top oval)
+             let w = size * 1.5;
+             let h = size * 3;
+             
+             // Body
+             ctx.beginPath();
+             ctx.ellipse(cx, cy + h, w/2, w/6, 0, 0, Math.PI*2); // Bottom
+             ctx.fill();
+             ctx.stroke();
+             
+             ctx.beginPath();
+             ctx.rect(cx - w/2, cy, w, h); // Side
+             ctx.fill();
+             ctx.stroke();
+             
+             ctx.fillStyle = shadeColor(color, 20);
+             ctx.beginPath();
+             ctx.ellipse(cx, cy, w/2, w/6, 0, 0, Math.PI, true); // Top cap
+             ctx.fill();
+             ctx.stroke();
+        } else {
+            // Box
+            let w = size * 2;
+            let h = size * 2;
+            
+            // Front face
+            ctx.fillRect(cx - w/2, cy, w, h);
+            ctx.strokeRect(cx - w/2, cy, w, h);
+            
+            // Top face (fake 3d)
+            ctx.fillStyle = shadeColor(color, 30);
+            ctx.beginPath();
+            ctx.moveTo(cx - w/2, cy);
+            ctx.lineTo(cx - w/2 + skewX, cy - skewY);
+            ctx.lineTo(cx + w/2 + skewX, cy - skewY);
+            ctx.lineTo(cx + w/2, cy);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Side face
+            ctx.fillStyle = shadeColor(color, -20);
+            ctx.beginPath();
+            ctx.moveTo(cx + w/2, cy);
+            ctx.lineTo(cx + w/2 + skewX, cy - skewY);
+            ctx.lineTo(cx + w/2 + skewX, cy + h - skewY);
+            ctx.lineTo(cx + w/2, cy + h);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Taglines if warning
+            if(State.result && State.result.status !== 'safe') {
+                ctx.strokeStyle = '#fff';
+                ctx.setLineDash([2,2]);
+                ctx.beginPath();
+                ctx.moveTo(cx - w, cy + h/2);
+                ctx.lineTo(cx - w*3, cy + h*2);
+                ctx.moveTo(cx + w, cy + h/2);
+                ctx.lineTo(cx + w*3, cy + h*2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+    }
+};
+
+// Helper to lighten/darken colors
+function shadeColor(color, percent) {
+    let R = parseInt(color.substring(1,3),16);
+    let G = parseInt(color.substring(3,5),16);
+    let B = parseInt(color.substring(5,7),16);
+
+    R = parseInt(R * (100 + percent) / 100);
+    G = parseInt(G * (100 + percent) / 100);
+    B = parseInt(B * (100 + percent) / 100);
+
+    R = (R<255)?R:255;  
+    G = (G<255)?G:255;  
+    B = (B<255)?B:255;  
+
+    let RR = ((R.toString(16).length==1)?"0"+R.toString(16):R.toString(16));
+    let GG = ((G.toString(16).length==1)?"0"+G.toString(16):G.toString(16));
+    let BB = ((B.toString(16).length==1)?"0"+B.toString(16):B.toString(16));
+
+    return "#"+RR+GG+BB;
+}
+
+/* --- UI CONTROLLER --- */
+const UI = {
+    init() {
+        // Bind Inputs
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('change', (e) => this.updateState(e.target));
+            if(input.type === 'range') {
+                input.addEventListener('input', (e) => {
+                    document.getElementById('angle-val').innerText = e.target.value;
+                    this.updateState(e.target);
+                });
+            }
+        });
+
+        // Buttons
+        document.getElementById('btn-calculate').addEventListener('click', () => this.calculate());
+        document.getElementById('btn-reset').addEventListener('click', () => this.reset());
+        document.getElementById('btn-export').addEventListener('click', () => this.showReport());
+        document.getElementById('btn-clear-history').addEventListener('click', () => this.clearHistory());
+        document.getElementById('btn-close-modal').addEventListener('click', () => {
+            document.getElementById('report-modal').classList.remove('active');
+        });
+        document.getElementById('btn-copy-clip').addEventListener('click', () => this.copyToClipboard());
+
+        // Init History
+        this.renderHistory();
+        
+        // Init 3D
+        Engine3D.init();
+    },
+
+    updateState(target) {
+        const id = target.id;
+        const value = target.type === 'number' || target.type === 'range' ? parseFloat(target.value) : target.value;
+        State.data[id] = value;
+        
+        // Update 3D Overlay immediately
+        if(id === 'radius') {
+            document.getElementById('disp-radius').innerText = value.toFixed(1) + ' m';
+            // Approximate height update
+            let h = Math.sqrt(State.data.boomLength**2 - value**2);
+            if(!isNaN(h)) document.getElementById('disp-height').innerText = h.toFixed(1) + ' m';
+        }
+        if(id === 'boom-length') {
+             let r = State.data.radius;
+             let h = Math.sqrt(value**2 - r**2);
+             if(!isNaN(h)) document.getElementById('disp-height').innerText = h.toFixed(1) + ' m';
+        }
+    },
+
+    calculate() {
+        // Run Engine
+        const result = Calculator.analyze(State.data);
+        State.result = result;
+
+        // Update UI Status
+        const card = document.getElementById('status-card');
+        card.className = `status-card ${result.status}`;
+        
+        const statusText = document.getElementById('status-text');
+        statusText.innerText = result.status.toUpperCase();
+        
+        const scoreEl = document.getElementById('risk-score');
+        scoreEl.innerText = Math.round(result.riskScore);
+        
+        const bar = document.getElementById('risk-bar');
+        bar.style.width = `${result.riskScore}%`;
+        bar.style.backgroundColor = result.status === 'safe' ? 'var(--accent-green)' : (result.status === 'warning' ? 'var(--accent-yellow)' : 'var(--accent-red)');
+
+        // Utilization
+        const utilEl = document.getElementById('util-val');
+        utilEl.innerText = result.utilization.toFixed(1) + '%';
+        utilEl.style.color = result.utilization > 90 ? 'var(--accent-red)' : (result.utilization > 75 ? 'var(--accent-yellow)' : 'var(--accent-green)');
+
+        // Recommendations
+        const list = document.getElementById('rec-list');
+        list.innerHTML = '';
+        if (result.tips.length === 0) {
+            list.innerHTML = '<li>All parameters appear safe. Proceed with standard lift protocol.</li>';
+        } else {
+            result.tips.forEach(tip => {
+                const li = document.createElement('li');
+                li.innerText = tip;
+                list.appendChild(li);
+            });
+        }
+
+        // Update Boom Angle Display
+        let r = Math.min(State.data.radius, State.data.boomLength - 1);
+        let angleDeg = Math.acos(r / State.data.boomLength) * (180 / Math.PI);
+        document.getElementById('disp-angle').innerText = angleDeg.toFixed(1) + '°';
+
+        // Save to History
+        this.saveHistory(result);
+    },
+
+    saveHistory(result) {
+        const entry = {
+            id: Date.now(),
+            date: new Date().toLocaleDateString(),
+            equip: State.data.equipType,
+            load: State.data.loadWeight,
+            status: result.status
+        };
+        State.history.unshift(entry);
+        if (State.history.length > 20) State.history.pop();
+        localStorage.setItem('liftPlanHistory', JSON.stringify(State.history));
+        this.renderHistory();
+    },
+
+    renderHistory() {
+        const tbody = document.getElementById('history-body');
+        tbody.innerHTML = '';
+        State.history.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.date}</td>
+                <td style="text-transform:capitalize">${item.equip}</td>
+                <td>${item.load}t</td>
+                <td><span class="badge ${item.status}">${item.status.toUpperCase()}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    },
+
+    clearHistory() {
+        if(confirm('Clear all lift history?')) {
+            State.history = [];
+            localStorage.removeItem('liftPlanHistory');
+            this.renderHistory();
+        }
+    },
+
+    showReport() {
+        if(!State.result) {
+            this.calculate(); // Auto calc if not done
+        }
+        if(!State.result) return;
+
+        const r = State.result;
+        const d = State.data;
+        
+        const text = 
+`LIFT PLAN PRO - REPORT
+-----------------------
+Date: ${new Date().toLocaleString()}
+Status: ${r.status.toUpperCase()}
+Risk Score: ${Math.round(r.riskScore)}/100
+
+PARAMETERS
+----------
+Equipment: ${d.equipType}
+Load Weight: ${d.loadWeight} tons
+Crane Capacity: ${d.craneCap} tons
+Lift Radius: ${d.radius} m
+Boom Length: ${d.boomLength} m
+Wind Speed: ${d.windSpeed} km/h
+Ground: ${d.groundCond}
+
+ANALYSIS
+--------
+Utilization: ${r.utilization.toFixed(1)}%
+Sling Tension/Leg: ${r.slingTensionPerLeg.toFixed(2)} tons
+Sling Angle: ${d.slingAngle}°
+
+RECOMMENDATIONS
+---------------
+ ${r.tips.length ? r.tips.map(t => '- ' + t).join('\n') : '- No specific risks identified.'}
+
+Generated by Lift Plan Pro`;
+
+        document.getElementById('report-content').innerText = text;
+        document.getElementById('report-modal').classList.add('active');
+    },
+
+    copyToClipboard() {
+        const text = document.getElementById('report-content').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('btn-copy-clip');
+            const original = btn.innerText;
+            btn.innerText = 'Copied!';
+            setTimeout(() => btn.innerText = original, 2000);
+        });
+    },
+
+    reset() {
+        document.getElementById('lift-form').reset();
+        // Manually reset some things
+        document.getElementById('angle-val').innerText = '60';
+        // Re-read state
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => this.updateState(input));
+        State.result = null;
+        
+        // Reset Visuals
+        document.getElementById('status-card').className = 'status-card';
+        document.getElementById('status-text').innerText = 'READY';
+        document.getElementById('risk-score').innerText = '--';
+        document.getElementById('risk-bar').style.width = '0%';
+        document.getElementById('util-val').innerText = '--%';
+        document.getElementById('rec-list').innerHTML = '<li>Enter parameters and click Analyze.</li>';
+    }
+};
+
+// Start App
+document.addEventListener('DOMContentLoaded', () => {
+    UI.init();
+});
+
+</script>
+</body>
+</html>

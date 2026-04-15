@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة خطط الرفع الذكي - Lift Plan Pro | alaa mohammed</title>
+    <style>
+        :root {
+            --primary: #f39c12; /* Industrial Safety Orange/Yellow */
+            --primary-dark: #d35400;
+            --secondary: #2c3e50; /* Dark Blue/Grey */
+            --accent: #27ae60; /* Success Green */
+            --danger: #c0392b; /* Alert Red */
+            --light: #ecf0f1;
+            --dark: #1a1a1a;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: var(--dark); color: #333; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Header */
+        header {
+            background: var(--secondary);
+            color: white;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 50px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+        .brand { font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        .status-bar { display: flex; gap: 15px; font-size: 0.85rem; }
+        .status-item { display: flex; align-items: center; gap: 5px; }
+        .status-value { font-weight: bold; color: var(--primary); }
+
+        /* Main Layout */
+        main { display: flex; flex: 1; height: calc(100vh - 70px); }
+
+        /* Sidebar / Wizard */
+        aside {
+            width: 400px;
+            background: var(--glass);
+            border-left: 1px solid #ccc;
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+            transition: width 0.3s;
+        }
+
+        .wizard-steps {
+            display: flex;
+            background: #ddd;
+            padding: 5px;
+            overflow-x: auto;
+        }
+        .step-btn {
+            flex: 1;
+            min-width: 40px;
+            padding: 10px 5px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-weight: bold;
+            color: #777;
+            border-bottom: 3px solid transparent;
+        }
+        .step-btn.active { border-bottom-color: var(--primary); color: var(--secondary); }
+        .step-btn.completed { color: var(--accent); }
+
+        .wizard-content { flex: 1; overflow-y: auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        .calc-display {
+            background: #e8f4f8;
+            border: 1px solid #bdc3c7;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+        .calc-row { display: flex; justify-content: space-between; margin-bottom: 2px; }
+        .result-highlight { font-weight: bold; }
+        .result-safe { color: var(--accent); }
+        .result-danger { color: var(--danger); }
+
+        .action-bar {
+            padding: 15px;
+            border-top: 1px solid #ccc;
+            display: flex;
+            justify-content: space-between;
+            background: #f9f9f9;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-demo { background: var(--secondary); color: white; font-size: 0.8rem; margin-right: auto; }
+
+        /* 3D Canvas Area */
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            background: #1e1e1e; /* AutoCAD dark grey */
+            overflow: hidden;
+        }
+        #webgl-canvas { width: 100%; height: 100%; display: block; }
+        
+        .overlay-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            pointer-events: none;
+        }
+        .overlay-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .view-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .view-btn:hover { background: rgba(255,255,255,0.4); }
+
+        /* Toast Notification */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: white;
+            padding: 12px 20px;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border-right: 5px solid var(--primary);
+            animation: slideIn 0.3s ease-out;
+            max-width: 300px;
+        }
+        .toast.error { border-right-color: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Helpers */
+        .hidden { display: none !important; }
+        .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; color: white; display: inline-block; }
+        .badge-crit { background: var(--danger); }
+        .badge-std { background: var(--accent); }
+        
+        footer {
+            background: #111;
+            color: #666;
+            text-align: center;
+            padding: 5px;
+            font-size: 0.7rem;
+        }
+    </style>
+    <!-- Import Map for Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.155.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.155.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            Lift Plan System <span style="font-weight:normal; font-size:0.8em; margin-right:10px;">| alaa mohammed</span>
+        </div>
+        <div class="status-bar">
+            <div class="status-item">التصنيف: <span id="status-class" class="status-value">---</span></div>
+            <div class="status-item">نسبة الاستخدام: <span id="status-util" class="status-value">0%</span></div>
+            <div class="status-item">الرياح: <span id="status-wind" class="status-value">0 km/h</span></div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 3D Visualization -->
+        <div id="canvas-container">
+            <div class="overlay-info">
+                <div>Camera: <span id="cam-view">Isometric</span></div>
+                <div>Radius: <span id="disp-radius">0.0</span> m</div>
+                <div>Boom Angle: <span id="disp-angle">0</span>°</div>
+                <div>Load: <span id="disp-load">0</span> kg</div>
+            </div>
+            <div class="overlay-controls">
+                <button class="view-btn" onclick="setCamera('top')">Top</button>
+                <button class="view-btn" onclick="setCamera('front')">Front</button>
+                <button class="view-btn" onclick="setCamera('iso')">Isometric</button>
+                <button class="view-btn" onclick="setCamera('cab')">Cab</button>
+            </div>
+        </div>
+
+        <!-- Wizard Sidebar -->
+        <aside>
+            <div class="wizard-steps" id="step-indicators">
+                <button class="step-btn active" data-step="1">1</button>
+                <button class="step-btn" data-step="2">2</button>
+                <button class="step-btn" data-step="3">3</button>
+                <button class="step-btn" data-step="4">4</button>
+                <button class="step-btn" data-step="5">5</button>
+                <button class="step-btn" data-step="6">6</button>
+                <button class="step-btn" data-step="7">7</button>
+            </div>
+
+            <div class="wizard-content" id="wizard-panels">
+                <!-- Step 1: Project Info -->
+                <div class="panel" id="panel-1">
+                    <h3>معلومات المشروع (Project Info)</h3>
+                    <div class="form-group">
+                        <label>اسم المشروع</label>
+                        <input type="text" id="project-name" value="توسعة المصنع Unit 3">
+                    </div>
+                    <div class="form-group">
+                        <label>موقع الموقع (GPS)</label>
+                        <input type="text" value="26.4205, 50.1023" readonly style="background:#eee;">
+                    </div>
+                    <div class="form-group">
+                        <label>تاريخ الرفع</label>
+                        <input type="date" id="lift-date">
+                    </div>
+                    <div class="form-group">
+                        <label>ظروف الموقع</label>
+                        <select id="site-conditions">
+                            <option value="normal">عادي (Normal)</option>
+                            <option value="h2s">منطقة H2S (High Hazard)</option>
+                            <option value="offshore">بحري (Offshore)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 2: Load Definition -->
+                <div class="panel hidden" id="panel-2">
+                    <h3>تعريف الحمل (Load Definition)</h3>
+                    <div class="form-group">
+                        <label>وزن الحمل الصافي (Net Load kg)</label>
+                        <input type="number" id="net-load" value="10000" oninput="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>أبعاد الحمل (L x W x H meters)</label>
+                        <div style="display:flex; gap:5px;">
+                            <input type="number" id="load-l" value="2" placeholder="L">
+                            <input type="number" id="load-w" value="2" placeholder="W">
+                            <input type="number" id="load-h" value="2" placeholder="H">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>إزاحة مركز الثقل (CoG Offset mm)</label>
+                        <input type="number" id="cog-offset" value="0" oninput="updateCalculations()">
+                        <small>إيجابي للخلف، سلبي للأمام</small>
+                    </div>
+                </div>
+
+                <!-- Step 3: Rigging -->
+                <div class="panel hidden" id="panel-3">
+                    <h3>تصميم الرفع (Rigging Design)</h3>
+                    <div class="form-group">
+                        <label>وزن الاكسسوارات (Rigging kg)</label>
+                        <input type="number" id="rigging-weight" value="500" oninput="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>عدد الأرجل (Sling Legs)</label>
+                        <select id="sling-legs" onchange="updateCalculations()">
+                            <option value="2">2 Legs</option>
+                            <option value="4" selected>4 Legs</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>زاوية الرفع (Sling Angle θ °)</label>
+                        <input type="range" id="sling-angle" min="30" max="90" value="60" oninput="updateCalculations()">
+                        <div style="text-align:left"><span id="val-angle">60</span>°</div>
+                    </div>
+                    <div class="calc-display">
+                        <div class="calc-row"><span>Hook Block W:</span> <span id="calc-hook-w">0 kg</span></div>
+                        <div class="calc-row"><span>Gross Load:</span> <span id="calc-gross" class="result-highlight">0 kg</span></div>
+                        <div class="calc-row"><span>Sling Tension:</span> <span id="calc-tension">0 kg</span></div>
+                        <div class="calc-row" id="de-rating-row"><span>Derating Factor:</span> <span id="calc-factor">1.0</span></div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Crane Selection -->
+                <div class="panel hidden" id="panel-4">
+                    <h3>اختيار الرافعة (Crane Selection)</h3>
+                    <div class="form-group">
+                        <label>نوع الرافعة</label>
+                        <select id="crane-select" onchange="changeCrane()">
+                            <option value="LTM1100">Liebherr LTM 1100-5.2 (100T)</option>
+                            <option value="GMK5150">Grove GMK 5150L (150T)</option>
+                            <option value="Manitowoc2250">Manitowoc 2250 (275T)</option>
+                            <option value="ATF130">Tadano ATF 130G-5 (130T)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>طول البوم (Boom Length m)</label>
+                        <input type="number" id="boom-length" value="12" step="0.1" oninput="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>نصف القطر التشغيلي (Working Radius m)</label>
+                        <input type="range" id="working-radius" min="3" max="60" step="0.5" value="12" oninput="updateCalculations()">
+                        <div style="text-align:left"><span id="val-radius">12</span> m</div>
+                    </div>
+                    
+                    <div class="calc-display">
+                        <div class="calc-row"><span>Chart Capacity:</span> <span id="calc-capacity" class="result-highlight">0 kg</span></div>
+                        <div class="calc-row"><span>Utilization:</span> <span id="calc-util" class="result-safe">0%</span></div>
+                        <div id="load-msg" style="margin-top:5px; font-weight:bold;"></div>
+                    </div>
+                </div>
+
+                <!-- Step 5: Site Setup -->
+                <div class="panel hidden" id="panel-5">
+                    <h3>إعداد الموقع (Site Setup)</h3>
+                    <div class="form-group">
+                        <label>مساحة نقطة التثبيت (Pad Area m²)</label>
+                        <input type="number" id="pad-area" value="2.25" oninput="updateCalculations()"> <!-- 1.5m x 1.5m -->
+                    </div>
+                    <div class="form-group">
+                        <label>تحمل التربة المسموح (Soil Limit kPa)</label>
+                        <input type="number" id="soil-limit" value="150" oninput="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>وزن الرافعة (Crane Weight kg)</label>
+                        <input type="number" id="crane-weight" value="60000" readonly style="background:#eee;">
+                    </div>
+                    <div class="calc-display">
+                        <div class="calc-row"><span>Ground Bearing Pressure:</span> <span id="calc-gbp">0 kPa</span></div>
+                        <div class="calc-row"><span>Status:</span> <span id="calc-gbp-status">OK</span></div>
+                    </div>
+                </div>
+
+                <!-- Step 6: Risk -->
+                <div class="panel hidden" id="panel-6">
+                    <h3>تقييم المخاطر (Risk Assessment)</h3>
+                    <div class="form-group">
+                        <label>سرعة الرياح المتوقعة (km/h)</label>
+                        <input type="number" id="wind-speed" value="15" oninput="updateCalculations()">
+                    </div>
+                    <div class="calc-display">
+                        <div class="calc-row"><span>Wind Force (Load):</span> <span id="calc-wind-force">0 N</span></div>
+                        <div class="calc-row"><span>API RP 2D Limit:</span> <span>50 km/h</span></div>
+                    </div>
+                    
+                    <div style="margin-top:15px;">
+                        <label>قائمة التحقق قبل الرفع (Pre-lift)</label>
+                        <div><input type="checkbox"> مسح الرافحة والممرات (Clearance)</div>
+                        <div><input type="checkbox"> تدريب النشالين (Rigger Sign-off)</div>
+                        <div><input type="checkbox"> تأمين المنطقة (Exclusion Zone)</div>
+                    </div>
+                </div>
+
+                <!-- Step 7: Review -->
+                <div class="panel hidden" id="panel-7">
+                    <h3>المراجعة والموافقة (Review)</h3>
+                    <div id="review-summary" style="font-size:0.9rem; line-height:1.6;">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div style="margin-top:20px; border-top:1px solid #ccc; padding-top:10px;">
+                        <label>التوقيع الرقمي (Draw Signature)</label>
+                        <canvas id="sig-canvas" width="300" height="100" style="border:1px solid #999; background:white; width:100%; cursor:crosshair;"></canvas>
+                        <button class="btn btn-secondary" onclick="clearSig()" style="font-size:0.8rem; margin-top:5px;">مسح التوقيع</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <button class="btn btn-demo" onclick="loadDemoData()">تحميل بيانات V-201</button>
+                <button class="btn btn-secondary" id="prev-btn" onclick="changeStep(-1)">السابق</button>
+                <button class="btn btn-primary" id="next-btn" onclick="changeStep(1)">التالي</button>
+            </div>
+        </aside>
+    </main>
+
+    <div id="toast-container"></div>
+    
+    <footer>
+        حقوق التصميم © 2023 alaa mohammed. تم التطوير لغرض هندسي وإداري.
+    </footer>
+
+    <!-- LOGIC -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- GLOBAL STATE ---
+        const state = {
+            step: 1,
+            load: { w: 0, l: 2, h: 2, d: 2 }, // kg, dimensions
+            rigging: { w: 0, legs: 4, angle: 60 },
+            crane: { type: 'LTM1100', boom: 12, radius: 12, weight: 60000, chart: {} },
+            env: { wind: 15, soilLimit: 150, padArea: 2.25 },
+            results: {}
+        };
+
+        // --- CRANE LIBRARY (Simulated JSON) ---
+        const craneDB = {
+            'LTM1100': {
+                name: 'Liebherr LTM 1100-5.2',
+                maxCap: 100000,
+                weight: 48000, // Base weight
+                hookBlock: 450,
+                chart: [
+                    { r: 3, c: 100000 }, { r: 4, c: 85000 }, { r: 6, c: 65000 }, 
+                    { r: 8, c: 52000 }, { r: 10, c: 44000 }, { r: 12, c: 38000 }, 
+                    { r: 14, c: 33000 }, { r: 16, c: 29000 }, { r: 20, c: 23000 },
+                    { r: 24, c: 19000 }, { r: 30, c: 14000 }, { r: 40, c: 9000 },
+                    { r: 50, c: 6000 }, { r: 60, c: 4000 }
+                ]
+            },
+            'GMK5150': {
+                name: 'Grove GMK 5150L',
+                maxCap: 150000,
+                weight: 60000,
+                hookBlock: 800,
+                chart: [
+                    { r: 3, c: 150000 }, { r: 5, c: 110000 }, { r: 10, c: 65000 },
+                    { r: 15, c: 46000 }, { r: 20, c: 35000 }, { r: 30, c: 22000 },
+                    { r: 40, c: 15000 }, { r: 50, c: 10000 }, { r: 60, c: 7000 }
+                ]
+            },
+            'Manitowoc2250': {
+                name: 'Manitowoc 2250',
+                maxCap: 275000,
+                weight: 200000,
+                hookBlock: 1500,
+                chart: [
+                    { r: 5, c: 275000 }, { r: 10, c: 190000 }, { r: 20, c: 100000 },
+                    { r: 30, c: 68000 }, { r: 40, c: 50000 }, { r: 50, c: 39000 },
+                    { r: 60, c: 31000 }, { r: 70, c: 25000 }, { r: 80, c: 20000 }
+                ]
+            },
+            'ATF130': {
+                name: 'Tadano ATF 130G-5',
+                maxCap: 130000,
+                weight: 55000,
+                hookBlock: 600,
+                chart: [
+                    { r: 3, c: 130000 }, { r: 6, c: 90000 }, { r: 10, c: 60000 },
+                    { r: 16, c: 40000 }, { r: 20, c: 31000 }, { r: 30, c: 19000 },
+                    { r: 40, c: 12000 }, { r: 50, c: 8000 }
+                ]
+            }
+        };
+
+        // --- 3D SCENE SETUP ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1e1e1e);
+        
+        // Grid & Ground
+        const gridHelper = new THREE.GridHelper(100, 50, 0x444444, 0x2a2a2a);
+        scene.add(gridHelper);
+        
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(10, 20, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        scene.add(dirLight);
+
+        // Camera
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 500);
+        camera.position.set(20, 20, 20);
+
+        // Renderer
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // --- 3D OBJECTS ---
+        const craneGroup = new THREE.Group();
+        scene.add(craneGroup);
+
+        // Materials
+        const matYellow = new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.4 }); // Crane
+        const matDark = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.7 }); // Tires/Tracks
+        const matSteel = new THREE.MeshStandardMaterial({ color: 0x95a5a6, roughness: 0.2, metalness: 0.5 }); // Load
+        const matRope = new THREE.LineBasicMaterial({ color: 0xffffff });
+        const matSling = new THREE.LineBasicMaterial({ color: 0xe67e22 }); // Orange slings
+
+        // Crane Parts
+        const chassisGeo = new THREE.BoxGeometry(3, 1, 12);
+        const chassis = new THREE.Mesh(chassisGeo, matDark);
+        chassis.position.y = 0.5;
+        craneGroup.add(chassis);
+
+        const cabinGeo = new THREE.BoxGeometry(2.5, 2.5, 2);
+        const cabin = new THREE.Mesh(cabinGeo, matYellow);
+        cabin.position.set(0, 2, 4);
+        craneGroup.add(cabin);
+
+        // Boom (Parametric)
+        const boomGeo = new THREE.BoxGeometry(1, 1, 1); // Will scale
+        boomGeo.translate(0, 0.5, 0); // Pivot at base
+        const boom = new THREE.Mesh(boomGeo, matYellow);
+        boom.position.set(0, 2, 3); // Pivot point on chassis
+        boom.castShadow = true;
+        craneGroup.add(boom);
+
+        // Counterweight
+        const cwGeo = new THREE.BoxGeometry(3, 1.5, 2);
+        const cw = new THREE.Mesh(cwGeo, matDark);
+        cw.position.set(0, 1.5, -5);
+        craneGroup.add(cw);
+
+        // Load Group (Hook + Load)
+        const loadGroup = new THREE.Group();
+        scene.add(loadGroup);
+
+        const hookGeo = new THREE.TorusGeometry(0.3, 0.05, 8, 16);
+        const hook = new THREE.Mesh(hookGeo, new THREE.MeshStandardMaterial({color:0x555555}));
+        loadGroup.add(hook);
+
+        const loadMeshGeo = new THREE.BoxGeometry(1, 1, 1);
+        const loadMesh = new THREE.Mesh(loadMeshGeo, matSteel);
+        loadMesh.castShadow = true;
+        loadGroup.add(loadMesh);
+
+        // CoG Marker
+        const cogGeo = new THREE.SphereGeometry(0.1, 8, 8);
+        const cogMat = new THREE.MeshBasicMaterial({color: 0xe74c3c});
+        const cogMarker = new THREE.Mesh(cogGeo, cogMat);
+        loadGroup.add(cogMarker);
+
+        // Rigging Lines
+        const slingLines = new THREE.Group();
+        scene.add(slingLines);
+
+        const hoistLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,0)]);
+        const hoistLine = new THREE.Line(hoistLineGeo, matRope);
+        scene.add(hoistLine);
+
+        // Simulation Physics Variables
+        let time = 0;
+        let swingAmp = 0;
+
+        // --- WINDOW RESIZE ---
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // --- ANIMATION LOOP ---
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.02;
+
+            // Simple Pendulum Physics (Wind + Swing)
+            // Load Position based on boom tip and swing
+            const boomTip = new THREE.Vector3();
+            boom.getWorldPosition(boomTip);
+            // Approximate tip based on rotation
+            const angleRad = boom.rotation.x; // Negative for up
+            const tipX = Math.sin(-angleRad) * state.crane.boom;
+            const tipY = Math.cos(-angleRad) * state.crane.boom;
+            
+            // Physics: Load swings slightly
+            const swingX = Math.sin(time * 2) * swingAmp;
+            const swingZ = Math.cos(time * 1.5) * swingAmp;
+
+            // Position Hook/Load
+            // Length from boom tip to hook = BoomLen - Horizontal projection logic is complex, simplifying:
+            // We just position the load group at the radius defined by inputs, adding swing offset
+            const loadHeight = tipY - 5; // 5m fall distance
+            const loadRadius = state.crane.radius;
+
+            loadGroup.position.set(loadRadius + swingX, loadHeight, swingZ);
+            
+            // Draw Hoist Rope
+            const ropeStart = new THREE.Vector3(0,0,0); // Boom tip local
+            ropeStart.setFromMatrixPosition(boom.matrixWorld);
+            // Adjust to tip of boom geometry
+            ropeStart.x += Math.sin(-angleRad) * state.crane.boom;
+            ropeStart.y += Math.cos(-angleRad) * state.crane.boom;
+            ropeStart.z += 3; // Pivot offset
+
+            const points = [ropeStart, loadGroup.position];
+            hoistLine.geometry.setFromPoints(points);
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- LOGIC FUNCTIONS ---
+        
+        window.changeStep = (dir) => {
+            const newStep = state.step + dir;
+            if(newStep < 1 || newStep > 7) return;
+            
+            // Validation before moving next
+            if(dir > 0) {
+                if(!validateStep(state.step)) return;
+            }
+
+            // UI Update
+            document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${newStep}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.step-btn').forEach(b => {
+                b.classList.remove('active');
+                if(parseInt(b.dataset.step) < newStep) b.classList.add('completed');
+            });
+            document.querySelector(`.step-btn[data-step="${newStep}"]`).classList.add('active');
+            
+            state.step = newStep;
+
+            // Step 7 Logic
+            if(newStep === 7) generateReview();
+        };
+
+        function validateStep(step) {
+            if(step === 4) { // Crane Selection Check
+                if(state.results.utilization > 100) {
+                    showToast('Error: Utilization > 100%. Plan Blocked.', 'error');
+                    return false;
+                }
+                if(state.results.gbp > state.env.soilLimit) {
+                    showToast('Error: Ground Bearing Pressure too high.', 'error');
+                    return false;
+                }
+            }
+            if(step === 6) {
+                if(state.env.wind > 50) {
+                    showToast('Warning: Wind speed exceeds API RP 2D limits.', 'error');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Expose to window for HTML event handlers
+        window.updateCalculations = () => {
+            // 1. Get Inputs
+            state.load.w = parseFloat(document.getElementById('net-load').value) || 0;
+            state.rigging.w = parseFloat(document.getElementById('rigging-weight').value) || 0;
+            state.rigging.legs = parseInt(document.getElementById('sling-legs').value);
+            state.rigging.angle = parseFloat(document.getElementById('sling-angle').value);
+            
+            state.crane.boom = parseFloat(document.getElementById('boom-length').value);
+            state.crane.radius = parseFloat(document.getElementById('working-radius').value);
+            state.crane.type = document.getElementById('crane-select').value;
+            
+            state.env.wind = parseFloat(document.getElementById('wind-speed').value);
+            state.env.soilLimit = parseFloat(document.getElementById('soil-limit').value);
+            state.env.padArea = parseFloat(document.getElementById('pad-area').value);
+
+            // Update UI Labels
+            document.getElementById('val-angle').innerText = state.rigging.angle;
+            document.getElementById('val-radius').innerText = state.crane.radius;
+
+            // 2. Engineering Calculations
+            
+            // A. Gross Load
+            const craneData = craneDB[state.crane.type];
+            const hookW = craneData.hookBlock;
+            const grossLoad = state.load.w + state.rigging.w + hookW;
+            
+            // E. Sling Tension
+            const thetaRad = state.rigging.angle * (Math.PI / 180);
+            const tension = (grossLoad / 9.81) / (state.rigging.legs * Math.cos(thetaRad)) * 9.81; // Back to kg force roughly
+            // Or purely force: T (N) = (kg * 9.81) / (n * cos theta)
+            // Let's stick to user preference for mass units in UI usually, but formula asks for tension. 
+            // Assuming mass units for UI match:
+            const slingTensionKg = (grossLoad) / (state.rigging.legs * Math.cos(thetaRad));
+
+            // C. Chart Capacity (Interpolation)
+            const capacity = getCapacity(craneData.chart, state.crane.radius);
+
+            // D. Utilization
+            const util = (grossLoad / capacity) * 100;
+
+            // G. GBP
+            const totalWeight = craneData.weight + grossLoad;
+            const gbp = (totalWeight / 9.81) / (4 * state.env.padArea); // kPa = kN/m2
+            // Wait, formula: (Crane W + Gross Load) / (4 * Area). 
+            // If W is kg -> N: (kg * 9.81). Result Newtons. Area m2. Result N/m2 (Pa). Divide by 1000 for kPa.
+            const gbpKPa = ((craneData.weight + grossLoad) * 9.81) / (4 * state.env.padArea * 1000);
+
+            // H. Wind Force
+            // Cd=1.2 (box), A= projected area (LxH), V=m/s (km/h / 3.6)
+            const vMs = state.env.wind / 3.6;
+            const area = parseFloat(document.getElementById('load-l').value) * parseFloat(document.getElementById('load-h').value);
+            const windForce = 1.2 * area * 0.613 * (vMs * vMs);
+
+            // Store Results
+            state.results = {
+                grossLoad, tension: slingTensionKg, capacity, util, 
+                gbp: gbpKPa, windForce, hookW
+            };
+
+            // 3. Update UI Texts
+            document.getElementById('calc-hook-w').innerText = hookW + ' kg';
+            document.getElementById('calc-gross').innerText = grossLoad.toLocaleString() + ' kg';
+            document.getElementById('calc-tension').innerText = slingTensionKg.toFixed(0) + ' kg';
+            document.getElementById('calc-capacity').innerText = capacity.toLocaleString() + ' kg';
+            
+            const utilEl = document.getElementById('calc-util');
+            utilEl.innerText = util.toFixed(1) + '%';
+            utilEl.className = util > 85 ? 'result-danger' : (util > 75 ? 'result-highlight' : 'result-safe');
+            if(util > 100) utilEl.innerText += ' (BLOCKED)';
+
+            document.getElementById('calc-gbp').innerText = gbpKPa.toFixed(1) + ' kPa';
+            document.getElementById('calc-gbp-status').innerText = gbpKPa > state.env.soilLimit ? 'OVER LIMIT' : 'OK';
+            document.getElementById('calc-gbp-status').className = gbpKPa > state.env.soilLimit ? 'result-danger' : 'result-safe';
+            
+            document.getElementById('calc-wind-force').innerText = windForce.toFixed(0) + ' N';
+
+            // Header Status
+            document.getElementById('status-util').innerText = util.toFixed(1) + '%';
+            document.getElementById('status-wind').innerText = state.env.wind + ' km/h';
+            document.getElementById('status-class').innerText = util > 75 || state.load.w > 50000 ? 'CRITICAL' : 'STANDARD';
+            document.getElementById('status-class').className = 'status-value ' + (util > 75 || state.load.w > 50000 ? 'badge-crit' : 'badge-std');
+
+            // 4. Update 3D Model
+            update3DScene(util);
+        };
+
+        function getCapacity(chart, radius) {
+            // Linear interpolation
+            // Sort points just in case
+            chart.sort((a,b) => a.r - b.r);
+            
+            for(let i=0; i<chart.length-1; i++) {
+                if(radius >= chart[i].r && radius <= chart[i+1].r) {
+                    const r1 = chart[i].r, c1 = chart[i].c;
+                    const r2 = chart[i+1].r, c2 = chart[i+1].c;
+                    return c1 + (radius - r1) * (c2 - c1) / (r2 - r1);
+                }
+            }
+            // Extrapolate or return 0 if out of bounds (simplified)
+            if(radius < chart[0].r) return chart[0].c;
+            return 0; // Out of range
+        }
+
+        function update3DScene(util) {
+            // Update Boom Scale
+            boom.scale.set(1, 1, state.crane.boom);
+            
+            // Update Boom Angle based on Radius
+            // Cos(angle) = Adj/Hyp = Radius / BoomLen (simplified geometry, ignores base height)
+            // Realistically: tan(angle) = Height / Radius.
+            // Let's approximate angle to match radius visually
+            let angleRad = Math.acos(Math.min(1, state.crane.radius / state.crane.boom));
+            boom.rotation.x = -angleRad; // Rotate up
+
+            // Update Load Scale
+            const l = parseFloat(document.getElementById('load-l').value) || 1;
+            const w = parseFloat(document.getElementById('load-w').value) || 1;
+            const h = parseFloat(document.getElementById('load-h').value) || 1;
+            loadMesh.scale.set(l, h, w);
+            loadMesh.position.y = -h/2; // Sit on hook
+            cogMarker.position.set(0, -h/2, 0);
+
+            // Color code hook/lines based on Utilization
+            if(util > 100) matRope.color.setHex(0xff0000);
+            else if(util > 85) matRope.color.setHex(0xf1c40f);
+            else matRope.color.setHex(0xffffff);
+
+            // Swing Amplitude based on Wind
+            swingAmp = (state.env.wind / 100) * 0.5; // Visual effect only
+
+            // Draw Slings (Visual representation)
+            slingLines.clear();
+            const slingMat = new THREE.LineBasicMaterial({ color: 0xe67e22 });
+            const hookPos = new THREE.Vector3(0,0,0);
+            // Load corners relative to hook
+            const sl = l/2, sh = h/2, sw = w/2;
+            const corners = [
+                new THREE.Vector3(-sl, -sh, -sw),
+                new THREE.Vector3(sl, -sh, -sw),
+                new THREE.Vector3(-sl, -sh, sw),
+                new THREE.Vector3(sl, -sh, sw)
+            ];
+
+            corners.forEach(c => {
+                const geo = new THREE.BufferGeometry().setFromPoints([hookPos, c]);
+                const line = new THREE.Line(geo, slingMat);
+                slingLines.add(line);
+            });
+            
+            // Update Info Overlay
+            document.getElementById('disp-radius').innerText = state.crane.radius.toFixed(1);
+            document.getElementById('disp-angle').innerText = (angleRad * 180 / Math.PI).toFixed(1);
+            document.getElementById('disp-load').innerText = state.load.w.toLocaleString();
+        }
+
+        window.changeCrane = () => {
+            const type = document.getElementById('crane-select').value;
+            document.getElementById('crane-weight').value = craneDB[type].weight;
+            updateCalculations();
+        };
+
+        window.setCamera = (view) => {
+            if(view === 'top') { camera.position.set(0, 50, 0); camera.lookAt(0,0,0); }
+            if(view === 'front') { camera.position.set(0, 10, 40); camera.lookAt(0,10,0); }
+            if(view === 'iso') { camera.position.set(30, 30, 30); camera.lookAt(0,0,0); }
+            if(view === 'cab') { camera.position.set(0, 5, 6); camera.lookAt(state.crane.radius, 10, 0); }
+            document.getElementById('cam-view').innerText = view.charAt(0).toUpperCase() + view.slice(1);
+        };
+
+        // --- DEMO DATA ---
+        window.loadDemoData = () => {
+            // V-201 Vessel Lift Scenario
+            document.getElementById('project-name').value = "V-201 Vessel Lift Refinery Unit 3";
+            document.getElementById('net-load').value = 50000;
+            document.getElementById('load-l').value = 4; 
+            document.getElementById('load-w').value = 4;
+            document.getElementById('load-h').value = 8;
+            document.getElementById('cog-offset').value = 150;
+            document.getElementById('rigging-weight').value = 1200;
+            document.getElementById('sling-angle').value = 60;
+            document.getElementById('crane-select').value = "LTM1100";
+            document.getElementById('boom-length').value = 24;
+            document.getElementById('working-radius').value = 12;
+            document.getElementById('site-conditions').value = "h2s";
+            document.getElementById('wind-speed').value = 25;
+            
+            changeCrane();
+            showToast('Demo Data Loaded: V-201 Critical Lift', 'success');
+        };
+
+        // --- REVIEW & SIGNATURE ---
+        function generateReview() {
+            const div = document.getElementById('review-summary');
+            const statusClass = state.results.util > 75 ? '<span class="badge badge-crit">CRITICAL</span>' : '<span class="badge badge-std">STANDARD</span>';
+            
+            div.innerHTML = `
+                <strong>Project:</strong> ${document.getElementById('project-name').value}<br>
+                <strong>Load:</strong> ${state.load.w.toLocaleString()} kg <br>
+                <strong>Crane:</strong> ${craneDB[state.crane.type].name} <br>
+                <strong>Config:</strong> R=${state.crane.radius}m, L=${state.crane.boom}m <br>
+                <hr style="margin:10px 0; border:0; border-top:1px dashed #ccc;">
+                <strong>Gross Load:</strong> ${state.results.grossLoad.toLocaleString()} kg <br>
+                <strong>Capacity:</strong> ${state.results.capacity.toLocaleString()} kg <br>
+                <strong>Utilization:</strong> ${state.results.util.toFixed(1)}% ${state.results.util > 100 ? '(OVER)' : ''} <br>
+                <strong>GBP:</strong> ${state.results.gbp.toFixed(1)} kPa (Limit: ${state.env.soilLimit}) <br>
+                <hr style="margin:10px 0; border:0; border-top:1px dashed #ccc;">
+                <strong>Classification:</strong> ${statusClass}<br>
+                <strong>Approval Status:</strong> Pending Signature
+            `;
+        }
+
+        // Signature Canvas Logic
+        const sigCanvas = document.getElementById('sig-canvas');
+        const ctx = sigCanvas.getContext('2d');
+        let drawing = false;
+
+        sigCanvas.addEventListener('mousedown', (e) => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+        sigCanvas.addEventListener('mousemove', (e) => { if(drawing) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+        sigCanvas.addEventListener('mouseup', () => drawing = false);
+        window.clearSig = () => ctx.clearRect(0,0,300,100);
+
+        // --- TOAST UTILS ---
+        function showToast(msg, type='info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.innerText = msg;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+
+        // --- INIT ---
+        window.onload = () => {
+            document.getElementById('lift-date').valueAsDate = new Date();
+            changeCrane(); // Init values
+        };
+
+    </script>
+</body>
+</html>
